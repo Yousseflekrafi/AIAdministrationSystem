@@ -1,0 +1,34 @@
+import uuid
+
+from sqlalchemy import Enum, ForeignKey, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.permissions.roles import OrgRole
+from app.users.models import User
+
+
+class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """The tenant boundary. Every tenant-owned row resolves to one organization."""
+
+    __tablename__ = "organizations"
+
+    name: Mapped[str] = mapped_column(String(120))
+    slug: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+
+
+class OrganizationMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "organization_members"
+    __table_args__ = (UniqueConstraint("organization_id", "user_id"),)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[OrgRole] = mapped_column(
+        Enum(OrgRole, name="org_role", values_callable=lambda e: [m.value for m in e])
+    )
+
+    user: Mapped[User] = relationship(lazy="raise")
