@@ -1,0 +1,88 @@
+# Development guide
+
+## Prerequisites
+
+- Docker with Compose v2 (everything runs in containers)
+- For running tools outside Docker: Python 3.11+ with [uv](https://docs.astral.sh/uv/),
+  Node.js 22+, PostgreSQL 16 (for backend tests)
+
+## Start the stack
+
+```bash
+cp .env.example .env   # optional: every value has a development default
+docker compose up      # or: make up
+```
+
+| URL | What |
+| --- | --- |
+| http://localhost:5173 | AAP web app |
+| http://localhost:8000/api/docs | OpenAPI docs (disabled in production) |
+| http://localhost:8025 | Mailpit inbox (verification / reset emails) |
+| localhost:5433 | Demo customer database (`demo_admin` / see `.env.example`) |
+
+The first start seeds the demo database (≈12k users, ≈96k orders; set `DEMO_USERS` for
+more — `DEMO_USERS=100000` gives ≈800k orders) and the `ollama-init` service downloads
+`OLLAMA_MODEL`. The app works without the model; only natural-language features need it.
+Enable GPU acceleration by uncommenting the `deploy` block of the `ollama` service.
+
+Behind a corporate proxy or mirror, override base images at build time:
+`docker compose build --build-arg PYTHON_IMAGE=... --build-arg NODE_IMAGE=...`.
+
+## Backend
+
+```bash
+cd backend
+uv sync
+uv run ruff check . && uv run ruff format --check . && uv run mypy app
+uv run pytest
+```
+
+Tests use a real PostgreSQL database (default
+`postgresql+asyncpg://aap:aap@localhost:5432/aap_test`, override with
+`TEST_DATABASE_URL`). The test session drops and re-creates the schema and applies all
+Alembic migrations, so the tested schema is exactly the migrated one. Redis is replaced
+by fakeredis and outgoing email is captured in memory.
+
+To run tests against the Compose PostgreSQL:
+`docker compose exec postgres createdb -U aap aap_test`, then run pytest from the host.
+
+Migrations:
+
+```bash
+make migration m="add something"   # autogenerate inside the backend container
+make migrate
+```
+
+`tests/test_migrations.py` fails if a model changes without a migration.
+
+## Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev          # proxies /api to http://localhost:8000
+npm run lint && npm run format:check && npm run typecheck
+npm test
+```
+
+UI text lives in `src/i18n/locales/{en,fr,ar}.json`; a test enforces identical keys.
+Use logical CSS utilities (`ms-*`, `pe-*`, `start-*`, `text-start`) so layouts mirror
+correctly in Arabic.
+
+## End-to-end tests
+
+With the stack running:
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npx playwright test
+```
+
+## Conventions
+
+- Every new security boundary ships with tests (spec §55.15).
+- Errors are raised as `AppError` subclasses; never return ad-hoc error bodies.
+- Anything that changes state records an audit entry via `record_audit`.
+- Never log or return secrets. The log redactor is a safety net, not a license.

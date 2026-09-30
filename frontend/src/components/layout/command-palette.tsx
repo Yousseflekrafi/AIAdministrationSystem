@@ -71,9 +71,12 @@ export function CommandPalette({ onCreateProject }: { onCreateProject: () => voi
               className="placeholder:text-muted-foreground h-12 w-full border-b bg-transparent px-4 text-sm outline-none"
             />
             <Command.List className="max-h-[min(60vh,400px)] overflow-y-auto py-1">
-              <Command.Empty className="text-muted-foreground py-8 text-center text-sm">
-                {t('common.noResults')}
-              </Command.Empty>
+              {/* With a query, the "Ask" entry is always shown, so "no results" would be misleading. */}
+              {!query.trim() && (
+                <Command.Empty className="text-muted-foreground py-8 text-center text-sm">
+                  {t('common.noResults')}
+                </Command.Empty>
+              )}
 
               {query.trim() && (
                 <Command.Group heading={t('nav.ask')} className={groupClass} forceMount>
