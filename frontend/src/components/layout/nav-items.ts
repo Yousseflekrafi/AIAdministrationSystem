@@ -1,0 +1,62 @@
+import {
+  BarChart3,
+  Database,
+  FolderKanban,
+  LayoutDashboard,
+  type LucideIcon,
+  ScrollText,
+  Settings2,
+  Sparkles,
+  UserCircle,
+  Users,
+} from 'lucide-react'
+
+export interface NavItem {
+  to: string
+  labelKey: string
+  icon: LucideIcon
+  /** Not built yet: rendered with a "soon" marker and routed to a placeholder that says so. */
+  plannedPhase?: string
+  permission?: string
+}
+
+export interface NavSection {
+  titleKey?: string
+  items: NavItem[]
+}
+
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    items: [
+      { to: '/app', labelKey: 'nav.overview', icon: LayoutDashboard },
+      { to: '/app/projects', labelKey: 'nav.projects', icon: FolderKanban },
+      { to: '/app/data', labelKey: 'nav.data', icon: Database, plannedPhase: 'Phase 3' },
+      { to: '/app/analytics', labelKey: 'nav.analytics', icon: BarChart3, plannedPhase: 'Phase 6' },
+      { to: '/app/ai', labelKey: 'nav.ask', icon: Sparkles, plannedPhase: 'Phase 5' },
+      {
+        to: '/app/configuration',
+        labelKey: 'nav.configuration',
+        icon: Settings2,
+        plannedPhase: 'Phase 2',
+      },
+    ],
+  },
+  {
+    titleKey: 'nav.security',
+    items: [
+      {
+        to: '/app/security/audit-logs',
+        labelKey: 'nav.auditLogs',
+        icon: ScrollText,
+        permission: 'audit.read',
+      },
+    ],
+  },
+  {
+    titleKey: 'nav.settings',
+    items: [
+      { to: '/app/settings/team', labelKey: 'nav.team', icon: Users },
+      { to: '/app/settings/account', labelKey: 'nav.account', icon: UserCircle },
+    ],
+  },
+]

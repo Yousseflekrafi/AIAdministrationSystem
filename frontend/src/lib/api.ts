@@ -1,0 +1,133 @@
+import { useAuthStore } from '@/stores/auth-store'
+
+import type { TokenResponse } from './types'
+
+const API_BASE = '/api/v1'
+
+export interface ApiErrorDetail {
+  field: string
+  message: string
+}
+
+/** Mirrors the backend error envelope: {"error": {code, message, request_id}}. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly requestId: string | null
+  readonly details: ApiErrorDetail[]
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    requestId: string | null,
+    details: ApiErrorDetail[] = [],
+  ) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.requestId = requestId
+    this.details = details
+  }
+}
+
+interface ErrorEnvelope {
+  error?: {
+    code?: string
+    message?: string
+    request_id?: string | null
+    details?: ApiErrorDetail[]
+  }
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  let body: ErrorEnvelope = {}
+  try {
+    body = (await response.json()) as ErrorEnvelope
+  } catch {
+    // Non-JSON error (proxy, network appliance): fall through to a generic error.
+  }
+  return new ApiError(
+    response.status,
+    body.error?.code ?? 'HTTP_ERROR',
+    body.error?.message ?? `Request failed (${response.status})`,
+    body.error?.request_id ?? response.headers.get('x-request-id'),
+    body.error?.details ?? [],
+  )
+}
+
+let refreshInFlight: Promise<boolean> | null = null
+
+/**
+ * Exchange the HttpOnly refresh cookie for a new access token. Concurrent callers
+ * share one request, because the backend rotates the refresh token on every use.
+ */
+export function refreshSession(): Promise<boolean> {
+  refreshInFlight ??= (async () => {
+    try {
+      const response = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'same-origin',
+      })
+      if (!response.ok) {
+        useAuthStore.getState().clear()
+        return false
+      }
+      const data = (await response.json()) as TokenResponse
+      useAuthStore.getState().setSession(data.access_token, data.user)
+      return true
+    } catch {
+      useAuthStore.getState().clear()
+      return false
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+interface RequestOptions {
+  method?: Method
+  body?: unknown
+  query?: Record<string, string | number | undefined | null>
+  auth?: boolean
+  signal?: AbortSignal
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, query, auth = true, signal } = options
+  let url = `${API_BASE}${path}`
+  if (query) {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
+    }
+    const qs = params.toString()
+    if (qs) url += `?${qs}`
+  }
+
+  const send = (): Promise<Response> => {
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    const token = useAuthStore.getState().accessToken
+    if (auth && token) headers.Authorization = `Bearer ${token}`
+    return fetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
+      signal,
+    })
+  }
+
+  let response = await send()
+  if (response.status === 401 && auth && (await refreshSession())) {
+    response = await send()
+  }
+  if (!response.ok) throw await toApiError(response)
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
