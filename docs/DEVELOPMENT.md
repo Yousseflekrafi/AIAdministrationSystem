@@ -30,7 +30,12 @@ customer role and a configured demo tenant. Accounts and the shared password are
 in [`ROLES.md`](ROLES.md#4-development-accounts). Disable with `SEED_DEMO_DATA=false`.
 
 Behind a corporate proxy or mirror, override base images at build time:
-`docker compose build --build-arg PYTHON_IMAGE=... --build-arg NODE_IMAGE=...`.
+`docker compose build --build-arg PYTHON_IMAGE=... --build-arg NODE_IMAGE=... --build-arg POSTGRES_IMAGE=...`.
+
+To connect the demo database yourself (e.g. in a new project), use host `demo-db`,
+port `5432`, database `demo`, user `aap_app`, password `aap_app_dev_password` (the
+`DEMO_APP_PASSWORD` value). The host is `demo-db`, not `localhost`: the backend
+container makes the connection.
 
 ### Troubleshooting
 
@@ -38,6 +43,14 @@ Behind a corporate proxy or mirror, override base images at build time:
   keeps `node_modules` in a Docker volume, which survives rebuilds. The container now
   reinstalls automatically when `package-lock.json` changes; if you are on an older
   image, run `docker compose up -d --build --renew-anon-volumes frontend` once.
+- **Demo connection shows "Authentication failed" and the Data page is empty.** The demo
+  database was first created from init scripts with Windows (CRLF) line endings, which
+  aborts Postgres initialisation half-way: tables exist but no data and no `aap_app` role.
+  The image now bakes the scripts in with CRLF stripped, but the broken volume must be
+  recreated once (only the demo data is lost):
+  `docker compose rm -sf demo-db`, `docker volume rm <project>_demo-db-data`
+  (see `docker volume ls`), then `docker compose up -d --build`, then
+  `docker compose restart backend` so the seed configures the demo resources.
 
 ## Backend
 

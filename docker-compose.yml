@@ -25,7 +25,8 @@ services:
 
   # A realistic "customer" database, separate from AAP's own metadata database.
   demo-db:
-    image: postgres:16-alpine
+    build:
+      context: ./infra/demo-db
     environment:
       POSTGRES_USER: demo_admin
       POSTGRES_PASSWORD: ${DEMO_ADMIN_PASSWORD:-demo_admin_dev_password}
@@ -34,7 +35,6 @@ services:
       DEMO_APP_PASSWORD: ${DEMO_APP_PASSWORD:-aap_app_dev_password}
     volumes:
       - demo-db-data:/var/lib/postgresql/data
-      - ./infra/demo-db:/docker-entrypoint-initdb.d:ro
     ports:
       - "${DEMO_DB_PORT:-5433}:5432"
     healthcheck:
