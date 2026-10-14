@@ -1,0 +1,556 @@
+import { RefreshCw, Search } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ErrorMessage } from '@/components/ui/error-message'
+import { Input, NativeSelect } from '@/components/ui/input'
+import { Badge, PageHeader, Skeleton } from '@/components/ui/misc'
+import { Stat } from '@/components/ui/stat'
+import { ConnectionStatusBadge, ServiceStatus } from '@/components/ui/status-badge'
+import { AuditTable } from '@/features/security/audit-table'
+import { formatDate, formatDateTime } from '@/lib/format'
+
+import {
+  type AdminUser,
+  type ServiceHealth,
+  useAdminAction,
+  useAdminAudit,
+  useAdminCan,
+  useAdminOrganization,
+  useAdminOrganizations,
+  useAdminOverview,
+  useAdminSystem,
+  useAdminUsers,
+} from './api'
+
+function Services({ services }: { services: ServiceHealth | undefined }) {
+  const { t } = useTranslation()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('admin.services')}</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3 sm:grid-cols-3">
+        {(['database', 'redis', 'ai'] as const).map((key) => (
+          <div key={key} className="rounded-lg border p-3">
+            <p className="text-muted-foreground text-xs">{t(`admin.service.${key}`)}</p>
+            {services ? <ServiceStatus value={services[key]} /> : <Skeleton className="mt-1 h-5" />}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
+function SearchBox({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+}) {
+  return (
+    <div className="relative mb-4 max-w-sm">
+      <Search className="text-muted-foreground absolute start-2.5 top-2.5 size-4" aria-hidden />
+      <Input
+        className="ps-8"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+    </div>
+  )
+}
+
+export function AdminOverviewPage() {
+  const { t } = useTranslation()
+  const { data, error } = useAdminOverview()
+  const tiles: [string, number | undefined, 'default' | 'warning' | 'destructive'][] = [
+    ['organizations', data?.organizations, 'default'],
+    ['suspended', data?.organizations_suspended, 'warning'],
+    ['users', data?.users, 'default'],
+    ['active30', data?.users_active_30d, 'default'],
+    ['signups30', data?.signups_30d, 'default'],
+    ['projects', data?.projects, 'default'],
+    ['connections', data?.connections, 'default'],
+    ['unhealthy', data?.connections_unhealthy, 'destructive'],
+    ['resources', data?.resources, 'default'],
+    ['failures24', data?.failures_24h, 'warning'],
+    ['denials24', data?.denials_24h, 'warning'],
+  ]
+  return (
+    <>
+      <PageHeader title={t('admin.overview')} description={t('admin.subtitle')} />
+      <ErrorMessage error={error} className="mb-4" />
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {tiles.map(([key, value, tone]) => (
+          <Stat key={key} label={t(`admin.tiles.${key}`)} value={value} tone={tone} />
+        ))}
+      </div>
+      <Services services={data?.services} />
+    </>
+  )
+}
+
+export function AdminOrganizationsPage() {
+  const { t } = useTranslation()
+  const [search, setSearch] = useState('')
+  const { data, isLoading, error } = useAdminOrganizations(search)
+  return (
+    <>
+      <PageHeader title={t('admin.organizations')} />
+      <SearchBox value={search} onChange={setSearch} placeholder={t('admin.searchOrgs')} />
+      <ErrorMessage error={error} className="mb-4" />
+      <Card className="overflow-x-auto">
+        {isLoading ? (
+          <Skeleton className="m-5 h-20" />
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-muted-foreground border-b text-xs">
+              <tr>
+                {[
+                  'organizations',
+                  'owner',
+                  'members',
+                  'projects',
+                  'connections',
+                  'status',
+                  'created',
+                ].map((h) => (
+                  <th key={h} className="px-4 py-2.5 text-start font-medium">
+                    {t(`admin.${h}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {data?.items.map((o) => (
+                <tr key={o.id} className="hover:bg-accent/30">
+                  <td className="px-4 py-2.5">
+                    <Link
+                      to={`/admin/organizations/${o.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {o.name}
+                    </Link>
+                    <span className="text-muted-foreground block font-mono text-xs">{o.slug}</span>
+                  </td>
+                  <td className="text-muted-foreground px-4 py-2.5">{o.owner_email ?? '—'}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{o.members}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{o.projects}</td>
+                  <td className="px-4 py-2.5 tabular-nums">
+                    {o.connections}
+                    {o.connections_unhealthy > 0 && (
+                      <Badge tone="destructive" className="ms-2">
+                        {o.connections_unhealthy}
+                      </Badge>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <Badge tone={o.status === 'active' ? 'success' : 'warning'}>
+                      {t(`admin.orgStatus.${o.status}`)}
+                    </Badge>
+                  </td>
+                  <td className="text-muted-foreground px-4 py-2.5 whitespace-nowrap">
+                    {formatDate(o.created_at)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </>
+  )
+}
+
+export function AdminOrganizationDetailPage() {
+  const { t } = useTranslation()
+  const { organizationId } = useParams()
+  const { data, isLoading, error } = useAdminOrganization(organizationId)
+  const action = useAdminAction()
+  const canManage = useAdminCan('platform.organizations.manage')
+  const [confirm, setConfirm] = useState(false)
+
+  if (isLoading) return <Skeleton className="h-64" />
+  if (error || !data) return <ErrorMessage error={error} />
+  const org = data.organization
+  const suspended = org.status === 'suspended'
+
+  return (
+    <>
+      <PageHeader
+        title={org.name}
+        description={`${org.slug} · ${t('admin.created')} ${formatDate(org.created_at)}`}
+        actions={
+          <>
+            <Badge tone={suspended ? 'warning' : 'success'}>
+              {t(`admin.orgStatus.${org.status}`)}
+            </Badge>
+            {canManage &&
+              (suspended ? (
+                <Button
+                  variant="outline"
+                  loading={action.isPending}
+                  onClick={() =>
+                    action.mutate(`/organizations/${org.id}/reactivate`, {
+                      onSuccess: () => toast.success(t('admin.reactivated')),
+                    })
+                  }
+                >
+                  {t('admin.reactivate')}
+                </Button>
+              ) : (
+                <Button variant="destructive" onClick={() => setConfirm(true)}>
+                  {t('admin.suspend')}
+                </Button>
+              ))}
+          </>
+        }
+      />
+      <ErrorMessage error={action.error} className="mb-4" />
+      <div className="grid gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('admin.members')}</CardTitle>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-muted-foreground border-b text-xs">
+                <tr>
+                  <th className="py-2 pe-3 text-start font-medium">{t('auth.email')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('orgs.role')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('admin.joined')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('admin.lastLogin')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {data.members.map((m) => (
+                  <tr key={m.user_id}>
+                    <td className="py-2 pe-3">
+                      <span className="font-medium">{m.full_name}</span>
+                      <span className="text-muted-foreground block text-xs">{m.email}</span>
+                    </td>
+                    <td className="px-3 py-2">
+                      <Badge tone={m.role === 'owner' ? 'primary' : 'neutral'}>
+                        {t(`roles.${m.role}`)}
+                      </Badge>
+                    </td>
+                    <td className="text-muted-foreground px-3 py-2">{formatDate(m.joined_at)}</td>
+                    <td className="text-muted-foreground px-3 py-2">
+                      {m.last_login_at ? formatDateTime(m.last_login_at) : t('admin.never')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+
+        {data.projects.map((p) => (
+          <Card key={p.id}>
+            <CardHeader>
+              <CardTitle>{p.name}</CardTitle>
+              <CardDescription>
+                {t('admin.resources', { count: p.resources })} · {t('admin.credentialsHidden')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {p.connections.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t('admin.noConnections')}</p>
+              ) : (
+                <ul className="divide-y rounded-lg border">
+                  {p.connections.map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-3 font-medium">
+                          {c.name} <ConnectionStatusBadge status={c.status} />
+                        </p>
+                        <p className="text-muted-foreground font-mono text-xs" dir="ltr">
+                          {c.engine}://{c.host}:{c.port}/{c.database} · ssl={c.ssl_mode}
+                        </p>
+                        <p className="text-muted-foreground text-xs">
+                          {c.last_checked_at
+                            ? t('connections.lastChecked', {
+                                date: formatDateTime(c.last_checked_at),
+                              })
+                            : t('connections.neverChecked')}
+                          {c.last_error && (
+                            <span className="text-destructive"> · {c.last_error}</span>
+                          )}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={
+                          action.isPending && action.variables === `/connections/${c.id}/check`
+                        }
+                        onClick={() =>
+                          action.mutate(`/connections/${c.id}/check`, {
+                            onSuccess: () => toast.success(t('admin.checked')),
+                          })
+                        }
+                      >
+                        <RefreshCw /> {t('admin.checkNow')}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+
+        <div>
+          <h2 className="mb-3 font-semibold">{t('admin.recentActivity')}</h2>
+          <AuditTable entries={data.recent_activity} />
+        </div>
+      </div>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title={t('admin.suspendTitle')}
+        description={t('admin.suspendConfirm', { name: org.name })}
+        confirmLabel={t('admin.suspend')}
+        loading={action.isPending}
+        error={action.error}
+        onConfirm={() =>
+          action.mutate(`/organizations/${org.id}/suspend`, {
+            onSuccess: () => {
+              toast.success(t('admin.suspended'))
+              setConfirm(false)
+            },
+          })
+        }
+      />
+    </>
+  )
+}
+
+function UserActions({ user }: { user: AdminUser }) {
+  const { t } = useTranslation()
+  const action = useAdminAction()
+  if (user.platform_role) return null
+  const run = (path: string, message: string) =>
+    action.mutate(`/users/${user.id}${path}`, { onSuccess: () => toast.success(message) })
+  return (
+    <div className="flex justify-end gap-1">
+      {user.is_active ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => run('/deactivate', t('admin.deactivated'))}
+        >
+          {t('admin.deactivate')}
+        </Button>
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => run('/reactivate', t('admin.reactivated_user'))}
+        >
+          {t('admin.reactivate')}
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => run('/revoke-sessions', t('admin.sessionsRevoked'))}
+      >
+        {t('admin.revokeSessions')}
+      </Button>
+    </div>
+  )
+}
+
+export function AdminUsersPage() {
+  const { t } = useTranslation()
+  const [search, setSearch] = useState('')
+  const { data, isLoading, error } = useAdminUsers(search)
+  const canManage = useAdminCan('platform.users.manage')
+  return (
+    <>
+      <PageHeader title={t('admin.users')} />
+      <SearchBox value={search} onChange={setSearch} placeholder={t('admin.searchUsers')} />
+      <ErrorMessage error={error} className="mb-4" />
+      <Card className="overflow-x-auto">
+        {isLoading ? (
+          <Skeleton className="m-5 h-20" />
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-muted-foreground border-b text-xs">
+              <tr>
+                <th className="px-4 py-2.5 text-start font-medium">{t('auth.email')}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t('admin.orgCount')}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t('admin.status')}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t('admin.lastLogin')}</th>
+                {canManage && <th className="px-4 py-2.5" />}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {data?.items.map((u) => (
+                <tr key={u.id}>
+                  <td className="px-4 py-2.5">
+                    <span className="font-medium">{u.full_name}</span>
+                    {u.platform_role && (
+                      <Badge tone="primary" className="ms-2">
+                        {t(`admin.roles.${u.platform_role}`)}
+                      </Badge>
+                    )}
+                    <span className="text-muted-foreground block text-xs">{u.email}</span>
+                  </td>
+                  <td className="px-4 py-2.5 tabular-nums">{u.organizations}</td>
+                  <td className="px-4 py-2.5">
+                    <span className="flex flex-wrap gap-1">
+                      <Badge tone={u.is_active ? 'success' : 'destructive'}>
+                        {u.is_active ? t('admin.active') : t('admin.inactive')}
+                      </Badge>
+                      <Badge>
+                        {u.email_verified ? t('admin.verified') : t('admin.unverified')}
+                      </Badge>
+                    </span>
+                  </td>
+                  <td className="text-muted-foreground px-4 py-2.5 whitespace-nowrap">
+                    {u.last_login_at ? formatDateTime(u.last_login_at) : t('admin.never')}
+                  </td>
+                  {canManage && (
+                    <td className="px-4 py-2.5">
+                      <UserActions user={u} />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </>
+  )
+}
+
+export function AdminAuditPage() {
+  const { t } = useTranslation()
+  const [status, setStatus] = useState('')
+  const [action, setAction] = useState('')
+  const [offset, setOffset] = useState(0)
+  const { data, isLoading, error } = useAdminAudit({
+    status: status || undefined,
+    action: action || undefined,
+    offset,
+  })
+  return (
+    <>
+      <PageHeader title={t('admin.audit')} />
+      <div className="mb-4 flex flex-wrap gap-2">
+        <NativeSelect
+          className="w-44"
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value)
+            setOffset(0)
+          }}
+        >
+          <option value="">{t('admin.allStatuses')}</option>
+          {(['success', 'failure', 'denied'] as const).map((s) => (
+            <option key={s} value={s}>
+              {t(`audit.statuses.${s}`)}
+            </option>
+          ))}
+        </NativeSelect>
+        <Input
+          className="max-w-xs"
+          value={action}
+          placeholder={t('admin.filterAction')}
+          onChange={(e) => {
+            setAction(e.target.value)
+            setOffset(0)
+          }}
+        />
+      </div>
+      <ErrorMessage error={error} className="mb-4" />
+      <AuditTable entries={data?.items} loading={isLoading} showOrganization />
+      {data && data.total > 50 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">
+            {t('audit.range', {
+              from: offset + 1,
+              to: Math.min(offset + 50, data.total),
+              total: data.total,
+            })}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={offset === 0}
+              onClick={() => setOffset(Math.max(0, offset - 50))}
+            >
+              {t('audit.previous')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={offset + 50 >= data.total}
+              onClick={() => setOffset(offset + 50)}
+            >
+              {t('audit.next')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function AdminSystemPage() {
+  const { t } = useTranslation()
+  const { data, error } = useAdminSystem()
+  const rows: [string, string | number | undefined][] = [
+    ['admin.environment', data?.environment],
+    ['admin.version', data?.version],
+    ['admin.llm', data?.llm_provider],
+    ['admin.model', data?.llm_model],
+    ['admin.statementTimeout', data ? `${data.customer_statement_timeout_ms} ms` : undefined],
+    ['admin.maxPageSize', data?.max_page_size],
+  ]
+  return (
+    <>
+      <PageHeader title={t('admin.system')} />
+      <ErrorMessage error={error} className="mb-4" />
+      <div className="grid gap-6">
+        <Services services={data?.services} />
+        <Card>
+          <CardContent className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {rows.map(([key, value]) => (
+              <div key={key} className="flex justify-between gap-4 border-b py-2 text-sm">
+                <span className="text-muted-foreground">{t(key)}</span>
+                <span className="font-mono">{value ?? '…'}</span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('admin.rateLimits')}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-4">
+            {Object.entries(data?.rate_limits ?? {}).map(([key, value]) => (
+              <div key={key} className="rounded-lg border p-3">
+                <p className="text-muted-foreground font-mono text-xs">{key}</p>
+                <p className="text-lg font-semibold tabular-nums">{value}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  )
+}

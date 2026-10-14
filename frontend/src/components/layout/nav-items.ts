@@ -1,4 +1,5 @@
 import {
+  Activity,
   BarChart3,
   Database,
   FolderKanban,
@@ -30,20 +31,26 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/app', labelKey: 'nav.overview', icon: LayoutDashboard },
       { to: '/app/projects', labelKey: 'nav.projects', icon: FolderKanban },
-      { to: '/app/data', labelKey: 'nav.data', icon: Database, plannedPhase: 'Phase 3' },
+      { to: '/app/data', labelKey: 'nav.data', icon: Database },
       { to: '/app/analytics', labelKey: 'nav.analytics', icon: BarChart3, plannedPhase: 'Phase 6' },
       { to: '/app/ai', labelKey: 'nav.ask', icon: Sparkles, plannedPhase: 'Phase 5' },
       {
         to: '/app/configuration',
         labelKey: 'nav.configuration',
         icon: Settings2,
-        plannedPhase: 'Phase 2',
+        permission: 'resource.configure',
       },
     ],
   },
   {
     titleKey: 'nav.security',
     items: [
+      {
+        to: '/app/security/monitoring',
+        labelKey: 'nav.monitoring',
+        icon: Activity,
+        permission: 'monitoring.read',
+      },
       {
         to: '/app/security/audit-logs',
         labelKey: 'nav.auditLogs',

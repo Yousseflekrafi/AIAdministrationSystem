@@ -1,0 +1,107 @@
+import { ArrowLeft, Building2, Gauge, ScrollText, Server, ShieldAlert, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Link, Navigate, NavLink, Outlet } from 'react-router'
+
+import { Logo } from '@/components/layout/logo'
+import { PreferencesMenu } from '@/components/layout/preferences-menu'
+import { UserMenu } from '@/components/layout/user-menu'
+import { Badge, EmptyState } from '@/components/ui/misc'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
+
+const NAV = [
+  { to: '/admin', key: 'admin.overview', icon: Gauge, end: true },
+  { to: '/admin/organizations', key: 'admin.organizations', icon: Building2 },
+  { to: '/admin/users', key: 'admin.users', icon: Users },
+  { to: '/admin/audit', key: 'admin.audit', icon: ScrollText },
+  { to: '/admin/system', key: 'admin.system', icon: Server },
+]
+
+/** The AAP back office. UX guard only: every /admin API call is authorized server-side. */
+export function AdminLayout() {
+  const { t } = useTranslation()
+  const user = useAuthStore((s) => s.user)
+  if (!user) return <Navigate to="/auth/login" replace />
+  if (!user.platform_role) {
+    return (
+      <div className="flex min-h-svh items-center justify-center p-6">
+        <EmptyState
+          icon={<ShieldAlert />}
+          title={t('admin.noAccess')}
+          action={
+            <Link className="text-primary text-sm hover:underline" to="/app">
+              {t('admin.backToApp')}
+            </Link>
+          }
+        />
+      </div>
+    )
+  }
+  return (
+    <div className="flex h-svh overflow-hidden">
+      <aside className="bg-sidebar hidden w-60 flex-col border-e md:flex">
+        <div className="flex h-14 items-center gap-2 px-4">
+          <Logo />
+          <Badge tone="primary">{t('admin.title')}</Badge>
+        </div>
+        <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label={t('admin.title')}>
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                cn(
+                  'flex h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors',
+                  isActive
+                    ? 'bg-accent text-accent-foreground font-medium'
+                    : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                )
+              }
+            >
+              <item.icon className="size-4" aria-hidden /> {t(item.key)}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="border-t p-3">
+          <Link
+            to="/app"
+            className="text-muted-foreground hover:text-foreground flex h-8 items-center gap-2 px-2 text-sm"
+          >
+            <ArrowLeft className="size-4 rtl:rotate-180" /> {t('admin.backToApp')}
+          </Link>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center gap-3 border-b px-4">
+          <div className="flex gap-1 overflow-x-auto md:hidden">
+            {NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className="hover:bg-accent rounded-md p-2"
+                aria-label={t(item.key)}
+              >
+                <item.icon className="size-4" />
+              </NavLink>
+            ))}
+          </div>
+          <span className="text-muted-foreground hidden text-sm md:block">
+            {t('admin.subtitle')}
+          </span>
+          <div className="ms-auto flex items-center gap-2">
+            <Badge>{t(`admin.roles.${user.platform_role}`)}</Badge>
+            <PreferencesMenu />
+            <UserMenu />
+          </div>
+        </header>
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-.PHONY: help up down logs reset backend-test backend-lint frontend-test frontend-lint test lint e2e migrate migration psql demo-psql
+.PHONY: help up down logs reset seed backend-test backend-lint frontend-test frontend-lint test lint e2e migrate migration psql demo-psql
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -14,6 +14,9 @@ logs: ## Follow backend and frontend logs
 
 reset: ## Stop the stack and delete all volumes (databases, models)
 	docker compose down -v
+
+seed: ## Seed development accounts and the demo tenant (idempotent)
+	docker compose exec backend python -m app.seed
 
 migrate: ## Apply database migrations
 	docker compose exec backend alembic upgrade head

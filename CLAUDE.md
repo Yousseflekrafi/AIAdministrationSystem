@@ -6,6 +6,9 @@
   produces a `StructuredIntent` (`backend/app/ai/intent.py`) and never sees credentials,
   hidden columns or forbidden resources.
 - Build phase by phase (spec §54): implement → test → verify → fix → document.
+- `docs/ROLES.md` is the confirmed role matrix (customer roles and platform staff).
+  Customer data access always goes through `app/permissions/engine.py` →
+  `app/queries/planner.py` → `app/queries/validator.py` → `app/queries/executor.py`.
 
 ## Commands
 

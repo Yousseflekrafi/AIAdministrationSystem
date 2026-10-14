@@ -40,37 +40,51 @@ Known gaps carried forward:
 - Member invitations for people without an account (needs the notifications module).
 - The AI "Ask" entry in the command palette is visibly disabled until Phase 5.
 - Frontend bundle is not yet code-split (Vite warns about a >500 kB chunk).
+- Composite primary keys: such tables can be read but not edited.
 
-## Phase 2 — Database ⬜
+## Phase 2 — Database ✅
 
-- ⬜ Connection CRUD + test/health/reconnect, using the encrypted credential model.
-  Connection errors are sanitized before storage (`last_error`).
-- ⬜ Per-connection engine pool with statement timeout and read-only default
-  transaction mode for introspection.
-- ⬜ Schema introspection (schemas, tables, columns, types, PK/FK, indexes,
-  constraints) via `information_schema`/`pg_catalog`.
-- ⬜ Resource configuration API + UI (table allow-list, column visibility/access,
-  operations, filter/sort/search flags).
-- ⬜ SSRF guard for connection hosts (block link-local/metadata addresses; configurable
-  allow/deny lists).
+- ✅ Connection CRUD, test, health and reconnect (`/projects/{id}/connections`,
+  `/connections/{id}`, `/connections/{id}/test`). Passwords encrypted with Fernet,
+  never returned; driver errors mapped to fixed, credential-free messages.
+- ✅ Per-connection pooled engines with statement timeout (15 s), idle-transaction
+  timeout and connect timeout; pools replaced when credentials change.
+- ✅ SSRF guard: link-local/metadata, multicast and reserved ranges always refused;
+  loopback refused in production.
+- ✅ Superuser / over-privileged database users flagged on test.
+- ✅ Schema introspection via `pg_catalog` in READ ONLY transactions: tables, views,
+  columns and types, PK/FK, unique and check constraints, indexes, privileges.
+- ✅ Resource configuration API + UI, validated against the live schema (types, PK,
+  privileges, required columns for create). Unconfigured tables are invisible.
 
-## Phase 3 — Admin interface ⬜
+## Phase 3 — Admin interface ✅
 
-Dynamic resource pages, TanStack Table with server-side pagination/sort/filter,
-generated forms from field configuration, CRUD through the permission engine,
-dangerous-operation confirmation with affected-row estimates.
+- ✅ Generated data tables (TanStack Table v8): server-side paging, sorting, search and
+  typed filters; column visibility; row selection.
+- ✅ Generated create/edit forms from editable fields; delete with confirmation; bulk
+  delete with server-side preview and typed `DELETE` confirmation in one transaction.
+- ✅ Every records request goes through the permission engine, a parameterized
+  planner, an independent SQL validator and a transactional executor; mutations and
+  denials are audited (field names only, never values).
 
-## Phase 4 — Security ⬜
+## Phase 4 — Security 🟡
 
-Data permission engine (`<resource>.<operation>` + column rules), ABAC policy
-architecture, SQL validator, per-feature rate limits (AI, exports), audit of every
-data operation, security test suite (the §46 matrix).
+- ✅ Data permission engine (resource config ∩ role ∩ column rules), sensitive-column
+  masking, SQL validator, denial auditing, company monitoring, platform staff roles and
+  back office, organization suspension. See `docs/ROLES.md`.
+- ⬜ ABAC row predicates (e.g. `country = Morocco`) — "coming soon" per product decision.
+- ⬜ Per-feature rate limits for AI and exports (settings exist; features do not yet).
+- ⬜ Custom roles stored in the database.
 
 ## Phase 5 — AI ⬜
 
 Intent pipeline: context builder from *permitted* resources → provider → parser (done)
-→ permission engine → query planner → SQL validator → executor → audit. AI evaluation
-dataset (§47) including malicious prompts, run against a real local model.
+→ permission engine (done) → planner (done) → SQL validator (done) → executor (done)
+→ audit. What remains is wiring the model call and the AI evaluation dataset (§47),
+run against a real local model.
+
+Model: `qwen2.5:7b` via Ollama (Apache-2.0: free, commercial use allowed; ~5–6 GB RAM).
+The model only produces a `StructuredIntent`; it never writes SQL that is executed.
 
 ## Phase 6 — Extensions ⬜
 

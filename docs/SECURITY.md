@@ -51,17 +51,39 @@ far and the ones planned, so reviewers can see exactly what is enforced today.
 - The demo database contains adversarial rows (prompt-injection text, SQL-injection
   names) for the Phase 5 injection tests.
 
+### Customer data path (Phases 2–3)
+- **Permission engine** (`app/permissions/engine.py`): effective access = resource
+  configuration ∩ role data permissions ∩ column rules. Unconfigured tables and hidden
+  columns do not exist for the API; "hidden" and "unknown" fields return the same error.
+- **Masking**: sensitive columns are masked for analysts and viewers, and those roles
+  cannot filter, sort or search on them (no probing by binary search).
+- **Planner** (`app/queries/planner.py`): SQLAlchemy Core only; identifiers come from
+  validated configuration, values are coerced by column type and bound as parameters.
+  `LIKE` wildcards in user input are escaped. The table object a statement is built
+  from contains only the columns the user may address.
+- **SQL validator** (`app/queries/validator.py`): independently walks every statement
+  and rejects other tables/schemas, unconfigured or hidden columns, unbound expressions,
+  wrong statement type, reads without a bounded LIMIT, writes to non-editable columns,
+  and UPDATE/DELETE not addressed by primary key.
+- **Executor**: reads in READ ONLY transactions; writes in a transaction rolled back if
+  the affected-row count differs from the expectation (bulk delete re-checks the
+  previewed count). Statement timeout 15 s per connection.
+- **Errors**: driver messages are never forwarded; fixed messages per SQLSTATE.
+- **Audit**: every mutation and every denied data operation, with field names only.
+- **SSRF**: connection hosts resolving to link-local/metadata, multicast or reserved
+  ranges are refused; loopback is refused in production. DNS rebinding between check
+  and connect remains possible, which is why a least-privilege database user matters.
+
+### Platform staff
+- Separate `platform_role`; back-office endpoints check platform permissions only.
+- No credential fields in any back-office response; no route from the back office to
+  customer rows. Suspending an organization blocks all member access immediately.
+
 ## Planned (tracked in ROADMAP.md)
 
-- Data permission engine: resource × operation × column rules, ABAC predicates merged
-  into every query, deny-by-default for unconfigured columns.
-- SQL validator on the planned statement: tables, columns, joins, operation, limits,
-  tenant predicates.
-- Per-connection statement timeouts, max rows, max result size.
-- Dangerous-operation flow: preview, affected-row estimate, typed confirmation,
-  transaction.
-- SSRF protection for customer connection hosts.
+- ABAC row predicates merged into every query.
 - API keys (hashed, scoped, revocable), MFA, SSO.
+- AI and export rate limits once those features exist.
 
 ## Reporting
 

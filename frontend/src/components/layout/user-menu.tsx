@@ -1,4 +1,4 @@
-import { LogOut, UserCircle } from 'lucide-react'
+import { LogOut, ShieldCheck, UserCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
@@ -33,6 +33,11 @@ export function UserMenu() {
           <span className="text-muted-foreground block truncate font-normal">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {user.platform_role && (
+          <DropdownMenuItem onSelect={() => void navigate('/admin')}>
+            <ShieldCheck /> {t('nav.backOffice')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => void navigate('/app/settings/account')}>
           <UserCircle /> {t('nav.account')}
         </DropdownMenuItem>

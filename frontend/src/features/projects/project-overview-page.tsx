@@ -1,4 +1,4 @@
-import { Database, LayoutGrid, Sparkles, Table2 } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
@@ -17,16 +17,47 @@ import {
 import { ErrorMessage } from '@/components/ui/error-message'
 import { Input } from '@/components/ui/input'
 import { Badge, PageHeader, Skeleton } from '@/components/ui/misc'
+import { useConnections } from '@/features/connections/api'
+import { ConnectionsCard } from '@/features/connections/connections-card'
 import { useCan } from '@/features/organizations/api'
+import { useResources } from '@/features/resources/api'
+import { ResourcesCard } from '@/features/resources/resources-card'
 
 import { useDeleteProject, useProject } from './api'
 
-const STEPS = [
-  { key: 'connect', icon: Database, phase: 'Phase 2' },
-  { key: 'resources', icon: Table2, phase: 'Phase 2' },
-  { key: 'panel', icon: LayoutGrid, phase: 'Phase 3' },
-  { key: 'ask', icon: Sparkles, phase: 'Phase 5' },
-] as const
+function SetupStep({
+  index,
+  done,
+  title,
+  description,
+  badge,
+}: {
+  index: number
+  done: boolean
+  title: string
+  description: string
+  badge?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <li className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+      <div
+        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium ${done ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'}`}
+      >
+        {done ? <CheckCircle2 className="size-4" /> : index}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 font-medium">
+          {title}
+          <Badge tone={done ? 'success' : 'neutral'}>
+            {badge ?? (done ? t('projects.setupDone') : t('projects.setupTodo'))}
+          </Badge>
+        </p>
+        <p className="text-muted-foreground mt-1 text-sm">{description}</p>
+      </div>
+    </li>
+  )
+}
 
 export function ProjectOverviewPage() {
   const { t } = useTranslation()
@@ -34,6 +65,14 @@ export function ProjectOverviewPage() {
   const navigate = useNavigate()
   const { data: project, isLoading, error } = useProject(projectId)
   const canDelete = useCan('project.delete')
+  const canManageConnections = useCan('connection.manage')
+  const canConfigure = useCan('resource.configure')
+  const { data: connections } = useConnections(projectId, canManageConnections)
+  const { data: resources } = useResources(projectId)
+  const hasConnection = canManageConnections
+    ? Boolean(connections?.length)
+    : Boolean(resources?.length)
+  const hasResources = Boolean(resources?.length)
   const remove = useDeleteProject()
   const [confirming, setConfirming] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -48,32 +87,45 @@ export function ProjectOverviewPage() {
         description={project.description ?? t('projects.overview')}
       />
 
-      <Card>
+      <Card className="mb-6">
         <CardHeader>
           <CardTitle>{t('projects.setup')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ol className="divide-y">
-            {STEPS.map((step, index) => (
-              <li key={step.key} className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
-                <div className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-medium">
-                  {index + 1}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
-                    <step.icon className="text-muted-foreground size-4" aria-hidden />
-                    {t(`projects.steps.${step.key}`)}
-                    <Badge>{t('common.plannedFor', { phase: step.phase })}</Badge>
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    {t(`projects.steps.${step.key}Description`)}
-                  </p>
-                </div>
-              </li>
-            ))}
+            <SetupStep
+              index={1}
+              done={hasConnection}
+              title={t('projects.steps.connect')}
+              description={t('projects.steps.connectDescription')}
+            />
+            <SetupStep
+              index={2}
+              done={hasResources}
+              title={t('projects.steps.resources')}
+              description={t('projects.steps.resourcesDescription')}
+            />
+            <SetupStep
+              index={3}
+              done={hasResources}
+              title={t('projects.stepsLive.panel')}
+              description={t('projects.stepsLive.panelDescription')}
+            />
+            <SetupStep
+              index={4}
+              done={false}
+              title={t('projects.steps.ask')}
+              description={t('projects.steps.askDescription')}
+              badge={t('common.plannedFor', { phase: 'Phase 5' })}
+            />
           </ol>
         </CardContent>
       </Card>
+
+      <div className="grid gap-6">
+        {canManageConnections && <ConnectionsCard projectId={project.id} />}
+        <ResourcesCard projectId={project.id} canConfigure={canConfigure} />
+      </div>
 
       {canDelete && (
         <Card className="border-destructive/30 mt-6">

@@ -2,27 +2,12 @@ import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { Card, CardContent } from '@/components/ui/card'
-import { PageHeader, Skeleton } from '@/components/ui/misc'
+import { PageHeader } from '@/components/ui/misc'
+import { Stat } from '@/components/ui/stat'
 import { useActiveOrganization, useMembers } from '@/features/organizations/api'
 import { useProjects } from '@/features/projects/api'
 import { ProjectCard } from '@/features/projects/projects-page'
 import { useAuthStore } from '@/stores/auth-store'
-
-function Stat({ label, value }: { label: string; value: string | number | undefined }) {
-  return (
-    <Card>
-      <CardContent>
-        <p className="text-muted-foreground text-sm">{label}</p>
-        {value === undefined ? (
-          <Skeleton className="mt-2 h-7 w-16" />
-        ) : (
-          <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
 
 export function DashboardPage() {
   const { t } = useTranslation()

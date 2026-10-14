@@ -4,16 +4,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ErrorMessage } from '@/components/ui/error-message'
-import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
+import { EmptyState, PageHeader } from '@/components/ui/misc'
 import { useActiveOrganization } from '@/features/organizations/api'
+import { AuditTable } from '@/features/security/audit-table'
 import { api } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
 import type { AuditLogEntry, Page } from '@/lib/types'
 
 const PAGE_SIZE = 50
-const STATUS_TONE = { success: 'success', failure: 'destructive', denied: 'warning' } as const
 
 export function AuditLogsPage() {
   const { t } = useTranslation()
@@ -43,52 +41,11 @@ export function AuditLogsPage() {
     <>
       <PageHeader title={t('audit.title')} description={t('audit.description')} />
       <ErrorMessage error={error} />
-      <Card className="overflow-x-auto">
-        {isLoading ? (
-          <div className="space-y-2 p-5">
-            {Array.from({ length: 5 }, (_, i) => (
-              <Skeleton key={i} className="h-8" />
-            ))}
-          </div>
-        ) : data?.items.length ? (
-          <table className="w-full text-sm">
-            <thead className="text-muted-foreground border-b text-start text-xs">
-              <tr>
-                <th className="px-4 py-2.5 text-start font-medium">{t('audit.time')}</th>
-                <th className="px-4 py-2.5 text-start font-medium">{t('audit.action')}</th>
-                <th className="px-4 py-2.5 text-start font-medium">{t('audit.status')}</th>
-                <th className="px-4 py-2.5 text-start font-medium">{t('audit.target')}</th>
-                <th className="px-4 py-2.5 text-start font-medium">{t('audit.ip')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {data.items.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="text-muted-foreground px-4 py-2.5 whitespace-nowrap">
-                    {formatDateTime(entry.created_at)}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-xs">{entry.action}</td>
-                  <td className="px-4 py-2.5">
-                    <Badge tone={STATUS_TONE[entry.status]}>
-                      {t(`audit.statuses.${entry.status}`)}
-                    </Badge>
-                  </td>
-                  <td className="text-muted-foreground px-4 py-2.5 text-xs">
-                    {entry.resource_type ?? '—'}
-                  </td>
-                  <td className="text-muted-foreground px-4 py-2.5 font-mono text-xs">
-                    {entry.ip_address ?? '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <div className="p-5">
-            <EmptyState icon={<ScrollText />} title={t('audit.empty')} />
-          </div>
-        )}
-      </Card>
+      {data?.items.length === 0 ? (
+        <EmptyState icon={<ScrollText />} title={t('audit.empty')} />
+      ) : (
+        <AuditTable entries={data?.items} loading={isLoading} />
+      )}
       {data && data.total > PAGE_SIZE && (
         <div className="mt-4 flex items-center justify-between text-sm">
           <span className="text-muted-foreground">

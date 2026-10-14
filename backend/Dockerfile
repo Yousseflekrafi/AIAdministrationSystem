@@ -23,7 +23,7 @@ RUN uv sync --frozen --no-install-project
 COPY . .
 USER aap
 EXPOSE 8000
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+CMD ["sh", "-c", "alembic upgrade head && if [ \"$SEED_DEMO_DATA\" = true ]; then python -m app.seed || echo 'Seed skipped'; fi && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
 
 # ---- production image ----
 FROM base AS production

@@ -16,11 +16,14 @@ security authority.
 
 ## Current status
 
-Phase 0 (project foundation) and Phase 1 (authentication, organizations, projects,
-basic RBAC, audit) are implemented and tested. Database connections, schema
-introspection, the generated admin panel and the AI query pipeline are the next
-phases — see the roadmap. Sections of the UI for later phases are visibly marked
-"Coming soon".
+Phases 0–3 are implemented and tested: authentication, organizations, projects,
+PostgreSQL connections, schema introspection, resource configuration, the generated
+admin panel (tables, filters, forms, CRUD, bulk delete), the permission engine with
+sensitive-column masking, company monitoring, and the platform back office. The AI
+query pipeline (Phase 5) is next. Sections of the UI for later phases are visibly
+marked "Coming soon".
+
+- Roles and what each one sees: [`docs/ROLES.md`](docs/ROLES.md)
 
 ## Quick start
 
@@ -28,7 +31,9 @@ phases — see the roadmap. Sections of the UI for later phases are visibly mark
 docker compose up
 ```
 
-Then open http://localhost:5173 and create an account. Verification emails arrive in
+Then open http://localhost:5173 and sign in with a seeded account (for example
+`owner@acme.example.com` / `Demo-Password-2026!` — all accounts are in
+[`docs/ROLES.md`](docs/ROLES.md)), or create your own. Verification emails arrive in
 Mailpit at http://localhost:8025.
 
 ## Stack

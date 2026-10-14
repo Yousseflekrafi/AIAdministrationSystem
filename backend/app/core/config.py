@@ -59,7 +59,8 @@ class Settings(BaseSettings):
     # AI
     llm_provider: Literal["ollama"] = "ollama"
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "qwen2.5:3b"
+    # Apache-2.0 licensed (free for commercial use). Note: qwen2.5:3b uses a research license.
+    ollama_model: str = "qwen2.5:7b"
     ollama_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
 
     # Customer database connections

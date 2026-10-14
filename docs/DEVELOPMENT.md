@@ -22,8 +22,12 @@ docker compose up      # or: make up
 
 The first start seeds the demo database (≈12k users, ≈96k orders; set `DEMO_USERS` for
 more — `DEMO_USERS=100000` gives ≈800k orders) and the `ollama-init` service downloads
-`OLLAMA_MODEL`. The app works without the model; only natural-language features need it.
+`OLLAMA_MODEL` (default `qwen2.5:7b`, Apache-2.0, ~4.7 GB download, ~5–6 GB RAM). The app works without the model; only natural-language features need it.
 Enable GPU acceleration by uncommenting the `deploy` block of the `ollama` service.
+
+`docker compose up` also runs the development seed: platform staff, one account per
+customer role and a configured demo tenant. Accounts and the shared password are listed
+in [`ROLES.md`](ROLES.md#4-development-accounts). Disable with `SEED_DEMO_DATA=false`.
 
 Behind a corporate proxy or mirror, override base images at build time:
 `docker compose build --build-arg PYTHON_IMAGE=... --build-arg NODE_IMAGE=...`.

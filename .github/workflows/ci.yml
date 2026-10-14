@@ -70,7 +70,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Start stack (without the Ollama model download)
-        run: docker compose up -d --build --wait postgres redis mailpit backend frontend
+        # The E2E suite signs in many times from one IP.
+        env:
+          RATE_LIMIT_LOGIN_PER_MINUTE: "60"
+        run: docker compose up -d --build --wait postgres demo-db redis mailpit backend frontend
       - uses: actions/setup-node@v4
         with:
           node-version: 22
