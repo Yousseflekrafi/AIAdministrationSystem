@@ -86,9 +86,19 @@ run against a real local model.
 Model: `qwen2.5:7b` via Ollama (Apache-2.0: free, commercial use allowed; ~5–6 GB RAM).
 The model only produces a `StructuredIntent`; it never writes SQL that is executed.
 
-## Phase 6 — Extensions ⬜
+## Phase 6 — Extensions 🟡
 
-Excel export (MVP), charts, PDF export, API keys, webhooks.
+- ✅ Charts on every panel (ECharts, validated palette, light/dark, RTL, table view per
+  chart): dashboard activity/data changes/team/resources, data-table insights (top
+  categories or records over time, under the current filters, through the permission
+  engine), monitoring timeline, audit activity, back-office sign-ups/sign-ins/activity/
+  connection health/top organizations, per-organization and per-user activity.
+- ✅ User history export (Excel/CSV; all, filtered by date/time, or selected rows), with
+  spreadsheet formula-injection protection and a rate limit.
+- ✅ Messenger: platform team, support (super admin ↔ owners) and company chats.
+- ✅ Soft delete / restore of users.
+- ⬜ Excel export of resource records, PDF export, API keys, webhooks.
+- ⬜ Real-time push for the messenger (polling today).
 
 ## Phase 7 — Production readiness ⬜
 

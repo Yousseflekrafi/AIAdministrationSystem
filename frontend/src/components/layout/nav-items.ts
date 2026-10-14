@@ -4,6 +4,7 @@ import {
   Database,
   FolderKanban,
   LayoutDashboard,
+  MessagesSquare,
   type LucideIcon,
   ScrollText,
   Settings2,
@@ -19,6 +20,8 @@ export interface NavItem {
   /** Not built yet: rendered with a "soon" marker and routed to a placeholder that says so. */
   plannedPhase?: string
   permission?: string
+  /** Shows the unread-messages count. */
+  unreadBadge?: boolean
 }
 
 export interface NavSection {
@@ -31,6 +34,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/app', labelKey: 'nav.overview', icon: LayoutDashboard },
       { to: '/app/projects', labelKey: 'nav.projects', icon: FolderKanban },
+      { to: '/app/messages', labelKey: 'nav.messages', icon: MessagesSquare, unreadBadge: true },
       { to: '/app/data', labelKey: 'nav.data', icon: Database },
       { to: '/app/analytics', labelKey: 'nav.analytics', icon: BarChart3, plannedPhase: 'Phase 6' },
       { to: '/app/ai', labelKey: 'nav.ask', icon: Sparkles, plannedPhase: 'Phase 5' },

@@ -43,7 +43,12 @@ async def get_current_user(
     if row is None:
         raise AuthenticationError("Invalid or expired access token.", code="INVALID_TOKEN")
     user, session = row
-    if not user.is_active or session.revoked_at is not None or session.expires_at <= utcnow():
+    if (
+        not user.is_active
+        or user.deleted_at is not None
+        or session.revoked_at is not None
+        or session.expires_at <= utcnow()
+    ):
         raise AuthenticationError("Session expired. Please sign in again.", code="SESSION_EXPIRED")
     await enforce_rate_limit("api", str(user.id), get_settings().rate_limit_api_per_minute, 60)
     return CurrentUser(user=user, session=session)

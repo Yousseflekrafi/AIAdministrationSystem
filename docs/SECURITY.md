@@ -79,6 +79,20 @@ far and the ones planned, so reviewers can see exactly what is enforced today.
 - No credential fields in any back-office response; no route from the back office to
   customer rows. Suspending an organization blocks all member access immediately.
 
+### Exports, messenger, soft delete
+- History exports: staff-only, rate limited (exports per hour), audited with counts and
+  filters. Selected row IDs are intersected with the user's own history, so foreign IDs
+  export nothing. Cells starting with `=`, `+`, `-`, `@`, tab or CR are prefixed with an
+  apostrophe (CSV and Excel) so audit content can never run as a spreadsheet formula.
+- Messenger: pairing rules enforced server-side and re-checked on every message;
+  non-participants get 404; bodies are plain text (never rendered as HTML), never logged
+  or audited; 30 messages per minute per user.
+- Soft delete: deleted accounts cannot sign in or refresh, are dropped from member lists
+  and messenger contacts, and keep their audit history. A company's only owner cannot be
+  deleted.
+- Chart aggregates go through the same permission engine, planner and validator as the
+  records API; hidden and masked columns cannot be charted.
+
 ## Planned (tracked in ROADMAP.md)
 
 - ABAC row predicates merged into every query.

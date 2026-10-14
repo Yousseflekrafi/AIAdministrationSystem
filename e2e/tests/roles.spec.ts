@@ -37,7 +37,7 @@ test('developer: edits products but cannot delete; sees monitoring', async ({ pa
   await expect(page.getByLabel('Delete record')).toHaveCount(0)
   await page.getByLabel('Edit record').first().click()
   const stock = page.getByRole('dialog').getByLabel('Stock')
-  await stock.fill('42')
+  await stock.fill(String(100 + (Date.now() % 900)))
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Record saved.')).toBeVisible()
   await page.getByRole('link', { name: 'Monitoring' }).click()

@@ -84,7 +84,8 @@
     "collapse": "طيّ الشريط الجانبي",
     "expand": "توسيع الشريط الجانبي",
     "monitoring": "المراقبة",
-    "backOffice": "الإدارة الخلفية"
+    "backOffice": "الإدارة الخلفية",
+    "messages": "الرسائل"
   },
   "theme": {
     "label": "المظهر",
@@ -499,5 +500,61 @@
     "showInsights": "عرض الرسم",
     "totals": "{{orgs}} مؤسسة · {{users}} مستخدم · {{projects}} مشروع · {{resources}} مورد",
     "matching": "سجل مطابق"
+  },
+  "history": {
+    "title": "السجل",
+    "back": "كل المستخدمين",
+    "memberships": "الشركات",
+    "noMemberships": "ليس عضوًا في أي شركة.",
+    "sessions": "الجلسات النشطة",
+    "created": "تاريخ إنشاء الحساب",
+    "activity": "النشاط (30 يومًا)",
+    "from": "من",
+    "to": "إلى",
+    "status": "الحالة",
+    "action": "الإجراء",
+    "apply": "تطبيق",
+    "reset": "إعادة تعيين",
+    "export": "تصدير",
+    "exportSelected": "تصدير المحدد ({{count}})",
+    "exportAll": "تصدير كل النتائج ({{count}})",
+    "format": "الصيغة",
+    "excel": "Excel (.xlsx)",
+    "csv": "CSV",
+    "exported": "تم تنزيل الملف.",
+    "selectAll": "تحديد الكل في هذه الصفحة",
+    "events": "{{count}} حدث",
+    "deleted": "محذوف",
+    "delete": "حذف المستخدم",
+    "restore": "استعادة",
+    "deleteTitle": "حذف هذا المستخدم؟",
+    "deleteConfirm": "سيتم تسجيل خروج {{email}} وإخفاؤه في كل مكان. يُحتفظ بسجله ويمكن استعادة الحساب.",
+    "deletedToast": "تم حذف المستخدم.",
+    "restoredToast": "تمت استعادة المستخدم.",
+    "showDeleted": "عرض المستخدمين المحذوفين",
+    "details": "التفاصيل"
+  },
+  "messages": {
+    "title": "الرسائل",
+    "new": "رسالة جديدة",
+    "search": "ابحث عن شخص…",
+    "empty": "لا توجد محادثات بعد.",
+    "emptyHint": "ابدأ محادثة مع شخص يُسمح لك بمراسلته.",
+    "pick": "اختر محادثة",
+    "placeholder": "اكتب رسالة…",
+    "send": "إرسال",
+    "closed": "هذه المحادثة مغلقة: لم تعد القواعد تسمح بمراسلة هذا الشخص.",
+    "noContacts": "لا يوجد من يمكنك مراسلته بعد.",
+    "kinds": {
+      "staff": "فريق المنصة",
+      "support": "الدعم",
+      "company": "الشركة"
+    },
+    "supportWith": "الدعم · {{org}}",
+    "you": "أنت",
+    "today": "اليوم",
+    "unread": "{{count}} غير مقروءة",
+    "deletedUser": "مستخدم محذوف",
+    "hint": "Enter للإرسال، Shift+Enter لسطر جديد"
   }
 }

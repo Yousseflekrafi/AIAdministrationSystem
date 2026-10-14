@@ -18,7 +18,10 @@ customer organization. The back office lives at `/admin`.
 | Track a connection (run a health check with its stored credentials) | ✓ | ✓ |
 | Suspend / reactivate an organization | ✓ | — |
 | Users: list, status, verification, last sign-in | ✓ | ✓ |
+| User history: detail, companies, 30-day activity chart, full event history with date/time, status and action filters | ✓ | ✓ |
+| Export a user's history (Excel or CSV): everything matching the filters, or only ticked rows | ✓ | ✓ |
 | Deactivate / reactivate a user, sign them out everywhere | ✓ | — |
+| Soft delete / restore a user (hidden and signed out, history kept; blocked for a company's only owner) | ✓ | — |
 | Global audit & security log | ✓ | ✓ |
 | System: environment, services, AI model, rate limits | ✓ | ✓ |
 
@@ -26,6 +29,22 @@ What platform staff **never** see: database usernames or passwords (encrypted or
 and customer data rows. The back-office module does not import the records layer at
 all, and staff are not members of customer organizations. Staff accounts cannot be
 deactivated from the back office.
+
+## 1b. Messenger
+
+Private 1:1 chats. The server decides who can talk to whom and re-checks it on every
+message (a chat closes if, say, the owner loses the owner role). Platform staff can't
+read company chats; message bodies are never logged or audited.
+
+| Conversation | Who | Look |
+|---|---|---|
+| Platform team | super admin ↔ platform developer (or another super admin); two platform developers cannot chat | primary (indigo) tint |
+| Support | super admin ↔ owner of a company, scoped to that company; works while the company is suspended | amber tint |
+| Company | any two members of the same active company | neutral |
+
+Members other than the owner cannot reach platform staff; platform developers cannot
+reach customers. Messages: 1–4,000 characters, 30 per minute per user. Refresh is
+by polling (every 4 s in an open chat) for now.
 
 ## 2. Customer roles — platform pages and actions
 

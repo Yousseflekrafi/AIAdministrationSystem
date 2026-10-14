@@ -97,6 +97,10 @@ export const routes: RouteObject[] = [
         path: 'security/audit-logs',
         lazy: page(() => import('@/features/security/audit-logs-page'), 'AuditLogsPage'),
       },
+      {
+        path: 'messages',
+        lazy: page(() => import('@/features/messages/messenger-page'), 'MessengerPage'),
+      },
       { path: 'settings/team', element: <TeamPage /> },
       { path: 'settings/account', element: <AccountPage /> },
       { path: '*', element: <NotFoundPage /> },
@@ -123,6 +127,14 @@ export const routes: RouteObject[] = [
         lazy: page(() => import('@/features/admin/admin-pages'), 'AdminOrganizationDetailPage'),
       },
       { path: 'users', lazy: page(() => import('@/features/admin/admin-pages'), 'AdminUsersPage') },
+      {
+        path: 'users/:userId',
+        lazy: page(() => import('@/features/admin/user-detail-page'), 'AdminUserDetailPage'),
+      },
+      {
+        path: 'messages',
+        lazy: page(() => import('@/features/messages/messenger-page'), 'MessengerPage'),
+      },
       { path: 'audit', lazy: page(() => import('@/features/admin/admin-pages'), 'AdminAuditPage') },
       {
         path: 'system',

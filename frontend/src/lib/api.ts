@@ -131,3 +131,40 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
+
+/** POST and receive a file (exports). Same auth and refresh behavior as `api`. */
+export async function apiDownload(
+  path: string,
+  body: unknown,
+): Promise<{ blob: Blob; filename: string }> {
+  const send = () => {
+    const token = useAuthStore.getState().accessToken
+    return fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+      credentials: 'same-origin',
+    })
+  }
+  let response = await send()
+  if (response.status === 401 && (await refreshSession())) response = await send()
+  if (!response.ok) throw await toApiError(response)
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'export'
+  return { blob: await response.blob(), filename }
+}
+
+/** Hand a blob to the browser as a file download. */
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

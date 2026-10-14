@@ -31,3 +31,6 @@ class ResizeObserverStub {
   disconnect(): void {}
 }
 Object.defineProperty(window, 'ResizeObserver', { writable: true, value: ResizeObserverStub })
+
+// jsdom does not implement scrolling; the messenger scrolls to the newest message.
+Element.prototype.scrollIntoView = function scrollIntoView() {}

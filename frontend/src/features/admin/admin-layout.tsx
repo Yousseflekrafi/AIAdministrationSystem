@@ -1,4 +1,13 @@
-import { ArrowLeft, Building2, Gauge, ScrollText, Server, ShieldAlert, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  Building2,
+  Gauge,
+  MessagesSquare,
+  ScrollText,
+  Server,
+  ShieldAlert,
+  Users,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, NavLink, Outlet } from 'react-router'
 
@@ -6,6 +15,7 @@ import { Logo } from '@/components/layout/logo'
 import { PreferencesMenu } from '@/components/layout/preferences-menu'
 import { UserMenu } from '@/components/layout/user-menu'
 import { Badge, EmptyState } from '@/components/ui/misc'
+import { useUnreadMessages } from '@/features/messages/api'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -13,6 +23,7 @@ const NAV = [
   { to: '/admin', key: 'admin.overview', icon: Gauge, end: true },
   { to: '/admin/organizations', key: 'admin.organizations', icon: Building2 },
   { to: '/admin/users', key: 'admin.users', icon: Users },
+  { to: '/admin/messages', key: 'nav.messages', icon: MessagesSquare },
   { to: '/admin/audit', key: 'admin.audit', icon: ScrollText },
   { to: '/admin/system', key: 'admin.system', icon: Server },
 ]
@@ -21,6 +32,7 @@ const NAV = [
 export function AdminLayout() {
   const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
+  const unread = useUnreadMessages().data?.count ?? 0
   if (!user) return <Navigate to="/auth/login" replace />
   if (!user.platform_role) {
     return (
@@ -59,7 +71,13 @@ export function AdminLayout() {
                 )
               }
             >
-              <item.icon className="size-4" aria-hidden /> {t(item.key)}
+              <item.icon className="size-4" aria-hidden />{' '}
+              <span className="flex-1">{t(item.key)}</span>
+              {item.to === '/admin/messages' && unread > 0 && (
+                <span className="bg-primary text-primary-foreground min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium">
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

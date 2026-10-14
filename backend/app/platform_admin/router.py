@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.provider import get_llm_provider
@@ -142,6 +142,7 @@ class UserRow(BaseModel):
     full_name: str
     email_verified: bool
     is_active: bool
+    deleted_at: datetime | None
     platform_role: PlatformRole | None
     organizations: int
     last_login_at: datetime | None
@@ -568,12 +569,13 @@ async def check_connection(
 @router.get("/users", response_model=UserPage)
 async def list_users(
     search: str | None = Query(default=None, max_length=100),
+    include_deleted: bool = False,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     _: CurrentUser = Depends(require_platform(P.VIEW_USERS)),
     db: AsyncSession = Depends(get_db),
 ) -> UserPage:
-    conditions = []
+    conditions: list[ColumnElement[bool]] = [] if include_deleted else [User.deleted_at.is_(None)]
     if search:
         conditions.append(or_(User.email.ilike(_like(search)), User.full_name.ilike(_like(search))))
     total = await _count(db, select(func.count()).select_from(User).where(*conditions))
@@ -600,6 +602,7 @@ async def list_users(
                 full_name=u.full_name,
                 email_verified=u.email_verified,
                 is_active=u.is_active,
+                deleted_at=u.deleted_at,
                 platform_role=u.platform_role,
                 organizations=n,
                 last_login_at=u.last_login_at,

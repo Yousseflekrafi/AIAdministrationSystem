@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import type { ChartTokens } from '@/components/charts/tokens'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ErrorMessage } from '@/components/ui/error-message'
 import { Input, NativeSelect } from '@/components/ui/input'
@@ -420,12 +421,19 @@ function UserActions({ user }: { user: AdminUser }) {
 export function AdminUsersPage() {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
-  const { data, isLoading, error } = useAdminUsers(search)
+  const [showDeleted, setShowDeleted] = useState(false)
+  const { data, isLoading, error } = useAdminUsers(search, showDeleted)
   const canManage = useAdminCan('platform.users.manage')
   return (
     <>
       <PageHeader title={t('admin.users')} />
-      <SearchBox value={search} onChange={setSearch} placeholder={t('admin.searchUsers')} />
+      <div className="flex flex-wrap items-start gap-4">
+        <SearchBox value={search} onChange={setSearch} placeholder={t('admin.searchUsers')} />
+        <label className="mt-2 flex items-center gap-2 text-sm">
+          <Checkbox checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} />
+          {t('history.showDeleted')}
+        </label>
+      </div>
       <ErrorMessage error={error} className="mb-4" />
       <Card className="overflow-x-auto">
         {isLoading ? (
@@ -445,7 +453,9 @@ export function AdminUsersPage() {
               {data?.items.map((u) => (
                 <tr key={u.id}>
                   <td className="px-4 py-2.5">
-                    <span className="font-medium">{u.full_name}</span>
+                    <Link to={`/admin/users/${u.id}`} className="font-medium hover:underline">
+                      {u.full_name}
+                    </Link>
                     {u.platform_role && (
                       <Badge tone="primary" className="ms-2">
                         {t(`admin.roles.${u.platform_role}`)}
@@ -456,6 +466,7 @@ export function AdminUsersPage() {
                   <td className="px-4 py-2.5 tabular-nums">{u.organizations}</td>
                   <td className="px-4 py-2.5">
                     <span className="flex flex-wrap gap-1">
+                      {u.deleted_at && <Badge tone="destructive">{t('history.deleted')}</Badge>}
                       <Badge tone={u.is_active ? 'success' : 'destructive'}>
                         {u.is_active ? t('admin.active') : t('admin.inactive')}
                       </Badge>

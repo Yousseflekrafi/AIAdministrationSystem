@@ -74,7 +74,7 @@ async def authenticate(
     # verify_password runs a full Argon2 verification even for unknown users,
     # so response timing does not reveal whether the account exists.
     valid = verify_password(password, user.password_hash if user else None)
-    if not user or not valid or not user.is_active:
+    if not user or not valid or not user.is_active or user.deleted_at is not None:
         await record_audit_now(
             db,
             action="auth.login",
@@ -143,7 +143,7 @@ async def refresh_session(
     if session.revoked_at is not None or session.expires_at <= now:
         raise AuthenticationError("Session expired. Please sign in again.", code="SESSION_EXPIRED")
     user = await db.get(User, session.user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.deleted_at is not None:
         raise AuthenticationError("Session expired. Please sign in again.", code="SESSION_EXPIRED")
 
     new_refresh = generate_token()

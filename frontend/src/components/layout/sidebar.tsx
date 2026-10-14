@@ -2,6 +2,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
+import { useUnreadMessages } from '@/features/messages/api'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui-store'
@@ -16,6 +17,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const toggle = useUiStore((s) => s.toggleSidebar)
   const { organization } = useActiveOrganization()
   const permissions = organization?.permissions ?? []
+  const unread = useUnreadMessages().data?.count ?? 0
 
   return (
     <aside
@@ -62,6 +64,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   <item.icon className="size-4 shrink-0" aria-hidden />
                   {!collapsed && <span className="flex-1 truncate">{t(item.labelKey)}</span>}
+                  {item.unreadBadge && unread > 0 && (
+                    <span className="bg-primary text-primary-foreground min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium">
+                      {unread > 99 ? '99+' : unread}
+                    </span>
+                  )}
                   {!collapsed && item.plannedPhase && (
                     <span className="text-muted-foreground rounded border px-1 text-[10px] leading-4">
                       {t('common.comingSoon')}

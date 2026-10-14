@@ -85,6 +85,7 @@ export interface AdminUser {
   full_name: string
   email_verified: boolean
   is_active: boolean
+  deleted_at: string | null
   platform_role: PlatformRole | null
   organizations: number
   last_login_at: string | null
@@ -145,12 +146,16 @@ export function useAdminOrganization(id: string | undefined) {
   })
 }
 
-export function useAdminUsers(search: string) {
+export function useAdminUsers(search: string, includeDeleted = false) {
   return useQuery({
-    queryKey: ['admin', 'users', search],
+    queryKey: ['admin', 'users', search, includeDeleted],
     queryFn: ({ signal }) =>
       api<{ items: AdminUser[]; total: number }>('/admin/users', {
-        query: { search: search || undefined, limit: 100 },
+        query: {
+          search: search || undefined,
+          limit: 100,
+          include_deleted: includeDeleted ? 'true' : undefined,
+        },
         signal,
       }),
     placeholderData: keepPreviousData,

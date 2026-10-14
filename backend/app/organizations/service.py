@@ -65,7 +65,8 @@ async def list_user_organizations(
 async def list_members(db: AsyncSession, organization_id: uuid.UUID) -> list[OrganizationMember]:
     result = await db.scalars(
         select(OrganizationMember)
-        .where(OrganizationMember.organization_id == organization_id)
+        .join(User, User.id == OrganizationMember.user_id)
+        .where(OrganizationMember.organization_id == organization_id, User.deleted_at.is_(None))
         .options(selectinload(OrganizationMember.user))
         .order_by(OrganizationMember.created_at)
     )
@@ -104,7 +105,9 @@ async def add_member(
     db: AsyncSession, ctx: OrgContext, *, email: str, role: OrgRole, client: ClientInfo
 ) -> OrganizationMember:
     _ensure_can_assign(ctx, role)
-    user = await db.scalar(select(User).where(User.email == email.lower()))
+    user = await db.scalar(
+        select(User).where(User.email == email.lower(), User.deleted_at.is_(None))
+    )
     if user is None:
         # Invitations for users without an account arrive with the notifications module.
         raise NotFoundError("No AAP account exists for this email.", code="USER_NOT_FOUND")

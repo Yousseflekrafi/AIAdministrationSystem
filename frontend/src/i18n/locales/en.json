@@ -84,7 +84,8 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "monitoring": "Monitoring",
-    "backOffice": "Back office"
+    "backOffice": "Back office",
+    "messages": "Messages"
   },
   "theme": {
     "label": "Theme",
@@ -499,5 +500,61 @@
     "showInsights": "Show chart",
     "totals": "{{orgs}} organizations · {{users}} users · {{projects}} projects · {{resources}} resources",
     "matching": "matching records"
+  },
+  "history": {
+    "title": "History",
+    "back": "All users",
+    "memberships": "Companies",
+    "noMemberships": "Not a member of any company.",
+    "sessions": "Active sessions",
+    "created": "Account created",
+    "activity": "Activity (30 days)",
+    "from": "From",
+    "to": "To",
+    "status": "Status",
+    "action": "Action",
+    "apply": "Apply",
+    "reset": "Reset",
+    "export": "Export",
+    "exportSelected": "Export selected ({{count}})",
+    "exportAll": "Export all matching ({{count}})",
+    "format": "Format",
+    "excel": "Excel (.xlsx)",
+    "csv": "CSV",
+    "exported": "Export downloaded.",
+    "selectAll": "Select all on this page",
+    "events": "{{count}} events",
+    "deleted": "Deleted",
+    "delete": "Delete user",
+    "restore": "Restore",
+    "deleteTitle": "Delete this user?",
+    "deleteConfirm": "{{email}} will be signed out and hidden everywhere. Their history is kept and the account can be restored.",
+    "deletedToast": "User deleted.",
+    "restoredToast": "User restored.",
+    "showDeleted": "Show deleted users",
+    "details": "Details"
+  },
+  "messages": {
+    "title": "Messages",
+    "new": "New message",
+    "search": "Search people…",
+    "empty": "No conversations yet.",
+    "emptyHint": "Start a conversation with someone you are allowed to message.",
+    "pick": "Select a conversation",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "closed": "This conversation is closed: the rules no longer allow messaging this person.",
+    "noContacts": "There is nobody you can message yet.",
+    "kinds": {
+      "staff": "Platform team",
+      "support": "Support",
+      "company": "Company"
+    },
+    "supportWith": "Support · {{org}}",
+    "you": "You",
+    "today": "Today",
+    "unread": "{{count}} unread",
+    "deletedUser": "Deleted user",
+    "hint": "Enter to send, Shift+Enter for a new line"
   }
 }

@@ -24,6 +24,10 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Enum(PlatformRole, name="platform_role", values_callable=lambda e: [m.value for m in e])
     )
 
+    # Soft delete: the account is hidden and cannot sign in, but its history is kept
+    # and it can be restored by a super admin.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
     @property
     def email_verified(self) -> bool:
         return self.email_verified_at is not None

@@ -84,7 +84,8 @@
     "collapse": "Réduire la barre latérale",
     "expand": "Déplier la barre latérale",
     "monitoring": "Supervision",
-    "backOffice": "Back-office"
+    "backOffice": "Back-office",
+    "messages": "Messages"
   },
   "theme": {
     "label": "Thème",
@@ -499,5 +500,61 @@
     "showInsights": "Afficher le graphique",
     "totals": "{{orgs}} organisations · {{users}} utilisateurs · {{projects}} projets · {{resources}} ressources",
     "matching": "enregistrements correspondants"
+  },
+  "history": {
+    "title": "Historique",
+    "back": "Tous les utilisateurs",
+    "memberships": "Entreprises",
+    "noMemberships": "Membre d'aucune entreprise.",
+    "sessions": "Sessions actives",
+    "created": "Compte créé",
+    "activity": "Activité (30 jours)",
+    "from": "Du",
+    "to": "Au",
+    "status": "Statut",
+    "action": "Action",
+    "apply": "Appliquer",
+    "reset": "Réinitialiser",
+    "export": "Exporter",
+    "exportSelected": "Exporter la sélection ({{count}})",
+    "exportAll": "Exporter tout ({{count}})",
+    "format": "Format",
+    "excel": "Excel (.xlsx)",
+    "csv": "CSV",
+    "exported": "Export téléchargé.",
+    "selectAll": "Tout sélectionner sur cette page",
+    "events": "{{count}} événements",
+    "deleted": "Supprimé",
+    "delete": "Supprimer l'utilisateur",
+    "restore": "Restaurer",
+    "deleteTitle": "Supprimer cet utilisateur ?",
+    "deleteConfirm": "{{email}} sera déconnecté et masqué partout. Son historique est conservé et le compte peut être restauré.",
+    "deletedToast": "Utilisateur supprimé.",
+    "restoredToast": "Utilisateur restauré.",
+    "showDeleted": "Afficher les utilisateurs supprimés",
+    "details": "Détails"
+  },
+  "messages": {
+    "title": "Messages",
+    "new": "Nouveau message",
+    "search": "Rechercher une personne…",
+    "empty": "Aucune conversation.",
+    "emptyHint": "Commencez une conversation avec une personne que vous pouvez contacter.",
+    "pick": "Sélectionnez une conversation",
+    "placeholder": "Écrire un message…",
+    "send": "Envoyer",
+    "closed": "Cette conversation est fermée : les règles ne permettent plus d'écrire à cette personne.",
+    "noContacts": "Personne ne peut encore être contacté.",
+    "kinds": {
+      "staff": "Équipe plateforme",
+      "support": "Support",
+      "company": "Entreprise"
+    },
+    "supportWith": "Support · {{org}}",
+    "you": "Vous",
+    "today": "Aujourd'hui",
+    "unread": "{{count}} non lu(s)",
+    "deletedUser": "Utilisateur supprimé",
+    "hint": "Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne"
   }
 }
