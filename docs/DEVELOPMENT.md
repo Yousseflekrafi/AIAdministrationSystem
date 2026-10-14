@@ -32,6 +32,13 @@ in [`ROLES.md`](ROLES.md#4-development-accounts). Disable with `SEED_DEMO_DATA=f
 Behind a corporate proxy or mirror, override base images at build time:
 `docker compose build --build-arg PYTHON_IMAGE=... --build-arg NODE_IMAGE=...`.
 
+### Troubleshooting
+
+- **`Failed to resolve import "<package>"` in the browser after pulling.** The frontend
+  keeps `node_modules` in a Docker volume, which survives rebuilds. The container now
+  reinstalls automatically when `package-lock.json` changes; if you are on an older
+  image, run `docker compose up -d --build --renew-anon-volumes frontend` once.
+
 ## Backend
 
 ```bash

@@ -4,12 +4,15 @@ ARG NODE_IMAGE=node:22-alpine
 FROM ${NODE_IMAGE} AS base
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund \
+    && sha256sum package-lock.json | cut -d' ' -f1 > node_modules/.aap-lock-hash
 
 # ---- development: Vite dev server with HMR (source mounted as a volume) ----
 FROM base AS development
 COPY . .
 EXPOSE 5173
+# Reinstalls when package-lock.json no longer matches the node_modules volume.
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["npm", "run", "dev"]
 
 # ---- production build: static assets served by nginx ----
