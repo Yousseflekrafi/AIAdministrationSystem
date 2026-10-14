@@ -12,7 +12,12 @@ FROM base AS development
 COPY . .
 EXPOSE 5173
 # Reinstalls when package-lock.json no longer matches the node_modules volume.
-ENTRYPOINT ["/app/docker-entrypoint.sh"]
+# The script is baked into the image outside /app (which is bind-mounted from the
+# host) and Windows CRLF line endings are stripped, so a Windows checkout can never
+# break container startup.
+COPY docker-entrypoint.sh /usr/local/bin/aap-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/aap-entrypoint && chmod +x /usr/local/bin/aap-entrypoint
+ENTRYPOINT ["/usr/local/bin/aap-entrypoint"]
 CMD ["npm", "run", "dev"]
 
 # ---- production build: static assets served by nginx ----
