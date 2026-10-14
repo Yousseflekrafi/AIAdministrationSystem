@@ -12,6 +12,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.core.redis import close_redis
+from app.database_connections.engines import dispose_all_customer_engines
 
 
 @asynccontextmanager
@@ -19,6 +20,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     get_logger("aap").info("startup", environment=settings.environment)
     yield
+    await dispose_all_customer_engines()
     await dispose_engine()
     await close_redis()
 

@@ -11,6 +11,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.queries.types import FilterOperator
 from app.resources.models import Operation
 
 Identifier = Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")]
@@ -27,20 +28,6 @@ class IntentType(enum.StrEnum):
     MUTATION = "mutation"
     # The model could not map the request onto the allowed resources/operations.
     UNSUPPORTED = "unsupported"
-
-
-class FilterOperator(enum.StrEnum):
-    EQ = "eq"
-    NEQ = "neq"
-    GT = "gt"
-    GTE = "gte"
-    LT = "lt"
-    LTE = "lte"
-    CONTAINS = "contains"
-    STARTS_WITH = "starts_with"
-    IN = "in"
-    IS_NULL = "is_null"
-    NOT_NULL = "not_null"
 
 
 class _Strict(BaseModel):

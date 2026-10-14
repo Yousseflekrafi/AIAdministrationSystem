@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.core.database import get_db
 from app.core.exceptions import NotFoundError, PermissionDeniedError
-from app.organizations.models import Organization, OrganizationMember
+from app.organizations.models import Organization, OrganizationMember, OrganizationStatus
 from app.permissions.roles import OrgRole, Permission, has_permission
 
 
@@ -49,6 +49,10 @@ async def load_org_context(
     ).first()
     if row is None:
         raise NotFoundError("Organization not found.")
+    if row[0].status is OrganizationStatus.SUSPENDED:
+        raise PermissionDeniedError(
+            "This organization is suspended. Contact AAP support.", code="ORGANIZATION_SUSPENDED"
+        )
     return OrgContext(current=current, organization=row[0], membership=row[1])
 
 

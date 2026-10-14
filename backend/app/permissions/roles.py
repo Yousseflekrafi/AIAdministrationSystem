@@ -1,15 +1,17 @@
-"""Built-in organization roles and platform permissions (basic RBAC).
+"""Built-in organization roles: platform permissions and data permissions.
 
 Platform permissions govern AAP itself (projects, connections, configuration,
-members, audit). Data permissions on customer resources (e.g. ``users.read``,
-``users.delete``) are resolved by the permission engine against resource
-configuration and are added in the Resource/Permission phases.
+members, audit, monitoring). Data permissions govern rows of customer resources and
+are always intersected with the resource configuration by the permission engine
+(``app.permissions.engine``): a role can never do more than the customer configured.
 
-Roles are a fixed enum for the MVP; the mapping is data, so custom roles can later
-be stored in the database and resolved through the same ``has_permission`` call.
+Roles are a fixed enum for the MVP; the mappings are data, so custom roles can later
+be stored in the database and resolved through the same functions.
 """
 
 import enum
+
+from app.resources.models import Operation
 
 
 class OrgRole(enum.StrEnum):
@@ -33,6 +35,8 @@ class Permission(enum.StrEnum):
     CONNECTION_MANAGE = "connection.manage"
     RESOURCE_CONFIGURE = "resource.configure"
     AUDIT_READ = "audit.read"
+    # Connection health, failures and security events of this organization only.
+    MONITORING_READ = "monitoring.read"
 
 
 _ALL = frozenset(Permission)
@@ -41,16 +45,35 @@ _READ_ONLY = frozenset({Permission.ORG_READ, Permission.MEMBERS_READ, Permission
 ROLE_PERMISSIONS: dict[OrgRole, frozenset[Permission]] = {
     OrgRole.OWNER: _ALL,
     OrgRole.ADMIN: _ALL - {Permission.ORG_DELETE},
+    # The organization's technical operator: keeps connections healthy, configures
+    # resources, follows logs, monitoring and security events.
     OrgRole.DEVELOPER: _READ_ONLY
     | {
         Permission.PROJECT_CREATE,
         Permission.PROJECT_UPDATE,
         Permission.CONNECTION_MANAGE,
         Permission.RESOURCE_CONFIGURE,
+        Permission.AUDIT_READ,
+        Permission.MONITORING_READ,
     },
     OrgRole.ANALYST: _READ_ONLY,
     OrgRole.VIEWER: _READ_ONLY,
 }
+
+# Data operations each role may perform on customer resources (before intersecting
+# with the resource's allowed operations).
+ROLE_DATA_OPERATIONS: dict[OrgRole, frozenset[Operation]] = {
+    OrgRole.OWNER: frozenset(Operation),
+    OrgRole.ADMIN: frozenset(Operation),
+    OrgRole.DEVELOPER: frozenset({Operation.GET, Operation.POST, Operation.PUT}),
+    OrgRole.ANALYST: frozenset({Operation.GET}),
+    OrgRole.VIEWER: frozenset({Operation.GET}),
+}
+
+# Roles that see sensitive column values unmasked.
+ROLES_SEEING_SENSITIVE: frozenset[OrgRole] = frozenset(
+    {OrgRole.OWNER, OrgRole.ADMIN, OrgRole.DEVELOPER}
+)
 
 # Higher rank may manage lower rank. Used to prevent privilege escalation when
 # assigning roles.

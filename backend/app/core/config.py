@@ -62,6 +62,16 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen2.5:3b"
     ollama_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
 
+    # Customer database connections
+    customer_connect_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    customer_statement_timeout_ms: int = Field(default=15_000, ge=100, le=300_000)
+    customer_pool_size: int = Field(default=5, ge=1, le=50)
+    # Loopback hosts (localhost/127.0.0.1) point at AAP's own server, so they are
+    # refused in production. None = allowed everywhere except production.
+    allow_loopback_connections: bool | None = None
+    max_page_size: int = Field(default=100, ge=10, le=1000)
+    max_bulk_delete: int = Field(default=100, ge=1, le=10_000)
+
     # Rate limits (requests per window)
     rate_limit_login_per_minute: int = 5
     rate_limit_api_per_minute: int = 100
@@ -84,6 +94,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def loopback_connections_allowed(self) -> bool:
+        if self.allow_loopback_connections is not None:
+            return self.allow_loopback_connections
+        return not self.is_production
 
     @model_validator(mode="after")
     def _reject_insecure_production(self) -> "Settings":

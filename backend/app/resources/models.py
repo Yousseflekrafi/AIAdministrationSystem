@@ -90,6 +90,9 @@ class ResourceField(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     filterable: Mapped[bool] = mapped_column(Boolean, default=False)
     sortable: Mapped[bool] = mapped_column(Boolean, default=False)
     searchable: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Sensitive values (emails, phone numbers…) are masked for roles that may not
+    # see them, and cannot be filtered, sorted or searched by those roles.
+    sensitive: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     position: Mapped[int] = mapped_column(Integer, default=0)
 
     resource: Mapped[Resource] = relationship(back_populates="fields", lazy="raise")

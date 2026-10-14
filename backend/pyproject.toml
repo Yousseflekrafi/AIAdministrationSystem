@@ -42,6 +42,8 @@ ignore = ["B008"]  # FastAPI dependency injection uses calls in defaults
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
 "alembic/**" = ["E501"]
+# Static SQL assembled from module constants only; inputs are bound parameters.
+"app/schema_introspection/service.py" = ["S608"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -49,6 +51,11 @@ plugins = ["pydantic.mypy"]
 strict = true
 ignore_missing_imports = true
 exclude = ["alembic/"]
+
+[[tool.mypy.overrides]]
+# SQLAlchemy column operators are typed loosely; comparisons return Any.
+module = "app.queries.planner"
+warn_return_any = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

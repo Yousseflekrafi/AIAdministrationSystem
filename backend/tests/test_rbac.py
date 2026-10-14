@@ -15,9 +15,20 @@ def test_only_owner_can_delete_organization() -> None:
     assert [r for r in OrgRole if has_permission(r, Permission.ORG_DELETE)] == [OrgRole.OWNER]
 
 
-def test_developer_configures_but_does_not_manage_people_or_audit() -> None:
-    assert has_permission(OrgRole.DEVELOPER, Permission.RESOURCE_CONFIGURE)
-    assert has_permission(OrgRole.DEVELOPER, Permission.CONNECTION_MANAGE)
+def test_developer_operates_the_company_but_does_not_manage_people() -> None:
+    """Confirmed: developers fix connections, configure, follow logs/monitoring/security."""
+    for permission in (
+        Permission.RESOURCE_CONFIGURE,
+        Permission.CONNECTION_MANAGE,
+        Permission.AUDIT_READ,
+        Permission.MONITORING_READ,
+    ):
+        assert has_permission(OrgRole.DEVELOPER, permission)
     assert not has_permission(OrgRole.DEVELOPER, Permission.MEMBERS_MANAGE)
-    assert not has_permission(OrgRole.DEVELOPER, Permission.AUDIT_READ)
     assert not has_permission(OrgRole.DEVELOPER, Permission.PROJECT_DELETE)
+    assert not has_permission(OrgRole.DEVELOPER, Permission.ORG_UPDATE)
+
+
+def test_monitoring_is_for_technical_roles_only() -> None:
+    allowed = [r for r in OrgRole if has_permission(r, Permission.MONITORING_READ)]
+    assert allowed == [OrgRole.OWNER, OrgRole.ADMIN, OrgRole.DEVELOPER]

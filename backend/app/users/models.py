@@ -1,9 +1,10 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String
+from sqlalchemy import Boolean, DateTime, Enum, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.permissions.platform import PlatformRole
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -18,6 +19,10 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     locale: Mapped[str] = mapped_column(String(10), default="en", server_default="en")
+    # Staff of the AAP platform itself (not a customer role). NULL for customer users.
+    platform_role: Mapped[PlatformRole | None] = mapped_column(
+        Enum(PlatformRole, name="platform_role", values_callable=lambda e: [m.value for m in e])
+    )
 
     @property
     def email_verified(self) -> bool:

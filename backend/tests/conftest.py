@@ -24,18 +24,68 @@ os.environ.update(
         "EMAIL_BACKEND": "disabled",
         "LOG_LEVEL": "WARNING",
         "OLLAMA_BASE_URL": "http://127.0.0.1:9",  # nothing listens here
+        # Tenant factories register several users from one test client IP.
+        "RATE_LIMIT_LOGIN_PER_MINUTE": "30",
     }
 )
 
 import fakeredis  # noqa: E402
 import httpx  # noqa: E402
 from sqlalchemy import text  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
 
 from app.core import redis as redis_module  # noqa: E402
 from app.core.database import Base, dispose_engine, get_engine  # noqa: E402
+from app.database_connections.engines import dispose_all_customer_engines  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = BACKEND_DIR.parent
+_TEST_URL = make_url(TEST_DATABASE_URL)
+CUSTOMER_DB = "aap_customer_test"
+# Connection details for the "customer" database used by Phase 2/3 tests. It lives on
+# the same server as the test database but is a separate database, like a customer's.
+CUSTOMER_CONN = {
+    "host": _TEST_URL.host or "localhost",
+    "port": _TEST_URL.port or 5432,
+    "database": CUSTOMER_DB,
+    "username": _TEST_URL.username or "aap",
+    "password": _TEST_URL.password or "aap",
+    "ssl_mode": "disable",
+}
+
+
+async def _create_customer_database() -> None:
+    import asyncpg
+
+    admin_dsn = TEST_DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
+    conn = await asyncpg.connect(admin_dsn)
+    try:
+        await conn.execute(f'DROP DATABASE IF EXISTS "{CUSTOMER_DB}" WITH (FORCE)')
+        await conn.execute(f'CREATE DATABASE "{CUSTOMER_DB}"')
+    finally:
+        await conn.close()
+    customer_dsn = admin_dsn.rsplit("/", 1)[0] + f"/{CUSTOMER_DB}"
+    conn = await asyncpg.connect(customer_dsn)
+    try:
+        await conn.execute((REPO_DIR / "infra/demo-db/01-schema.sql").read_text())
+        await conn.execute((BACKEND_DIR / "tests/fixtures/customer_seed.sql").read_text())
+    finally:
+        await conn.close()
+
+
+async def customer_fetchval(sql: str) -> object:
+    import asyncpg
+
+    dsn = (
+        TEST_DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://").rsplit("/", 1)[0]
+        + f"/{CUSTOMER_DB}"
+    )
+    conn = await asyncpg.connect(dsn)
+    try:
+        return await conn.fetchval(sql)
+    finally:
+        await conn.close()
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -54,6 +104,7 @@ def migrated_database() -> None:
             await conn.close()
 
     asyncio.run(reset())
+    asyncio.run(_create_customer_database())
     result = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
         cwd=BACKEND_DIR,
@@ -75,6 +126,7 @@ async def clean_state() -> AsyncIterator[None]:
     async with get_engine().begin() as conn:
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     await fake.flushall()
+    await dispose_all_customer_engines()
     await dispose_engine()
     redis_module.set_redis(None)
 

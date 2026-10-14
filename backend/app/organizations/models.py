@@ -1,3 +1,4 @@
+import enum
 import uuid
 
 from sqlalchemy import Enum, ForeignKey, String, UniqueConstraint
@@ -8,6 +9,12 @@ from app.permissions.roles import OrgRole
 from app.users.models import User
 
 
+class OrganizationStatus(enum.StrEnum):
+    ACTIVE = "active"
+    # Suspended by platform staff: members can no longer use the organization.
+    SUSPENDED = "suspended"
+
+
 class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """The tenant boundary. Every tenant-owned row resolves to one organization."""
 
@@ -15,6 +22,15 @@ class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     name: Mapped[str] = mapped_column(String(120))
     slug: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    status: Mapped[OrganizationStatus] = mapped_column(
+        Enum(
+            OrganizationStatus,
+            name="organization_status",
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        default=OrganizationStatus.ACTIVE,
+        server_default=OrganizationStatus.ACTIVE.value,
+    )
 
 
 class OrganizationMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):

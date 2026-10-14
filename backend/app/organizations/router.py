@@ -29,6 +29,7 @@ def _org_out(org: Organization, member: OrganizationMember) -> OrganizationOut:
         id=org.id,
         name=org.name,
         slug=org.slug,
+        status=org.status,
         role=member.role,
         permissions=permissions_for(member.role),
         created_at=org.created_at,

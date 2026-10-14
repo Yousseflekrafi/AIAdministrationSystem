@@ -24,6 +24,12 @@ async def get_project_context(
     current: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ProjectContext:
+    return await load_project_context(db, current, project_id)
+
+
+async def load_project_context(
+    db: AsyncSession, current: CurrentUser, project_id: uuid.UUID
+) -> ProjectContext:
     project = await db.get(Project, project_id)
     if project is None:
         raise NotFoundError("Project not found.")

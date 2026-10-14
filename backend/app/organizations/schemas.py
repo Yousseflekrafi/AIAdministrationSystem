@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from app.core.text import SLUG_PATTERN
+from app.organizations.models import OrganizationStatus
 from app.permissions.roles import OrgRole
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -24,6 +25,7 @@ class OrganizationOut(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
+    status: OrganizationStatus
     role: OrgRole
     permissions: list[str]
     created_at: datetime

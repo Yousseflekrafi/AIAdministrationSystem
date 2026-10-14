@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.permissions.platform import PlatformRole
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -12,4 +14,5 @@ class UserOut(BaseModel):
     full_name: str
     email_verified: bool
     locale: str
+    platform_role: PlatformRole | None = None
     created_at: datetime
