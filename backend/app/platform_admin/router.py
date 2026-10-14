@@ -16,6 +16,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.provider import get_llm_provider
+from app.analytics.series import (
+    DailyActivity,
+    DailyCount,
+    NamedCount,
+    daily_activity,
+    daily_counts,
+    window,
+)
 from app.audit.models import AuditLog, AuditStatus
 from app.audit.router import AuditLogOut, AuditLogPage
 from app.audit.service import record_audit
@@ -125,6 +133,7 @@ class OrganizationDetail(BaseModel):
     members: list[MemberRow]
     projects: list[ProjectRow]
     recent_activity: list[AuditLogOut]
+    activity: list[DailyActivity]
 
 
 class UserRow(BaseModel):
@@ -142,6 +151,15 @@ class UserRow(BaseModel):
 class UserPage(BaseModel):
     items: list[UserRow]
     total: int
+
+
+class PlatformAnalytics(BaseModel):
+    days: int
+    signups: list[DailyCount]
+    sign_ins: list[DailyCount]
+    activity: list[DailyActivity]
+    connections_by_status: list[NamedCount]
+    top_organizations: list[NamedCount]
 
 
 class SystemInfo(BaseModel):
@@ -316,6 +334,48 @@ async def overview(
     )
 
 
+@router.get("/analytics", response_model=PlatformAnalytics)
+async def platform_analytics(
+    days: int = Query(default=30, ge=7, le=90),
+    _: CurrentUser = Depends(require_platform(P.VIEW_OVERVIEW)),
+    db: AsyncSession = Depends(get_db),
+) -> PlatformAnalytics:
+    start, _calendar = window(days)
+    statuses = dict(
+        (
+            await db.execute(
+                select(DatabaseConnection.status, func.count()).group_by(DatabaseConnection.status)
+            )
+        ).all()
+    )
+    top = (
+        await db.execute(
+            select(Organization.name, func.count(AuditLog.id))
+            .join(AuditLog, AuditLog.organization_id == Organization.id)
+            .where(AuditLog.created_at >= start)
+            .group_by(Organization.id, Organization.name)
+            .order_by(func.count(AuditLog.id).desc())
+            .limit(8)
+        )
+    ).all()
+    return PlatformAnalytics(
+        days=days,
+        signups=await daily_counts(db, User.created_at, days),
+        sign_ins=await daily_counts(
+            db,
+            AuditLog.created_at,
+            days,
+            AuditLog.action == "auth.login",
+            AuditLog.status == AuditStatus.SUCCESS,
+        ),
+        activity=await daily_activity(db, days),
+        connections_by_status=[
+            NamedCount(name=s.value, count=statuses.get(s, 0)) for s in ConnectionStatus
+        ],
+        top_organizations=[NamedCount(name=n, count=c) for n, c in top],
+    )
+
+
 @router.get("/organizations", response_model=OrganizationPage)
 async def list_organizations(
     search: str | None = Query(default=None, max_length=100),
@@ -423,6 +483,7 @@ async def organization_detail(
             for p in projects
         ],
         recent_activity=[AuditLogOut.model_validate(a) for a in activity],
+        activity=await daily_activity(db, 30, AuditLog.organization_id == org.id),
     )
 
 

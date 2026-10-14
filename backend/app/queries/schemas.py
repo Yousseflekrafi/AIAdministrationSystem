@@ -78,3 +78,16 @@ class BulkDeleteResult(BaseModel):
     matched: int
     deleted: int
     executed: bool
+
+
+class AggregateBucket(BaseModel):
+    key: Any
+    count: int
+
+
+class AggregateResult(BaseModel):
+    field: str
+    kind: Literal["category", "time"]
+    bucket: str | None
+    buckets: list[AggregateBucket]
+    total: int

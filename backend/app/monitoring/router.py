@@ -5,13 +5,14 @@ Scoped strictly to one organization. Visible to owner, admin and developer
 """
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analytics.series import NamedCount, window
 from app.audit.models import AuditLog, AuditStatus
 from app.audit.router import AuditLogOut
 from app.audit.service import record_audit
@@ -46,10 +47,19 @@ class MonitoringSummary(BaseModel):
     failed_logins_24h: int
 
 
+class DailySecurity(BaseModel):
+    date: date
+    failures: int
+    denials: int
+    failed_logins: int
+
+
 class MonitoringOut(BaseModel):
     summary: MonitoringSummary
     connections: list[ConnectionHealth]
     recent_events: list[AuditLogOut]
+    timeline: list[DailySecurity]
+    top_problems: list[NamedCount]
 
 
 async def _connections(
@@ -124,7 +134,42 @@ async def get_monitoring(
         select(AuditLog).where(events).order_by(AuditLog.created_at.desc()).limit(25)
     )
     connections = await _connections(db, org_id)
+    start, calendar = window(14)
+    day = func.date(func.timezone("UTC", AuditLog.created_at))
+    is_login = AuditLog.action == "auth.login"
+    rows = (
+        await db.execute(
+            select(
+                day,
+                func.count().filter(AuditLog.status == AuditStatus.FAILURE, ~is_login),
+                func.count().filter(AuditLog.status == AuditStatus.DENIED),
+                func.count().filter(is_login),
+            )
+            .where(events, AuditLog.created_at >= start)
+            .group_by(day)
+        )
+    ).all()
+    by_day = {d: (f, dn, fl) for d, f, dn, fl in rows}
+    top = (
+        await db.execute(
+            select(AuditLog.action, func.count())
+            .where(events, AuditLog.created_at >= start)
+            .group_by(AuditLog.action)
+            .order_by(func.count().desc())
+            .limit(6)
+        )
+    ).all()
     return MonitoringOut(
+        timeline=[
+            DailySecurity(
+                date=d,
+                failures=by_day.get(d, (0, 0, 0))[0],
+                denials=by_day.get(d, (0, 0, 0))[1],
+                failed_logins=by_day.get(d, (0, 0, 0))[2],
+            )
+            for d in calendar
+        ],
+        top_problems=[NamedCount(name=a, count=n) for a, n in top],
         summary=MonitoringSummary(
             connections_total=len(connections),
             connections_unhealthy=sum(

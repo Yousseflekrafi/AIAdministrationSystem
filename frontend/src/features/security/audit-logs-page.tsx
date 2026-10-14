@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ErrorMessage } from '@/components/ui/error-message'
 import { EmptyState, PageHeader } from '@/components/ui/misc'
+import { useOrganizationAnalytics } from '@/features/analytics/api'
+import { ActivityChart } from '@/features/analytics/charts'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { AuditTable } from '@/features/security/audit-table'
 import { api } from '@/lib/api'
@@ -17,6 +19,9 @@ export function AuditLogsPage() {
   const { t } = useTranslation()
   const { organization } = useActiveOrganization()
   const [offset, setOffset] = useState(0)
+  const { data: analytics, isLoading: analyticsLoading } = useOrganizationAnalytics(
+    organization?.id,
+  )
   const canRead = organization?.permissions.includes('audit.read') ?? false
   const { data, isLoading, error } = useQuery({
     queryKey: ['audit-logs', organization?.id, offset],
@@ -41,6 +46,11 @@ export function AuditLogsPage() {
     <>
       <PageHeader title={t('audit.title')} description={t('audit.description')} />
       <ErrorMessage error={error} />
+      <ActivityChart
+        className="mb-4"
+        data={analytics?.activity ?? undefined}
+        loading={analyticsLoading}
+      />
       {data?.items.length === 0 ? (
         <EmptyState icon={<ScrollText />} title={t('audit.empty')} />
       ) : (

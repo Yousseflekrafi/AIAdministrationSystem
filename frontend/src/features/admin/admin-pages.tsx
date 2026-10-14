@@ -1,17 +1,19 @@
 import { RefreshCw, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 
+import type { ChartTokens } from '@/components/charts/tokens'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ErrorMessage } from '@/components/ui/error-message'
 import { Input, NativeSelect } from '@/components/ui/input'
 import { Badge, PageHeader, Skeleton } from '@/components/ui/misc'
-import { Stat } from '@/components/ui/stat'
 import { ConnectionStatusBadge, ServiceStatus } from '@/components/ui/status-badge'
+import { usePlatformAnalytics } from '@/features/analytics/api'
+import { ActivityChart, DailyLineChart, RankedChart } from '@/features/analytics/charts'
 import { AuditTable } from '@/features/security/audit-table'
 import { formatDate, formatDateTime } from '@/lib/format'
 
@@ -69,32 +71,74 @@ function SearchBox({
   )
 }
 
+const connectionColor = (item: { name: string }, tk: ChartTokens) =>
+  item.name === 'healthy' ? tk.ok : item.name === 'untested' ? tk.neutral : tk.problem
+
 export function AdminOverviewPage() {
   const { t } = useTranslation()
   const { data, error } = useAdminOverview()
-  const tiles: [string, number | undefined, 'default' | 'warning' | 'destructive'][] = [
-    ['organizations', data?.organizations, 'default'],
-    ['suspended', data?.organizations_suspended, 'warning'],
-    ['users', data?.users, 'default'],
-    ['active30', data?.users_active_30d, 'default'],
-    ['signups30', data?.signups_30d, 'default'],
-    ['projects', data?.projects, 'default'],
-    ['connections', data?.connections, 'default'],
-    ['unhealthy', data?.connections_unhealthy, 'destructive'],
-    ['resources', data?.resources, 'default'],
-    ['failures24', data?.failures_24h, 'warning'],
-    ['denials24', data?.denials_24h, 'warning'],
-  ]
+  const analytics = usePlatformAnalytics()
+  const a = analytics.data
+  const connections = useMemo(
+    () =>
+      (a?.connections_by_status ?? []).map((c) => ({
+        ...c,
+        label: t(`connectionStatus.${c.name}`),
+      })),
+    [a, t],
+  )
   return (
     <>
-      <PageHeader title={t('admin.overview')} description={t('admin.subtitle')} />
-      <ErrorMessage error={error} className="mb-4" />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {tiles.map(([key, value, tone]) => (
-          <Stat key={key} label={t(`admin.tiles.${key}`)} value={value} tone={tone} />
-        ))}
+      <PageHeader
+        title={t('admin.overview')}
+        description={
+          data
+            ? t('charts.totals', {
+                orgs: data.organizations,
+                users: data.users,
+                projects: data.projects,
+                resources: data.resources,
+              })
+            : t('admin.subtitle')
+        }
+      />
+      <ErrorMessage error={error ?? analytics.error} className="mb-4" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <DailyLineChart
+          title={t('charts.signups')}
+          caption={t('charts.signupsCaption', { days: a?.days ?? 30 })}
+          data={a?.signups}
+          loading={analytics.isLoading}
+        />
+        <DailyLineChart
+          title={t('charts.signIns')}
+          caption={t('charts.signupsCaption', { days: a?.days ?? 30 })}
+          data={a?.sign_ins}
+          loading={analytics.isLoading}
+        />
+        <ActivityChart
+          className="lg:col-span-2"
+          title={t('charts.platformActivity')}
+          data={a?.activity}
+          loading={analytics.isLoading}
+        />
+        <RankedChart
+          title={t('charts.connectionHealth')}
+          items={connections}
+          caption={t('admin.connections').toLowerCase()}
+          colorFor={connectionColor}
+          loading={analytics.isLoading}
+        />
+        <RankedChart
+          title={t('charts.topOrganizations')}
+          items={a?.top_organizations ?? []}
+          showTotal={false}
+          loading={analytics.isLoading}
+        />
       </div>
-      <Services services={data?.services} />
+      <div className="mt-4">
+        <Services services={data?.services} />
+      </div>
     </>
   )
 }
@@ -308,6 +352,8 @@ export function AdminOrganizationDetailPage() {
             </CardContent>
           </Card>
         ))}
+
+        <ActivityChart title={t('charts.orgActivity')} data={data.activity} />
 
         <div>
           <h2 className="mb-3 font-semibold">{t('admin.recentActivity')}</h2>

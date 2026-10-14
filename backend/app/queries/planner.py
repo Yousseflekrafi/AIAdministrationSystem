@@ -26,9 +26,15 @@ from sqlalchemy import (
 )
 
 from app.core.exceptions import AppError
-from app.permissions.engine import FieldAccessInfo, ResourceAccess
+from app.permissions.engine import FieldAccessInfo, FieldNotAllowedError, ResourceAccess
 from app.queries.schemas import QueryFilter, QuerySort
-from app.queries.types import FilterOperator, ValueCoercionError, coerce_value, type_category
+from app.queries.types import (
+    FilterOperator,
+    TypeCategory,
+    ValueCoercionError,
+    coerce_value,
+    type_category,
+)
 
 MAX_OFFSET = 1_000_000
 
@@ -227,3 +233,57 @@ def build_count_ids(access: ResourceAccess, record_ids: Sequence[Any]) -> Select
     data_type = next(f.data_type for f in access.resource.fields if f.column_name == pk)
     ids = [coerce(pk, data_type, rid) for rid in record_ids]
     return select(func.count()).select_from(t).where(_col(t, pk).in_(ids))
+
+
+TIME_CATEGORIES = (TypeCategory.DATE, TypeCategory.DATETIME)
+GROUPABLE = (
+    TypeCategory.TEXT,
+    TypeCategory.BOOLEAN,
+    TypeCategory.INTEGER,
+    TypeCategory.UUID,
+    TypeCategory.OTHER,
+)
+MAX_CATEGORY_BUCKETS = 12
+MAX_TIME_BUCKETS = 400
+
+
+def build_aggregate(
+    access: ResourceAccess,
+    *,
+    field: str,
+    bucket: str,
+    filters: Sequence[QueryFilter],
+    search: str | None,
+) -> tuple[Select[Any], Select[Any], str]:
+    """Count records grouped by one field (top categories) or by time bucket.
+
+    Grouping reveals the distribution of a column, so it is only allowed on fields
+    the role may filter on (never hidden or masked columns).
+    """
+    info = access.readable(field)
+    if not info.filterable:
+        raise FieldNotAllowedError(f"Charting by '{field}' is not allowed.")
+    t = resource_table(access)
+    where = where_clause(access, t, filters, search)
+    col = _col(t, field)
+    count = select(func.count()).select_from(t).where(where)
+    if info.category in TIME_CATEGORIES:
+        key = func.date_trunc(bucket, col).label("key")
+        stmt = (
+            select(key, func.count().label("count"))
+            .where(where, col.is_not(None))
+            .group_by(key)
+            .order_by(key)
+            .limit(MAX_TIME_BUCKETS)
+        )
+        return count, stmt, "time"
+    if info.category not in GROUPABLE:
+        raise InvalidValueError(f"'{field}' cannot be charted.")
+    stmt = (
+        select(col.label("key"), func.count().label("count"))
+        .where(where)
+        .group_by(col)
+        .order_by(func.count().desc(), col)
+        .limit(MAX_CATEGORY_BUCKETS)
+    )
+    return count, stmt, "category"

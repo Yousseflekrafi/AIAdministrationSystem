@@ -285,4 +285,6 @@ export interface Monitoring {
   }
   connections: ConnectionHealth[]
   recent_events: AuditLogEntry[]
+  timeline: { date: string; failures: number; denials: number; failed_logins: number }[]
+  top_problems: { name: string; count: number }[]
 }

@@ -76,6 +76,7 @@ export interface AdminOrganizationDetail {
     connections: AdminConnection[]
   }[]
   recent_activity: AuditLogEntry[]
+  activity: { date: string; succeeded: number; problems: number }[]
 }
 
 export interface AdminUser {

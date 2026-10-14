@@ -6,7 +6,7 @@ audit (mutations and denials).
 """
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import TypeAdapter, ValidationError
@@ -25,6 +25,8 @@ from app.permissions.engine import FieldNotAllowedError, ResourceAccess
 from app.queries import planner
 from app.queries.executor import run_read, run_scalar, run_write
 from app.queries.schemas import (
+    AggregateBucket,
+    AggregateResult,
     BulkDeleteRequest,
     BulkDeleteResult,
     QueryFilter,
@@ -165,6 +167,37 @@ async def list_records(
     total, rows = await run_read(await _engine_for(ctx, db), count_stmt, rows_stmt)
     return RecordPage(
         items=[_serialize(access, r) for r in rows], total=total or 0, page=page, page_size=size
+    )
+
+
+@router.get("/aggregate", response_model=AggregateResult)
+async def aggregate_records(
+    request: Request,
+    group_by: str = Query(min_length=1, max_length=63),
+    bucket: Literal["day", "week", "month"] = Query(default="day"),
+    search: str | None = Query(default=None, max_length=200),
+    filters: str | None = Query(default=None, max_length=10_000),
+    ctx: ResourceContext = Depends(get_resource_context),
+    db: AsyncSession = Depends(get_db),
+) -> AggregateResult:
+    """Chart data: counts per category or per time bucket, under the same filters."""
+    access = await _authorize(ctx, Operation.GET, db, request)
+    count_stmt, stmt, kind = planner.build_aggregate(
+        access, field=group_by, bucket=bucket, filters=_parse_filters(filters), search=search
+    )
+    max_rows = planner.MAX_TIME_BUCKETS
+    validate_statement(count_stmt, access, Operation.GET, max_rows=max_rows)
+    validate_statement(stmt, access, Operation.GET, max_rows=max_rows)
+    total, rows = await run_read(await _engine_for(ctx, db), count_stmt, stmt)
+    return AggregateResult(
+        field=group_by,
+        kind=kind,
+        bucket=bucket if kind == "time" else None,
+        buckets=[
+            AggregateBucket(key=to_json_value(r._mapping["key"]), count=int(r._mapping["count"]))
+            for r in rows
+        ],
+        total=total or 0,
     )
 
 

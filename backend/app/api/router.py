@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.analytics.router import router as analytics_router
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.database_connections.router import router as connections_router
@@ -21,4 +22,5 @@ api_router.include_router(connections_router)
 api_router.include_router(resources_router)
 api_router.include_router(records_router)
 api_router.include_router(monitoring_router)
+api_router.include_router(analytics_router)
 api_router.include_router(platform_admin_router)

@@ -70,6 +70,16 @@ const page = {
 function route(resource: ResourceView) {
   fetchMock.mockImplementation((input) => {
     const url = urlOf(input)
+    if (url.startsWith('/api/v1/resources/r1/records/aggregate'))
+      return Promise.resolve(
+        jsonResponse(200, {
+          field: 'name',
+          kind: 'category',
+          bucket: null,
+          buckets: [{ key: 'John Smith', count: 1 }],
+          total: 2,
+        }),
+      )
     if (url.startsWith('/api/v1/resources/r1/records'))
       return Promise.resolve(jsonResponse(200, page))
     if (url === '/api/v1/resources/r1') return Promise.resolve(jsonResponse(200, resource))
@@ -92,6 +102,10 @@ describe('DataTablePage', () => {
     route(view(['GET'], true))
     expect(await screen.findByText('John Smith')).toBeInTheDocument()
     expect(screen.getByText('Read-only for your role')).toBeInTheDocument()
+    // Insights chart: masked fields are never offered for charting.
+    expect(await screen.findByText('Records by Name')).toBeInTheDocument()
+    const chartBy = screen.getByLabelText('Chart by')
+    expect(within(chartBy).queryByText('Email')).not.toBeInTheDocument()
     expect(screen.getAllByLabelText('Masked for your role')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: /Add record/ })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Edit record')).not.toBeInTheDocument()

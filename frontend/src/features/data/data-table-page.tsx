@@ -10,6 +10,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  BarChart3,
   Columns3,
   Filter,
   Pencil,
@@ -43,6 +44,8 @@ import { cn } from '@/lib/utils'
 import { type RecordQueryState, useBulkDelete, useDeleteRecord, useRecords } from './api'
 import { Cell } from './cell'
 import { FilterPanel } from './filter-panel'
+import { chartableFields } from './chartable'
+import { ResourceInsights } from './insights'
 import { RecordFormDialog } from './record-form-dialog'
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -72,6 +75,7 @@ function DataTable({ resource }: { resource: ResourceView }) {
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounced(searchInput, 300)
   const [showFilters, setShowFilters] = useState(false)
+  const [showInsights, setShowInsights] = useState(true)
   const [visibility, setVisibility] = useState<VisibilityState>({})
   const [selection, setSelection] = useState<RowSelectionState>({})
   const [editing, setEditing] = useState<RecordItem | null>(null)
@@ -223,6 +227,15 @@ function DataTable({ resource }: { resource: ResourceView }) {
             {query.filters.length > 0 && <Badge tone="primary">{query.filters.length}</Badge>}
           </Button>
         )}
+        {chartableFields(resource).length > 0 && (
+          <Button
+            variant={showInsights ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => setShowInsights((s) => !s)}
+          >
+            <BarChart3 /> {showInsights ? t('charts.hideChart') : t('charts.showInsights')}
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
@@ -264,6 +277,9 @@ function DataTable({ resource }: { resource: ResourceView }) {
           )}
         </div>
       </div>
+      {showInsights && (
+        <ResourceInsights resource={resource} search={query.search} filters={query.filters} />
+      )}
       {showFilters && (
         <div className="mb-3">
           <FilterPanel fields={resource.fields} filters={query.filters} onApply={setFilters} />
