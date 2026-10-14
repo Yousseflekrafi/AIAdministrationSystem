@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_use_tls: bool = False
     email_from: str = "AAP <no-reply@aap.local>"
+    # Inbox that receives messages from the public contact form.
+    contact_email: str = "contact@aap.example.com"
 
     # AI
     llm_provider: Literal["ollama"] = "ollama"
@@ -78,6 +80,7 @@ class Settings(BaseSettings):
     rate_limit_api_per_minute: int = 100
     rate_limit_ai_per_minute: int = 20
     rate_limit_exports_per_hour: int = 10
+    rate_limit_contact_per_hour: int = 5
 
     @field_validator("cors_origins")
     @classmethod

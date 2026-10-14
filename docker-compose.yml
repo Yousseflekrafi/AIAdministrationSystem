@@ -120,6 +120,8 @@ services:
       EMAIL_BACKEND: smtp
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+      # Public contact form messages are delivered here (visible in Mailpit in development).
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-contact@aap.example.com}
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
       # Development seed: platform staff, every customer role, demo tenant.

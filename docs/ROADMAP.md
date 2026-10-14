@@ -99,8 +99,15 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
 - ✅ Soft delete / restore of users.
 - ⬜ Excel export of resource records, PDF export, API keys, webhooks.
 - ⬜ Real-time push for the messenger (polling today).
+- ✅ Public website: home, how it works, pricing, why trust us, contact, terms and
+  privacy (en/fr/ar, RTL-mirrored directional scroll animations, reduced-motion safe).
+  The contact form posts to `POST /api/v1/contact` (rate limited per IP, honeypot,
+  header-injection-safe, emailed to `CONTACT_EMAIL`, nothing stored or logged).
+  Pricing figures and legal texts are drafts — see [`FUTURE.md`](FUTURE.md).
 
 ## Phase 7 — Production readiness ⬜
 
 Load testing, security testing, observability (metrics, tracing), production
 deployment guide, secret-manager integration.
+
+Open items, limitations and decisions still to make are tracked in [`FUTURE.md`](FUTURE.md).

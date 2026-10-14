@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.analytics.router import router as analytics_router
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
+from app.contact.router import router as contact_router
 from app.database_connections.router import router as connections_router
 from app.health.router import router as health_router
 from app.messaging.router import router as messaging_router
@@ -17,6 +18,7 @@ from app.user_history.router import router as user_history_router
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
+api_router.include_router(contact_router)
 api_router.include_router(organizations_router)
 api_router.include_router(projects_router)
 api_router.include_router(audit_router)

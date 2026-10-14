@@ -11,6 +11,7 @@ import { RedirectIfAuthenticated, RequireAuth } from '@/features/auth/route-guar
 import { VerifyEmailPage } from '@/features/auth/verify-email-page'
 import { AdminLayout } from '@/features/admin/admin-layout'
 import { ProjectsPage } from '@/features/projects/projects-page'
+import { SiteLayout } from '@/features/site/site-layout'
 import { AccountPage } from '@/features/settings/account-page'
 import { TeamPage } from '@/features/settings/team-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -21,7 +22,22 @@ function page<M extends Record<string, unknown>>(load: () => Promise<M>, name: k
 }
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <Navigate to="/app" replace /> },
+  {
+    path: '/',
+    element: <SiteLayout />,
+    children: [
+      { index: true, lazy: page(() => import('@/features/site/home-page'), 'HomePage') },
+      {
+        path: 'how-it-works',
+        lazy: page(() => import('@/features/site/how-it-works-page'), 'HowItWorksPage'),
+      },
+      { path: 'pricing', lazy: page(() => import('@/features/site/pricing-page'), 'PricingPage') },
+      { path: 'trust', lazy: page(() => import('@/features/site/trust-page'), 'TrustPage') },
+      { path: 'contact', lazy: page(() => import('@/features/site/contact-page'), 'ContactPage') },
+      { path: 'terms', lazy: page(() => import('@/features/site/legal-page'), 'TermsPage') },
+      { path: 'privacy', lazy: page(() => import('@/features/site/legal-page'), 'PrivacyPage') },
+    ],
+  },
   {
     path: '/auth',
     children: [
