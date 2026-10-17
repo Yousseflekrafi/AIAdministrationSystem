@@ -44,6 +44,7 @@ How to connect a real database safely:
 | Invoicing | Embed usage per company and a CSV exist; invoices are prepared by hand | Plan prices + automatic invoices (e.g. Stripe), usage-based embed billing |
 | AI safety | Keyword/regex classifier (en/fr/ar): misses paraphrases, can over-flag | Add a small local moderation model; evaluate with a labelled dataset |
 | AI history purge | Runs when someone asks a question | Scheduled job (with the audit purge) |
+| Documents (GED) | Files stored in PostgreSQL (10 MB each); no versions, previews or antivirus scan | Object storage (S3-compatible), versions, previews, ClamAV scan, quotas per plan |
 | Company alerts | Email + in-app banner; no SMS / push | Optional SMS or mobile push for critical alerts |
 | Frontend bundle | One chunk > 500 kB warning | Further code splitting |
 

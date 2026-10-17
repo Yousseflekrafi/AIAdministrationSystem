@@ -11,7 +11,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import String, and_, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +20,9 @@ from app.audit.models import AuditLog, AuditStatus
 from app.auth.dependencies import CurrentUser
 from app.core.database import get_db, utcnow
 from app.core.exceptions import AppError
+from app.documents.admin_router import audit_document
+from app.documents.models import DocumentScope
+from app.documents.service import DocumentOut, new_document, to_out
 from app.embed.models import EmbedKey
 from app.organizations.models import Organization
 from app.permissions.platform import PlatformPermission
@@ -257,13 +260,7 @@ async def usage(
     return await _usage(db, month)
 
 
-@router.get("/usage.csv")
-async def usage_csv(
-    _: Staff,
-    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
-    db: AsyncSession = Depends(get_db),
-) -> Response:
-    report = await _usage(db, month)
+def _csv(report: UsageReport) -> bytes:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(
@@ -281,10 +278,49 @@ async def usage_csv(
                 r.actions,
             ]
         )
+    return ("\ufeff" + buffer.getvalue()).encode("utf-8")
+
+
+@router.get("/usage.csv")
+async def usage_csv(
+    _: Staff,
+    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    report = await _usage(db, month)
     return Response(
-        content=("﻿" + buffer.getvalue()).encode("utf-8"),
+        content=_csv(report),
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": f'attachment; filename="aap-embed-usage-{report.month}.csv"'
         },
     )
+
+
+@router.post("/usage/archive", response_model=DocumentOut, status_code=201)
+async def archive_usage(
+    request: Request,
+    current: Annotated[CurrentUser, Depends(require_platform(PlatformPermission.MANAGE_DOCUMENTS))],
+    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    db: AsyncSession = Depends(get_db),
+) -> DocumentOut:
+    """Save the month's usage report into the platform archive (for invoicing)."""
+    report = await _usage(db, month)
+    doc = new_document(
+        scope=DocumentScope.PLATFORM,
+        organization_id=None,
+        filename=f"aap-embed-usage-{report.month}.csv",
+        content_type="text/csv",
+        data=_csv(report),
+        title=f"Embed usage {report.month}",
+        folder=f"Billing/{report.month}",
+        description=f"{len(report.rows)} companies with embed activity.",
+        tags=["billing", "embed"],
+        uploaded_by=current.user.id,
+        source="billing_report",
+    )
+    db.add(doc)
+    await db.flush()
+    audit_document(db, current, "document.upload", doc, request)
+    await db.commit()
+    return to_out(doc, current.user.full_name)

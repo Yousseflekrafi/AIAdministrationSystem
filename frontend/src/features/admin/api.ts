@@ -686,3 +686,27 @@ export function usePullAIModel() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'ai-model'] }),
   })
 }
+
+export function useAllAlerts(active: boolean | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'alerts', 'all', active],
+    queryFn: ({ signal }) =>
+      api<OrganizationAlert[]>('/admin/alerts', {
+        query: { active: active === undefined ? undefined : String(active), limit: 200 },
+        signal,
+      }),
+    enabled,
+  })
+}
+
+export function useArchiveUsage() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (month: string) =>
+      api<{ id: string; title: string }>('/admin/embeds/usage/archive', {
+        method: 'POST',
+        query: { month },
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['documents', '/admin/documents'] }),
+  })
+}

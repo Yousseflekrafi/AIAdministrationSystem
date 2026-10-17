@@ -1,4 +1,5 @@
 import {
+  Archive,
   ArrowLeft,
   Bot,
   Building2,
@@ -42,6 +43,12 @@ const NAV: {
     key: 'billing.nav',
     icon: Code2,
     permission: 'platform.billing.read',
+  },
+  {
+    to: '/admin/archive',
+    key: 'archive.nav',
+    icon: Archive,
+    permission: 'platform.documents.manage',
   },
   { to: '/admin/audit', key: 'admin.audit', icon: ScrollText },
   { to: '/admin/system', key: 'admin.system', icon: Server },

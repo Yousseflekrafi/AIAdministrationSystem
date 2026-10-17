@@ -1,4 +1,4 @@
-import { Activity, Building2, Code2, Download, KeyRound, MonitorPlay } from 'lucide-react'
+import { Activity, Archive, Building2, Code2, Download, KeyRound, MonitorPlay } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -13,7 +13,7 @@ import { StatTile } from '@/components/ui/stat-tile'
 import { apiGetFile, saveBlob } from '@/lib/api'
 import { formatDate, formatNumber, formatRelative } from '@/lib/format'
 
-import { type EmbedKeyBillingRow, useEmbedKeysBilling, useEmbedUsage } from './api'
+import { type EmbedKeyBillingRow, useArchiveUsage, useEmbedKeysBilling, useEmbedUsage } from './api'
 
 const currentMonth = () => new Date().toISOString().slice(0, 7)
 
@@ -107,6 +107,7 @@ export function EmbedBillingPage() {
   const keys = useEmbedKeysBilling()
   const usage = useEmbedUsage(month)
   const [downloading, setDownloading] = useState(false)
+  const archive = useArchiveUsage()
   const rows = useMemo(() => keys.data ?? [], [keys.data])
   const kpi = useMemo(() => {
     const active = rows.filter((k) => !k.revoked_at)
@@ -172,6 +173,18 @@ export function EmbedBillingPage() {
             max={currentMonth()}
             onChange={(e) => e.target.value && setMonth(e.target.value)}
           />
+          <Button
+            variant="ghost"
+            loading={archive.isPending}
+            onClick={() =>
+              archive.mutate(month, {
+                onSuccess: () => toast.success(t('billing.archived', { month })),
+                onError: () => toast.error(t('billing.archiveFailed')),
+              })
+            }
+          >
+            {!archive.isPending && <Archive />} {t('billing.saveToArchive')}
+          </Button>
           <Button variant="outline" loading={downloading} onClick={() => void download()}>
             {!downloading && <Download />} {t('billing.downloadCsv')}
           </Button>

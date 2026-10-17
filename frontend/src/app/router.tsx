@@ -93,6 +93,10 @@ export const routes: RouteObject[] = [
         lazy: page(() => import('@/features/resources/resource-editor-page'), 'ResourceEditorPage'),
       },
       {
+        path: 'documents',
+        lazy: page(() => import('@/features/documents/documents-page'), 'DocumentsPage'),
+      },
+      {
         path: 'data',
         lazy: page(() => import('@/features/data/data-index-page'), 'DataIndexPage'),
       },
@@ -164,6 +168,10 @@ export const routes: RouteObject[] = [
       {
         path: 'embeds',
         lazy: page(() => import('@/features/admin/embed-billing-page'), 'EmbedBillingPage'),
+      },
+      {
+        path: 'archive',
+        lazy: page(() => import('@/features/admin/archive-page'), 'ArchivePage'),
       },
       { path: 'audit', lazy: page(() => import('@/features/admin/admin-pages'), 'AdminAuditPage') },
       {

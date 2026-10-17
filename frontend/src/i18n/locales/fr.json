@@ -89,7 +89,8 @@
     "monitoring": "Supervision",
     "backOffice": "Back-office",
     "messages": "Messages",
-    "embed": "Intégrer dans votre app"
+    "embed": "Intégrer dans votre app",
+    "documents": "Documents"
   },
   "theme": {
     "label": "Thème",
@@ -1283,6 +1284,38 @@
       "connection_delete": "Connexion supprimée",
       "auth_logout": "Déconnexion",
       "monitoring_check_connections": "Connexions vérifiées"
+    },
+    "kinds": {
+      "records_create": "Enregistrements créés",
+      "records_update": "Enregistrements modifiés",
+      "records_delete": "Enregistrements supprimés",
+      "records_bulk_delete": "Suppressions en masse",
+      "records_export": "Exports",
+      "ai_ask": "Questions à l'IA",
+      "auth_login": "Connexions",
+      "auth_logout": "Déconnexions",
+      "connection_test": "Tests de connexion",
+      "connection_create": "Connexions ajoutées",
+      "connection_update": "Connexions modifiées",
+      "connection_delete": "Connexions supprimées",
+      "resource_create": "Tables configurées",
+      "resource_update": "Tables modifiées",
+      "resource_delete": "Tables retirées",
+      "embed_session": "Panneaux intégrés ouverts",
+      "embed_key_create": "Clés d'intégration créées",
+      "embed_key_revoke": "Clés d'intégration révoquées",
+      "document_upload": "Fichiers ajoutés",
+      "document_download": "Fichiers téléchargés",
+      "document_update": "Fichiers modifiés",
+      "document_delete": "Fichiers supprimés",
+      "alert_create": "Alertes envoyées",
+      "alert_resolve": "Alertes résolues",
+      "organization_member_add": "Membres ajoutés",
+      "organization_member_remove": "Membres retirés",
+      "organization_member_role_change": "Changements de rôle",
+      "project_create": "Projets créés",
+      "project_update": "Projets modifiés",
+      "monitoring_check_connections": "Vérifications des connexions"
     }
   },
   "ai": {
@@ -1579,7 +1612,10 @@
       "activeKeys": "Clés actives",
       "keysCreated": "Clés créées",
       "visitors": "Visiteurs"
-    }
+    },
+    "saveToArchive": "Enregistrer aux archives",
+    "archived": "Rapport d'usage {{month}} enregistré aux archives",
+    "archiveFailed": "Impossible d'enregistrer le rapport."
   },
   "orgAlerts": {
     "contactSupport": "Contacter le support",
@@ -1648,7 +1684,8 @@
       "developer": "Maintient les connexions et ressources ; lit les journaux.",
       "analyst": "Lit et analyse les données ; peut exporter.",
       "viewer": "Lit les données à l'écran uniquement."
-    }
+    },
+    "latest": "les {{count}} plus récents"
   },
   "explain": {
     "failure": {
@@ -1733,6 +1770,70 @@
     }
   },
   "archive": {
-    "openArchive": "Archives"
+    "openArchive": "Archives",
+    "nav": "Archives",
+    "title": "Archives",
+    "description": "Tout ce que vous avez archivé — messages, alertes résolues, revues IA closes — et les fichiers de la plateforme (contrats, factures, rapports de facturation).",
+    "tabs": {
+      "inbox": "Messages",
+      "alerts": "Alertes résolues",
+      "ai": "Revues IA closes",
+      "files": "Fichiers"
+    },
+    "emptyInbox": "Aucun message archivé",
+    "emptyInboxHint": "Archivez un message depuis la boîte de réception et il arrive ici ; rouvrez-le pour le renvoyer.",
+    "emptyAlerts": "Aucune alerte résolue",
+    "emptyReviews": "Aucune revue avec ce statut",
+    "emptyFilesHint": "Ajoutez contrats et factures, ou enregistrez un rapport mensuel depuis Intégrations et facturation.",
+    "alertMeta": "Envoyée le {{created}} par {{by}} · résolue le {{resolved}}",
+    "note": "{{name}} : {{note}}"
+  },
+  "documents": {
+    "title": "Documents",
+    "description": "Vos conversations avec l'IA et les fichiers partagés de l'entreprise, au même endroit.",
+    "tabs": {
+      "ai": "Mes conversations IA",
+      "files": "Fichiers partagés"
+    },
+    "conversationsPrivacy": "Vous seul voyez vos conversations. Elles sont conservées 90 jours ; téléchargez-en une pour la garder plus longtemps.",
+    "noConversations": "Aucune conversation IA pour l'instant",
+    "noConversationsHint": "Posez une question en langage naturel depuis « Demander à l'IA » ou dans une table ; elle sera enregistrée ici.",
+    "questions": "{{count}} questions",
+    "downloadMd": "Télécharger (.md)",
+    "upload": "Ajouter un fichier",
+    "uploadHint": "PDF, images, Office/OpenDocument, texte, CSV ou ZIP, jusqu'à 10 Mo. Toute l'entreprise peut lire les fichiers partagés.",
+    "uploadButton": "Envoyer",
+    "uploaded": "{{name}} ajouté",
+    "file": "Fichier",
+    "titleLabel": "Titre",
+    "folder": "Dossier",
+    "folderPlaceholder": "ex. Contrats/2026",
+    "folders": "Dossiers",
+    "tags": "Étiquettes",
+    "tagsPlaceholder": "juridique, signé",
+    "company": "Entreprise",
+    "noCompany": "Lié à aucune entreprise",
+    "allFiles": "Tous les fichiers",
+    "search": "Rechercher des fichiers…",
+    "used": "{{size}} utilisés",
+    "empty": "Aucun fichier ici",
+    "emptyHint": "Ajoutez contrats, procédures ou rapports pour les partager avec votre équipe.",
+    "edit": "Modifier les informations",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer ce fichier ?",
+    "deleteBody": "« {{name}} » sera supprimé pour tout le monde. Action irréversible.",
+    "deleted": "Fichier supprimé",
+    "download": "Télécharger {{name}}",
+    "downloadFailed": "Le téléchargement a échoué. Réessayez.",
+    "col": {
+      "name": "Nom",
+      "folder": "Dossier",
+      "company": "Entreprise",
+      "size": "Taille",
+      "added": "Ajouté"
+    },
+    "descriptionLabel": "Description"
   }
 }

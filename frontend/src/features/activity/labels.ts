@@ -24,3 +24,10 @@ export function describeActivity(item: ActivityItem, t: TFunction): string {
   const text = t(key, { target, count: item.affected_count ?? 0 })
   return text === key ? `${item.action}${target ? ` · ${target}` : ''}` : text
 }
+
+/** Short name of an event kind ("Files uploaded"), for counts and chips. */
+export function activityKind(action: string, t: TFunction): string {
+  const key = `activity.kinds.${action.replaceAll('.', '_')}`
+  const text = t(key)
+  return text === key ? action : text
+}

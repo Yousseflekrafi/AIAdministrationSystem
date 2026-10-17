@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     safety_alert_email: str | None = None
     # New embed keys (billable) are announced here; defaults to CONTACT_EMAIL.
     billing_email: str | None = None
+    # Documents (GED): per-file size limit.
+    document_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
+    rate_limit_uploads_per_hour: int = 60
     rate_limit_exports_per_hour: int = 10
     rate_limit_contact_per_hour: int = 5
 

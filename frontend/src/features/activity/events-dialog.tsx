@@ -17,7 +17,7 @@ import { useActiveOrganization } from '@/features/organizations/api'
 import { formatDateTime } from '@/lib/format'
 
 import { explainEvent } from './explain'
-import { describeActivity, useActorLabel } from './labels'
+import { activityKind, describeActivity, useActorLabel } from './labels'
 
 const STATUS_TONE = { success: 'success', failure: 'destructive', denied: 'warning' } as const
 
@@ -40,13 +40,9 @@ export function EventsDialog({
   const actor = useActorLabel()
   const events = useMemo(() => data ?? [], [data])
   const byAction = useMemo(() => {
-    const groups = new Map<string, { sample: (typeof events)[number]; n: number }>()
-    for (const e of events) {
-      const g = groups.get(e.action)
-      if (g) g.n += 1
-      else groups.set(e.action, { sample: e, n: 1 })
-    }
-    return [...groups.entries()].sort((a, b) => b[1].n - a[1].n)
+    const counts = new Map<string, number>()
+    for (const e of events) counts.set(e.action, (counts.get(e.action) ?? 0) + 1)
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])
   }, [events])
 
   return (
@@ -56,6 +52,7 @@ export function EventsDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {t('drill.count', { count: events.length })}
+            {events.length >= 200 && ` (${t('drill.latest', { count: 200 })})`}
             {filters?.scope === 'data' && ` · ${t('drill.dataOnly')}`}
           </DialogDescription>
         </DialogHeader>
@@ -72,10 +69,9 @@ export function EventsDialog({
           <>
             {byAction.length > 1 && (
               <div className="flex flex-wrap gap-1.5">
-                {byAction.map(([action, { sample, n }]) => (
+                {byAction.map(([action, n]) => (
                   <Badge key={action} className="font-normal">
-                    {describeActivity({ ...sample, record_id: null, resource_label: null }, t)} ·{' '}
-                    {n}
+                    {activityKind(action, t)} · {n}
                   </Badge>
                 ))}
               </div>

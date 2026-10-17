@@ -32,6 +32,14 @@ customer organization. The back office lives at `/admin`.
 | Message a company owner from the back office (support conversation) | ✓ | — |
 | AI conversations: every Ask AI question, safety flags, threads, review (reviewed / dismissed / escalated) | ✓ | — |
 | Embeds & billing: every company's embed keys, monthly usage per company, CSV for invoicing | ✓ | — |
+| Archive (GED): archived inbox messages, resolved alerts, closed AI reviews, platform files (contracts, invoices, billing reports) linked to a company | ✓ | — |
+| AI model diagnostics (status) | ✓ | ✓ |
+| AI model test question and model download | ✓ | — |
+
+**Documents (GED) for customers:** every member sees "My AI conversations" — only
+their own questions, never colleagues' (owners included) — and can download one as
+Markdown. Shared files: all roles read and download; owner, admin, developer and
+analyst upload; the uploader or an owner/admin edits and deletes.
 
 Customers see active alerts addressed to their role as a banner at the top of the app
 (owners: owner alerts; owners, admins and developers: technical alerts; everyone: company

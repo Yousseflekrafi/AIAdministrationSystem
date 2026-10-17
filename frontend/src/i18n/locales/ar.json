@@ -89,7 +89,8 @@
     "monitoring": "المراقبة",
     "backOffice": "الإدارة الخلفية",
     "messages": "الرسائل",
-    "embed": "الدمج في تطبيقك"
+    "embed": "الدمج في تطبيقك",
+    "documents": "المستندات"
   },
   "theme": {
     "label": "المظهر",
@@ -1283,6 +1284,38 @@
       "connection_delete": "حذف اتصال",
       "auth_logout": "تسجيل خروج",
       "monitoring_check_connections": "فحص الاتصالات"
+    },
+    "kinds": {
+      "records_create": "سجلات أُنشئت",
+      "records_update": "سجلات عُدّلت",
+      "records_delete": "سجلات حُذفت",
+      "records_bulk_delete": "حذف جماعي",
+      "records_export": "عمليات تصدير",
+      "ai_ask": "أسئلة للذكاء الاصطناعي",
+      "auth_login": "تسجيلات دخول",
+      "auth_logout": "تسجيلات خروج",
+      "connection_test": "اختبارات اتصال",
+      "connection_create": "اتصالات أُضيفت",
+      "connection_update": "اتصالات عُدّلت",
+      "connection_delete": "اتصالات أُزيلت",
+      "resource_create": "جداول أُعدّت",
+      "resource_update": "جداول عُدّلت",
+      "resource_delete": "جداول أُزيلت",
+      "embed_session": "لوحات مُضمَّنة فُتحت",
+      "embed_key_create": "مفاتيح تضمين أُنشئت",
+      "embed_key_revoke": "مفاتيح تضمين أُلغيت",
+      "document_upload": "ملفات رُفعت",
+      "document_download": "ملفات نُزّلت",
+      "document_update": "ملفات عُدّلت",
+      "document_delete": "ملفات حُذفت",
+      "alert_create": "تنبيهات أُرسلت",
+      "alert_resolve": "تنبيهات حُلّت",
+      "organization_member_add": "أعضاء أُضيفوا",
+      "organization_member_remove": "أعضاء أُزيلوا",
+      "organization_member_role_change": "تغييرات أدوار",
+      "project_create": "مشاريع أُنشئت",
+      "project_update": "مشاريع عُدّلت",
+      "monitoring_check_connections": "فحوص الاتصالات"
     }
   },
   "ai": {
@@ -1579,7 +1612,10 @@
       "activeKeys": "المفاتيح النشطة",
       "keysCreated": "المفاتيح المُنشأة",
       "visitors": "الزوار"
-    }
+    },
+    "saveToArchive": "حفظ في الأرشيف",
+    "archived": "حُفظ تقرير الاستخدام {{month}} في الأرشيف",
+    "archiveFailed": "تعذّر حفظ التقرير."
   },
   "orgAlerts": {
     "contactSupport": "تواصل مع الدعم",
@@ -1648,7 +1684,8 @@
       "developer": "يحافظ على عمل الاتصالات والموارد؛ يقرأ السجلات.",
       "analyst": "يقرأ البيانات ويحللها؛ يمكنه التصدير.",
       "viewer": "يقرأ البيانات على الشاشة فقط."
-    }
+    },
+    "latest": "آخر {{count}} حدثًا"
   },
   "explain": {
     "failure": {
@@ -1733,6 +1770,70 @@
     }
   },
   "archive": {
-    "openArchive": "الأرشيف"
+    "openArchive": "الأرشيف",
+    "nav": "الأرشيف",
+    "title": "الأرشيف",
+    "description": "كل ما أرشفته — رسائل البريد الوارد والتنبيهات المحلولة ومراجعات الذكاء الاصطناعي المغلقة — وملفات المنصة (العقود والفواتير وتقارير الفوترة).",
+    "tabs": {
+      "inbox": "الرسائل",
+      "alerts": "التنبيهات المحلولة",
+      "ai": "المراجعات المغلقة",
+      "files": "الملفات"
+    },
+    "emptyInbox": "لا توجد رسائل مؤرشفة",
+    "emptyInboxHint": "أرشف رسالة من البريد الوارد لتنتقل إلى هنا؛ أعد فتحها لإرجاعها.",
+    "emptyAlerts": "لا توجد تنبيهات محلولة بعد",
+    "emptyReviews": "لا توجد مراجعات بهذه الحالة",
+    "emptyFilesHint": "ارفع العقود والفواتير، أو احفظ تقرير الفوترة الشهري من «التضمين والفوترة».",
+    "alertMeta": "أُرسل في {{created}} بواسطة {{by}} · حُلّ في {{resolved}}",
+    "note": "{{name}}: {{note}}"
+  },
+  "documents": {
+    "title": "المستندات",
+    "description": "محادثاتك مع الذكاء الاصطناعي وملفات الشركة المشتركة في مكان واحد.",
+    "tabs": {
+      "ai": "محادثاتي مع الذكاء الاصطناعي",
+      "files": "الملفات المشتركة"
+    },
+    "conversationsPrivacy": "أنت وحدك ترى محادثاتك. تُحفظ 90 يومًا؛ نزّل المحادثة للاحتفاظ بها مدة أطول.",
+    "noConversations": "لا توجد محادثات بعد",
+    "noConversationsHint": "اطرح سؤالًا بلغة طبيعية من «اسأل الذكاء الاصطناعي» أو داخل أي جدول؛ سيُحفظ هنا.",
+    "questions": "عدد الأسئلة: {{count}}",
+    "downloadMd": "تنزيل (.md)",
+    "upload": "رفع ملف",
+    "uploadHint": "PDF أو صور أو Office/OpenDocument أو نص أو CSV أو ZIP، حتى 10 ميغابايت. يمكن لكل أعضاء الشركة قراءة الملفات المشتركة.",
+    "uploadButton": "رفع",
+    "uploaded": "تم رفع {{name}}",
+    "file": "الملف",
+    "titleLabel": "العنوان",
+    "folder": "المجلد",
+    "folderPlaceholder": "مثال: العقود/2026",
+    "folders": "المجلدات",
+    "tags": "الوسوم",
+    "tagsPlaceholder": "قانوني، موقّع",
+    "company": "الشركة",
+    "noCompany": "غير مرتبط بشركة",
+    "allFiles": "كل الملفات",
+    "search": "ابحث في الملفات…",
+    "used": "المساحة المستخدمة: {{size}}",
+    "empty": "لا توجد ملفات هنا بعد",
+    "emptyHint": "ارفع العقود أو الإجراءات أو التقارير لمشاركتها مع فريقك.",
+    "edit": "تعديل التفاصيل",
+    "save": "حفظ",
+    "saved": "تم الحفظ",
+    "delete": "حذف",
+    "deleteTitle": "حذف هذا الملف؟",
+    "deleteBody": "سيُحذف «{{name}}» للجميع. لا يمكن التراجع.",
+    "deleted": "تم حذف الملف",
+    "download": "تنزيل {{name}}",
+    "downloadFailed": "فشل التنزيل. حاول مجددًا.",
+    "col": {
+      "name": "الاسم",
+      "folder": "المجلد",
+      "company": "الشركة",
+      "size": "الحجم",
+      "added": "أُضيف"
+    },
+    "descriptionLabel": "الوصف"
   }
 }

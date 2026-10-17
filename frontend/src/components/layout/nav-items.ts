@@ -3,6 +3,7 @@ import {
   AppWindow,
   BarChart3,
   Database,
+  FileText,
   FolderKanban,
   LayoutDashboard,
   MessagesSquare,
@@ -39,6 +40,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/app/data', labelKey: 'nav.data', icon: Database },
       { to: '/app/analytics', labelKey: 'nav.analytics', icon: BarChart3 },
       { to: '/app/ai', labelKey: 'nav.ask', icon: Sparkles },
+      { to: '/app/documents', labelKey: 'nav.documents', icon: FileText },
       {
         to: '/app/configuration',
         labelKey: 'nav.configuration',

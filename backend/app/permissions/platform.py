@@ -33,6 +33,8 @@ class PlatformPermission(enum.StrEnum):
     MANAGE_ALERTS = "platform.alerts.manage"
     # Test the AI model and download it into Ollama. Super admin only.
     MANAGE_SYSTEM = "platform.system.manage"
+    # The platform archive (GED): contracts, invoices, reports. Super admin only.
+    MANAGE_DOCUMENTS = "platform.documents.manage"
 
 
 _READ = frozenset(

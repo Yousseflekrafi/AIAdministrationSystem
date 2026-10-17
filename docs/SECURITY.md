@@ -160,6 +160,27 @@ role- and resource-capped access through the same records/AI code; audit as
   counts; key secrets are never stored or shown. New embed keys notify `BILLING_EMAIL`
   (or `CONTACT_EMAIL`) without the secret. The usage CSV is formula-injection safe.
 
+### Documents (GED)
+- Company files are reachable only through `/organizations/{id}/documents` (tenant
+  check; other companies get 404) and platform files only through `/admin/documents`
+  (super admin). Scopes never mix: tests show a platform file is invisible to the
+  company it is linked to.
+- Uploads: 10 MB limit (`DOCUMENT_MAX_BYTES`), extension allow-list (PDF, images,
+  Office/OpenDocument, text, CSV, JSON, ZIP — no HTML, SVG or scripts), content checked
+  against the extension's magic bytes, UTF-8 text only, path parts stripped from file
+  names, per-user upload rate limit. The stored type comes from the extension, never
+  from the client.
+- Downloads are always `Content-Disposition: attachment` with `nosniff`,
+  `Content-Security-Policy: sandbox` and `no-store`. Uploads, edits, downloads and
+  deletions are audited (title and folder, never content).
+- "My AI conversations" are filtered by the asker's own actor key; the Markdown export
+  contains questions and outcome summaries, never returned rows.
+
+### AI model diagnostics
+- `/admin/ai/model` (platform staff) reports Ollama reachability, version, installed
+  and loaded models. The test question (super admin) uses a fixed, made-up table — no
+  customer schema or data — and is audited; so is a model download.
+
 ## Planned (tracked in ROADMAP.md)
 
 - ABAC row predicates merged into every query.

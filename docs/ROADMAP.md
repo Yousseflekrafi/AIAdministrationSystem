@@ -131,6 +131,12 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
 - ✅ Company alerts: super admin alerts owners / technical team / everyone (email +
   in-app banner, resolve); automatic alert when a healthy connection breaks, resolved on
   recovery; "message owner" opens a support conversation.
+- ✅ Drill-down details on every chart for every role (events of a day with names and
+  plain-language reasons and fixes; the records behind a bar or a day).
+- ✅ GED: company Documents (my AI conversations, shared files with folders, tags and
+  search) and the super admin Archive (archived inbox, resolved alerts, closed AI
+  reviews, platform files, monthly billing reports).
+- ✅ AI model diagnostics on the System page (status, test question, download).
 - ✅ Embeds & billing: email when a company creates an embed key, every company's keys
   with usage, monthly usage per company and CSV export for invoices.
 - ⬜ PDF export, general API keys, webhooks.

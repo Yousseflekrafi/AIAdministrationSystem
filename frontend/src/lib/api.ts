@@ -126,13 +126,15 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   const send = (): Promise<Response> => {
     const headers: Record<string, string> = { Accept: 'application/json' }
-    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    // File uploads: the browser sets the multipart boundary itself.
+    const form = body instanceof FormData
+    if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
     const token = target.embedded ? target.token : useAuthStore.getState().accessToken
     if (auth && token) headers.Authorization = `Bearer ${token}`
     return fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
       credentials: 'same-origin',
       signal,
     })
@@ -190,7 +192,10 @@ export async function apiGetFile(path: string): Promise<{ blob: Blob; filename: 
   if (response.status === 401 && (await refreshSession())) response = await send()
   if (!response.ok) throw await toApiError(response)
   const disposition = response.headers.get('content-disposition') ?? ''
-  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'report.csv'
+  const utf8 = /filename\*=UTF-8''([^;]+)/.exec(disposition)?.[1]
+  const filename = utf8
+    ? decodeURIComponent(utf8)
+    : (/filename="([^"]+)"/.exec(disposition)?.[1] ?? 'report.csv')
   return { blob: await response.blob(), filename }
 }
 

@@ -89,7 +89,8 @@
     "monitoring": "Monitoring",
     "backOffice": "Back office",
     "messages": "Messages",
-    "embed": "Embed in your app"
+    "embed": "Embed in your app",
+    "documents": "Documents"
   },
   "theme": {
     "label": "Theme",
@@ -1283,6 +1284,38 @@
       "connection_delete": "Connection removed",
       "auth_logout": "Signed out",
       "monitoring_check_connections": "Connections checked"
+    },
+    "kinds": {
+      "records_create": "Records created",
+      "records_update": "Records updated",
+      "records_delete": "Records deleted",
+      "records_bulk_delete": "Bulk deletes",
+      "records_export": "Exports",
+      "ai_ask": "AI questions",
+      "auth_login": "Sign-ins",
+      "auth_logout": "Sign-outs",
+      "connection_test": "Connection tests",
+      "connection_create": "Connections added",
+      "connection_update": "Connections changed",
+      "connection_delete": "Connections removed",
+      "resource_create": "Tables configured",
+      "resource_update": "Tables changed",
+      "resource_delete": "Tables removed",
+      "embed_session": "Embedded panels opened",
+      "embed_key_create": "Embed keys created",
+      "embed_key_revoke": "Embed keys revoked",
+      "document_upload": "Files uploaded",
+      "document_download": "Files downloaded",
+      "document_update": "Files edited",
+      "document_delete": "Files deleted",
+      "alert_create": "Alerts sent",
+      "alert_resolve": "Alerts resolved",
+      "organization_member_add": "Members added",
+      "organization_member_remove": "Members removed",
+      "organization_member_role_change": "Role changes",
+      "project_create": "Projects created",
+      "project_update": "Projects changed",
+      "monitoring_check_connections": "Connection checks"
     }
   },
   "ai": {
@@ -1579,7 +1612,10 @@
       "activeKeys": "Active keys",
       "keysCreated": "Keys created",
       "visitors": "Visitors"
-    }
+    },
+    "saveToArchive": "Save to archive",
+    "archived": "Usage report {{month}} saved to the archive",
+    "archiveFailed": "Could not save the report."
   },
   "orgAlerts": {
     "contactSupport": "Contact support",
@@ -1648,7 +1684,8 @@
       "developer": "Keeps connections and resources working; reads logs.",
       "analyst": "Reads and analyses data; can export.",
       "viewer": "Reads data on screen only."
-    }
+    },
+    "latest": "latest {{count}} shown"
   },
   "explain": {
     "failure": {
@@ -1733,6 +1770,70 @@
     }
   },
   "archive": {
-    "openArchive": "Archive"
+    "openArchive": "Archive",
+    "nav": "Archive",
+    "title": "Archive",
+    "description": "Everything you archived — inbox messages, resolved alerts, closed AI reviews — and the platform's own files (contracts, invoices, billing reports).",
+    "tabs": {
+      "inbox": "Inbox messages",
+      "alerts": "Resolved alerts",
+      "ai": "Closed AI reviews",
+      "files": "Files"
+    },
+    "emptyInbox": "No archived messages",
+    "emptyInboxHint": "Archive a message from the inbox and it moves here; reopen it to send it back.",
+    "emptyAlerts": "No resolved alerts yet",
+    "emptyReviews": "No reviews with this status",
+    "emptyFilesHint": "Upload contracts and invoices, or save a monthly billing report from Embeds & billing.",
+    "alertMeta": "Sent {{created}} by {{by}} · resolved {{resolved}}",
+    "note": "{{name}}: {{note}}"
+  },
+  "documents": {
+    "title": "Documents",
+    "description": "Your AI conversations and the company's shared files, in one place.",
+    "tabs": {
+      "ai": "My AI conversations",
+      "files": "Shared files"
+    },
+    "conversationsPrivacy": "Only you can see your conversations. They are kept for 90 days; download one to keep it longer.",
+    "noConversations": "No AI conversations yet",
+    "noConversationsHint": "Ask a question in plain language from Ask AI or inside any table; it will be saved here.",
+    "questions": "{{count}} questions",
+    "downloadMd": "Download (.md)",
+    "upload": "Upload a file",
+    "uploadHint": "PDF, images, Office/OpenDocument, text, CSV or ZIP, up to 10 MB. Everyone in the company can read shared files.",
+    "uploadButton": "Upload",
+    "uploaded": "{{name}} uploaded",
+    "file": "File",
+    "titleLabel": "Title",
+    "folder": "Folder",
+    "folderPlaceholder": "e.g. Contracts/2026",
+    "folders": "Folders",
+    "tags": "Tags",
+    "tagsPlaceholder": "legal, signed",
+    "company": "Company",
+    "noCompany": "Not linked to a company",
+    "allFiles": "All files",
+    "search": "Search files…",
+    "used": "{{size}} used",
+    "empty": "No files here yet",
+    "emptyHint": "Upload contracts, procedures or reports to share them with your team.",
+    "edit": "Edit details",
+    "save": "Save",
+    "saved": "Saved",
+    "delete": "Delete",
+    "deleteTitle": "Delete this file?",
+    "deleteBody": "“{{name}}” will be deleted for everyone. This cannot be undone.",
+    "deleted": "File deleted",
+    "download": "Download {{name}}",
+    "downloadFailed": "The download failed. Try again.",
+    "col": {
+      "name": "Name",
+      "folder": "Folder",
+      "company": "Company",
+      "size": "Size",
+      "added": "Added"
+    },
+    "descriptionLabel": "Description"
   }
 }

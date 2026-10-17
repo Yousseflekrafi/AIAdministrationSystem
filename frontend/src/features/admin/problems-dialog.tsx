@@ -16,6 +16,7 @@ import { Badge, Skeleton } from '@/components/ui/misc'
 import { formatDate, formatDateTime } from '@/lib/format'
 
 import { explainEvent } from '@/features/activity/explain'
+import { activityKind } from '@/features/activity/labels'
 
 import { type ProblemEvent, type ProblemScope, useProblemsByDay } from './api'
 
@@ -96,8 +97,8 @@ export function ProblemsDialog({
                 <p className="text-muted-foreground mb-2 text-xs">{t('admin.problems.byAction')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {byAction.map(([action, n]) => (
-                    <Badge key={action} className="font-mono font-normal">
-                      {action} · {n}
+                    <Badge key={action} className="font-normal" title={action}>
+                      {activityKind(action, t)} · {n}
                     </Badge>
                   ))}
                 </div>

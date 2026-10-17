@@ -98,7 +98,7 @@ function MessageRow({
   )
 }
 
-function Conversation({ id }: { id: string }) {
+export function InboxConversation({ id }: { id: string }) {
   const { t } = useTranslation()
   const { data: message, isLoading, error } = useInboxMessage(id)
   const action = useInboxAction(id)
@@ -349,7 +349,9 @@ export function InboxPage() {
               />
             ))}
           </div>
-          <div className="min-w-0">{activeId && <Conversation key={activeId} id={activeId} />}</div>
+          <div className="min-w-0">
+            {activeId && <InboxConversation key={activeId} id={activeId} />}
+          </div>
         </Card>
       )}
     </>
