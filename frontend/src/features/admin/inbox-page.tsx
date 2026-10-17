@@ -8,9 +8,11 @@ import {
   MailOpen,
   Reply,
   Send,
+  X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -22,7 +24,7 @@ import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
 import { StatTile } from '@/components/ui/stat-tile'
 import { FilterInput } from '@/components/ui/toolbar'
 import { DailyLineChart, RankedChart } from '@/features/analytics/charts'
-import { formatDateTime, formatNumber, formatRelative } from '@/lib/format'
+import { formatDate, formatDateTime, formatNumber, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import {
@@ -225,10 +227,14 @@ export function InboxPage() {
   const [topic, setTopic] = useState('')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
+  const [day, setDay] = useState<string | null>(null)
   const { data, isLoading, error } = useInboxMessages({
     status: status || undefined,
     topic: topic || undefined,
     search: search.trim() || undefined,
+    day: day ?? undefined,
+    // Archived messages live in the Archive, not in the inbox.
+    archived: false,
   })
   const s = stats.data
   const topics = useMemo(
@@ -272,8 +278,15 @@ export function InboxPage() {
           caption={t('charts.signupsCaption', { days: s?.days ?? 30 })}
           data={s?.received}
           loading={stats.isLoading}
+          onDayClick={setDay}
         />
-        <RankedChart title={t('inbox.byTopic')} items={topics} loading={stats.isLoading} />
+        <RankedChart
+          title={t('inbox.byTopic')}
+          caption={t('drill.clickBar')}
+          items={topics}
+          loading={stats.isLoading}
+          onItemClick={(item) => setTopic(item.name)}
+        />
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -285,7 +298,7 @@ export function InboxPage() {
           onChange={(e) => setStatus(e.target.value)}
         >
           <option value="">{t('inbox.allStatuses')}</option>
-          {(['new', 'replied', 'archived'] as const).map((x) => (
+          {(['new', 'replied'] as const).map((x) => (
             <option key={x} value={x}>
               {t(`inbox.status.${x}`)}
             </option>
@@ -304,9 +317,20 @@ export function InboxPage() {
             </option>
           ))}
         </NativeSelect>
+        {day && (
+          <Button size="sm" variant="secondary" onClick={() => setDay(null)}>
+            {formatDate(day, { timeZone: 'UTC' })} <X />
+          </Button>
+        )}
         <span className="text-muted-foreground text-sm">
           {t('inbox.count', { count: data?.total ?? 0 })}
         </span>
+        <Link
+          to="/admin/archive?tab=inbox"
+          className="text-muted-foreground hover:text-foreground ms-auto flex items-center gap-1 text-sm"
+        >
+          <Archive className="size-4" aria-hidden /> {t('archive.openArchive')}
+        </Link>
       </div>
 
       {isLoading ? (

@@ -8,7 +8,7 @@ event in the organization.
 
 import asyncio
 import uuid
-from datetime import datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -18,6 +18,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.audit.labels import target_labels
 from app.audit.models import ActorType, AuditLog, AuditStatus
 from app.core.database import get_db
 from app.database_connections.engines import get_customer_engine
@@ -68,6 +69,14 @@ class ActivityItem(BaseModel):
     actor_user_id: uuid.UUID | None
     actor_name: str | None
     actor_kind: Literal["user", "embed", "system"]
+    # Drill-down extras. ``details`` / ``ip_address`` / ``request_id`` only for roles
+    # that may read the audit log (they already see them on the audit page).
+    resource_type: str | None = None
+    target_label: str | None = None
+    reason: str | None = None
+    details: dict[str, Any] | None = None
+    ip_address: str | None = None
+    request_id: str | None = None
 
 
 def access_level(access: ResourceAccess) -> Literal["full", "read_write", "read_only"]:
@@ -190,14 +199,20 @@ async def data_overview(
 
 @router.get("/activity", response_model=list[ActivityItem])
 async def activity_feed(
-    limit: int = Query(default=20, ge=1, le=100),
+    limit: int = Query(default=20, ge=1, le=200),
     scope: Literal["data", "all"] = Query(default="data"),
     resource_id: uuid.UUID | None = None,
+    day: date | None = None,
+    outcome: Literal["success", "problem"] | None = None,
+    action: str | None = Query(default=None, max_length=100),
     ctx: OrgContext = Depends(get_org_context),
     db: AsyncSession = Depends(get_db),
 ) -> list[ActivityItem]:
     """Recent changes. ``data``: record changes on resources this role can read.
-    ``all``: every organization event, for roles that may read the audit log."""
+    ``all``: every organization event, for roles that may read the audit log.
+
+    Drill-down filters: one UTC ``day``, ``outcome`` (success / failed-or-denied) and
+    ``action`` (exact, or a prefix ending with "." such as ``records.``)."""
     resources = await readable_resources(db, ctx)
     labels = {str(r.id): r.label for r, _, _ in resources}
     stmt: Any = (
@@ -207,7 +222,23 @@ async def activity_feed(
         .order_by(AuditLog.created_at.desc())
         .limit(limit)
     )
-    if scope == "all" and has_permission(ctx.role, Permission.AUDIT_READ):
+    if day is not None:
+        start = datetime.combine(day, datetime.min.time()).replace(tzinfo=UTC)
+        stmt = stmt.where(
+            AuditLog.created_at >= start, AuditLog.created_at < start + timedelta(days=1)
+        )
+    if outcome == "success":
+        stmt = stmt.where(AuditLog.status == AuditStatus.SUCCESS)
+    elif outcome == "problem":
+        stmt = stmt.where(AuditLog.status != AuditStatus.SUCCESS)
+    if action:
+        stmt = stmt.where(
+            AuditLog.action.startswith(action, autoescape=True)
+            if action.endswith(".")
+            else AuditLog.action == action
+        )
+    full = scope == "all" and has_permission(ctx.role, Permission.AUDIT_READ)
+    if full:
         if resource_id is not None:
             stmt = stmt.where(AuditLog.resource_id == str(resource_id))
     else:
@@ -221,6 +252,7 @@ async def activity_feed(
             AuditLog.status == AuditStatus.SUCCESS,
         )
     rows = (await db.execute(stmt)).all()
+    targets = await target_labels(db, [log for log, _ in rows])
     return [
         ActivityItem(
             id=log.id,
@@ -238,6 +270,30 @@ async def activity_feed(
             actor_user_id=log.actor_user_id,
             actor_name=_actor_name(log, name),
             actor_kind=_actor_kind(log),
+            resource_type=log.resource_type,
+            target_label=targets.get(log.id),
+            reason=_reason(log),
+            details=_safe_details(log.details) if full else None,
+            ip_address=str(log.ip_address) if full and log.ip_address else None,
+            request_id=log.request_id if full else None,
         )
         for log, name in rows
     ]
+
+
+def _reason(log: AuditLog) -> str | None:
+    details = log.details or {}
+    for key in ("reason", "cause", "status", "error"):
+        value = details.get(key)
+        if isinstance(value, str) and value:
+            return value[:200]
+    return None
+
+
+def _safe_details(details: dict[str, Any] | None) -> dict[str, Any]:
+    """Scalar audit details only (they never contain secrets or record values)."""
+    return {
+        k: v
+        for k, v in (details or {}).items()
+        if isinstance(v, str | int | float | bool) and k not in ("question_chars",)
+    }

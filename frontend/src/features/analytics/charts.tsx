@@ -80,9 +80,11 @@ export function ActivityChart({
 export function OperationsChart({
   data,
   className,
+  onDayClick,
 }: {
   data: DailyOperations[]
   className?: string
+  onDayClick?: (date: string) => void
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
@@ -115,9 +117,15 @@ export function OperationsChart({
       table={{
         columns: [t('charts.date'), t('charts.created'), t('charts.updated'), t('charts.deleted')],
         rows: data.map((r) => [formatDate(r.date), r.create, r.update, r.delete]),
+        onRowClick: onDayClick ? (i) => data[i] && onDayClick(data[i].date) : undefined,
       }}
     >
-      <EChart build={build} label={t('charts.operations')} height={240} />
+      <EChart
+        build={build}
+        label={t('charts.operations')}
+        height={240}
+        onPointClick={onDayClick ? (i) => data[i] && onDayClick(data[i].date) : undefined}
+      />
     </ChartCard>
   )
 }
@@ -260,6 +268,7 @@ export function StackedDailyChart({
   caption,
   loading,
   className,
+  onDayClick,
 }: {
   title: string
   dates: string[]
@@ -267,6 +276,8 @@ export function StackedDailyChart({
   caption?: string
   loading?: boolean
   className?: string
+  /** Drill-down: called with the ISO date of the clicked day (chart or table row). */
+  onDayClick?: (date: string) => void
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
@@ -290,9 +301,15 @@ export function StackedDailyChart({
       table={{
         columns: [t('charts.date'), ...specs.map((s) => s.name)],
         rows: dates.map((d, i) => [formatDate(d), ...specs.map((s) => s.values[i] ?? 0)]),
+        onRowClick: onDayClick ? (i) => dates[i] && onDayClick(dates[i]) : undefined,
       }}
     >
-      <EChart build={build} label={title} height={240} />
+      <EChart
+        build={build}
+        label={title}
+        height={240}
+        onPointClick={onDayClick ? (i) => dates[i] && onDayClick(dates[i]) : undefined}
+      />
     </ChartCard>
   )
 }

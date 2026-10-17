@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/format'
 import type { QueryFilter, ResourceView } from '@/lib/types'
 
 import { chartableFields, defaultGroupField, TIME } from './chartable'
+import { bucketFilters } from './drill-filters'
 
 const OTHER = '__other__'
 
@@ -20,10 +21,13 @@ export function ResourceInsights({
   resource,
   search,
   filters,
+  onDrill,
 }: {
   resource: ResourceView
   search: string
   filters: QueryFilter[]
+  /** Click a bar or row: narrow the table to that category or period. */
+  onDrill?: (filters: QueryFilter[]) => void
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
@@ -85,6 +89,18 @@ export function ResourceInsights({
     [data, items, resource.label, ctx, bucket, kind],
   )
 
+  const drillAt = (index: number) => {
+    if (!onDrill || !field || !data) return
+    if (data.kind === 'time') {
+      const b = data.buckets[index]
+      if (b) onDrill(bucketFilters(field, b.key, true, bucket))
+      return
+    }
+    const item = items[index]
+    const b = data.buckets.find((x) => String(x.key) === item?.key)
+    if (item && item.key !== OTHER && b) onDrill(bucketFilters(field, b.key, false))
+  }
+
   if (fields.length === 0) return null
   const title =
     data?.kind === 'time'
@@ -106,6 +122,7 @@ export function ResourceInsights({
           columns: [fieldView?.label ?? '', t('charts.count')],
           rows: items.map((i) => [i.label, i.value]),
         }
+  const tableWithDrill = { ...table, onRowClick: onDrill ? drillAt : undefined }
 
   return (
     <ChartCard
@@ -115,7 +132,7 @@ export function ResourceInsights({
       caption={t('charts.matching')}
       loading={isLoading}
       empty={!isLoading && Boolean(error || (data && data.buckets.length === 0))}
-      table={table}
+      table={tableWithDrill}
       kind={data?.kind === 'time' ? kind : undefined}
       onKindChange={setKind}
       actions={
@@ -153,6 +170,10 @@ export function ResourceInsights({
         build={build}
         label={title}
         dimmed={isFetching}
+        pointAxis={data?.kind === 'time' ? 'x' : 'y'}
+        onPointClick={
+          onDrill ? (i) => drillAt(data?.kind === 'time' ? i : items.length - 1 - i) : undefined
+        }
         height={data?.kind === 'time' ? 240 : Math.max(140, items.length * 30 + 16)}
       />
     </ChartCard>

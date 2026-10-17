@@ -17,6 +17,8 @@ import { StatTile } from '@/components/ui/stat-tile'
 import { sumPoints } from '@/lib/series'
 import { chartableFields, defaultGroupField, TIME } from '@/features/data/chartable'
 import { FilterPanel } from '@/features/data/filter-panel'
+import { bucketFilters } from '@/features/data/drill-filters'
+import { RecordsDialog, type RecordsDrill } from '@/features/data/records-dialog'
 import { useDataOverview } from '@/features/data/overview-api'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { useResourceView } from '@/features/resources/api'
@@ -51,6 +53,7 @@ function Explorer({ resource }: { resource: ResourceView }) {
   const [filters, setFilters] = useState<QueryFilter[]>([])
   const [showFilters, setShowFilters] = useState(false)
   const [kind, setKind] = useChartKind('analytics-explorer')
+  const [drill, setDrill] = useState<RecordsDrill | null>(null)
   const fieldView = resource.fields.find((f) => f.name === field)
   const isTime = fieldView ? TIME.has(fieldView.category) : false
   const { data, isLoading, isFetching, error } = useAggregate(resource.id, {
@@ -103,6 +106,19 @@ function Explorer({ resource }: { resource: ResourceView }) {
     },
     [data, kind, ctx, bucket, valueLabel, value, label],
   )
+
+  const openBucket = (index: number) => {
+    if (!data || !field) return
+    const b = data.buckets[index]
+    if (!b) return
+    setDrill({
+      resourceId: resource.id,
+      resourceLabel: resource.label,
+      title: `${fieldView?.label ?? field}: ${label(b.key)}`,
+      // The bucket plus the explorer's own filters.
+      filters: [...filters, ...bucketFilters(field, b.key, data.kind === 'time', bucket)],
+    })
+  }
 
   if (groupable.length === 0) {
     return <EmptyState icon={<TableProperties />} title={t('analytics.notChartable')} />
@@ -210,6 +226,7 @@ function Explorer({ resource }: { resource: ResourceView }) {
             ? {
                 columns: [fieldView?.label ?? '', valueLabel],
                 rows: data.buckets.map((b) => [label(b.key), value(b)]),
+                onRowClick: openBucket,
               }
             : undefined
         }
@@ -218,11 +235,17 @@ function Explorer({ resource }: { resource: ResourceView }) {
           build={build}
           label={title}
           dimmed={isFetching}
+          pointAxis={data?.kind === 'time' ? 'x' : 'y'}
+          onPointClick={(i) =>
+            // Ranked bars are drawn bottom-up.
+            openBucket(data?.kind === 'time' ? i : (data?.buckets.length ?? 0) - 1 - i)
+          }
           height={
             data?.kind === 'time' ? 300 : Math.max(160, (data?.buckets.length ?? 4) * 32 + 16)
           }
         />
       </ChartCard>
+      <RecordsDialog drill={drill} onClose={() => setDrill(null)} />
     </div>
   )
 }

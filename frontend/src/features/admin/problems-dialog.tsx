@@ -1,4 +1,4 @@
-import { Building2, FolderKanban, Globe, Hash, User } from 'lucide-react'
+import { Building2, Lightbulb, FolderKanban, Globe, Hash, User } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -15,7 +15,9 @@ import { ErrorMessage } from '@/components/ui/error-message'
 import { Badge, Skeleton } from '@/components/ui/misc'
 import { formatDate, formatDateTime } from '@/lib/format'
 
-import { type ProblemEvent, useProblemsByDay } from './api'
+import { explainEvent } from '@/features/activity/explain'
+
+import { type ProblemEvent, type ProblemScope, useProblemsByDay } from './api'
 
 /** Detail values worth showing (reason, error, status, ...); nested objects are summarized. */
 function detailEntries(details: Record<string, unknown>): [string, string][] {
@@ -30,6 +32,14 @@ function detailEntries(details: Record<string, unknown>): [string, string][] {
     ])
 }
 
+function reasonOf(details: Record<string, unknown>): string | null {
+  for (const key of ['reason', 'cause', 'status', 'error']) {
+    const value = details[key]
+    if (typeof value === 'string' && value) return value
+  }
+  return null
+}
+
 function countBy(events: ProblemEvent[], key: (e: ProblemEvent) => string) {
   const counts = new Map<string, number>()
   for (const e of events) counts.set(key(e), (counts.get(key(e)) ?? 0) + 1)
@@ -37,9 +47,18 @@ function countBy(events: ProblemEvent[], key: (e: ProblemEvent) => string) {
 }
 
 /** What failed or was denied on one day: action, reason, company, user. */
-export function ProblemsDialog({ day, onClose }: { day: string | null; onClose: () => void }) {
+export function ProblemsDialog({
+  day,
+  onClose,
+  scope = {},
+}: {
+  day: string | null
+  onClose: () => void
+  /** Narrow to one company or user; ``includeSuccess`` lists every event of the day. */
+  scope?: ProblemScope
+}) {
   const { t } = useTranslation()
-  const { data, isLoading, error } = useProblemsByDay(day)
+  const { data, isLoading, error } = useProblemsByDay(day, scope)
   const events = useMemo(() => data ?? [], [data])
   const byAction = useMemo(() => countBy(events, (e) => e.action), [events])
   const byOrg = useMemo(
@@ -51,7 +70,7 @@ export function ProblemsDialog({ day, onClose }: { day: string | null; onClose: 
       <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {t('admin.problems.title', {
+            {t(scope.includeSuccess ? 'drill.eventsOn' : 'admin.problems.title', {
               date: day ? formatDate(day, { dateStyle: 'full', timeZone: 'UTC' }) : '',
             })}
           </DialogTitle>
@@ -106,14 +125,28 @@ export function ProblemsDialog({ day, onClose }: { day: string | null; onClose: 
                     <span className="font-mono font-medium">{e.action}</span>
                     {e.resource_type && (
                       <span className="text-muted-foreground">
-                        {e.resource_type}
-                        {e.resource_id && ` · ${e.resource_id}`}
+                        {e.target_label ??
+                          `${e.resource_type}${e.resource_id ? ` · ${e.resource_id.slice(0, 8)}…` : ''}`}
                       </span>
                     )}
                     <span className="text-muted-foreground ms-auto text-xs">
                       {formatDateTime(e.created_at)}
                     </span>
                   </p>
+                  {(() => {
+                    const why = explainEvent(t, { ...e, reason: reasonOf(e.details) })
+                    return why ? (
+                      <div className="space-y-0.5 text-sm">
+                        <p>{why.what}</p>
+                        {why.fix && (
+                          <p className="text-muted-foreground flex gap-1.5 text-xs">
+                            <Lightbulb className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                            {why.fix}
+                          </p>
+                        )}
+                      </div>
+                    ) : null
+                  })()}
                   {detailEntries(e.details).length > 0 && (
                     <dl className="bg-muted/50 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 rounded-md px-3 py-2 text-xs">
                       {detailEntries(e.details).map(([k, v]) => (

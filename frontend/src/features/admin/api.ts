@@ -264,12 +264,22 @@ export function useInboxStats(enabled = true) {
   })
 }
 
-export function useInboxMessages(filters: { status?: string; topic?: string; search?: string }) {
+export function useInboxMessages(filters: {
+  status?: string
+  topic?: string
+  search?: string
+  day?: string
+  archived?: boolean
+}) {
   return useQuery({
     queryKey: ['admin', 'inbox', 'list', filters],
     queryFn: ({ signal }) =>
       api<{ items: ContactMessage[]; total: number }>('/admin/contact-messages', {
-        query: { ...filters, page_size: 100 },
+        query: {
+          ...filters,
+          archived: filters.archived === undefined ? undefined : String(filters.archived),
+          page_size: 100,
+        },
         signal,
       }),
     placeholderData: keepPreviousData,
@@ -367,6 +377,7 @@ export function useAIReviewStats(enabled = true) {
 
 export function useAIInteractions(filters: {
   flagged?: boolean
+  day?: string
   severity?: string
   flag?: string
   review_status?: string
@@ -487,13 +498,29 @@ export interface ProblemEvent extends AuditLogEntry {
   actor_email: string | null
   organization_name: string | null
   project_name: string | null
+  target_label: string | null
 }
 
-export function useProblemsByDay(day: string | null) {
+export interface ProblemScope {
+  organizationId?: string
+  userId?: string
+  /** Every event of the day, not only failures and denials. */
+  includeSuccess?: boolean
+}
+
+export function useProblemsByDay(day: string | null, scope: ProblemScope = {}) {
   return useQuery({
-    queryKey: ['admin', 'problems', day],
+    queryKey: ['admin', 'problems', day, scope],
     queryFn: ({ signal }) =>
-      api<ProblemEvent[]>('/admin/problems', { query: { day: day ?? '' }, signal }),
+      api<ProblemEvent[]>('/admin/problems', {
+        query: {
+          day: day ?? '',
+          organization_id: scope.organizationId,
+          user_id: scope.userId,
+          include_success: scope.includeSuccess ? 'true' : undefined,
+        },
+        signal,
+      }),
     enabled: Boolean(day),
   })
 }

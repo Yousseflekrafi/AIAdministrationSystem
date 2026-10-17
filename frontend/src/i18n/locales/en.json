@@ -1625,5 +1625,114 @@
       "raise_timeout": "Or give it more time: OLLAMA_TIMEOUT_SECONDS=300.",
       "smaller_or_better_model": "Try again; if it keeps failing, try another model (e.g. qwen2.5:7b-instruct or llama3.1:8b)."
     }
+  },
+  "drill": {
+    "count": "{{count}} events",
+    "dataOnly": "data changes you may see",
+    "none": "Nothing to show for this point.",
+    "clickDay": "Click a day to see what happened",
+    "clickBar": "Click a bar for details",
+    "eventsOn": "Everything that happened on {{date}}",
+    "problemsOn": "Problems on {{date}}",
+    "problemsOf": "Every “{{action}}” problem",
+    "changesOn": "Data changes on {{date}}",
+    "newRecordsOn": "New records on {{date}}",
+    "connectionEvents": "Events of the connection “{{name}}”",
+    "records": "{{total}} matching records",
+    "noRecords": "No records match.",
+    "openTable": "Open in {{resource}}",
+    "memberSince": "since {{date}}",
+    "roleHint": {
+      "owner": "Full control, including billing and deleting the company.",
+      "admin": "Manages members, projects, connections and data.",
+      "developer": "Keeps connections and resources working; reads logs.",
+      "analyst": "Reads and analyses data; can export.",
+      "viewer": "Reads data on screen only."
+    }
+  },
+  "explain": {
+    "failure": {
+      "what": "The action failed.",
+      "fix": "Try again; if it keeps failing, contact support with the request ID."
+    },
+    "denied": {
+      "what": "The action was refused by the permission rules.",
+      "fix": "Ask an owner or admin if this person should be allowed to do it."
+    },
+    "conn_auth_failed": {
+      "what": "The database refused the username or password stored for this connection.",
+      "fix": "Update the connection's credentials in the project, then use “Test”."
+    },
+    "conn_unreachable": {
+      "what": "AAP could not reach the database server (down, wrong host or port, or a firewall).",
+      "fix": "Check the server is running and reachable from AAP, then use “Test”."
+    },
+    "conn_error": {
+      "what": "The database answered with an error.",
+      "fix": "Check the database name, SSL mode and the user's privileges."
+    },
+    "ai_timeout": {
+      "what": "The AI model did not answer in time (often the first question while the model loads, or a slow CPU).",
+      "fix": "Ask again in a minute. The super admin can check System → AI model and pick a smaller model."
+    },
+    "ai_unreachable": {
+      "what": "The AI server (Ollama) could not be reached.",
+      "fix": "The super admin should start Ollama and check System → AI model."
+    },
+    "ai_model_not_found": {
+      "what": "The AI model is not installed on the server.",
+      "fix": "The super admin can download it from System → AI model."
+    },
+    "ai_bad_response": {
+      "what": "The AI server returned an error.",
+      "fix": "Check System → AI model; restarting Ollama often helps."
+    },
+    "ai_model_unavailable": {
+      "what": "The AI model gave no answer.",
+      "fix": "Check System → AI model."
+    },
+    "ai_invalid_output": {
+      "what": "The AI model answered, but not in a form AAP can run safely, even after one retry.",
+      "fix": "Rephrase more simply (e.g. “how many orders per status?”), or try another model."
+    },
+    "login_invalid_credentials": {
+      "what": "Wrong email or password.",
+      "fix": "Repeated failures from one address can be an attack; the login rate limit applies."
+    },
+    "login_inactive": {
+      "what": "The account is deactivated.",
+      "fix": "Reactivate it from the users list if this person should have access."
+    },
+    "operation_not_allowed": {
+      "what": "This role may not do this operation on this table.",
+      "fix": "Change the role or the table's allowed operations in Configuration."
+    },
+    "field_not_allowed": {
+      "what": "The request used a column this role may not see or change.",
+      "fix": "Adjust the column rules in the table's configuration if needed."
+    },
+    "invalid_value": {
+      "what": "A value had the wrong type or format for its column.",
+      "fix": "Check the value (number, date, list) and try again."
+    },
+    "statement_rejected": {
+      "what": "AAP's SQL safety check blocked the query.",
+      "fix": "Nothing was run. If this keeps happening, contact support with the request ID."
+    },
+    "permission_denied": {
+      "what": "The permission rules refused this action.",
+      "fix": "Ask an owner or admin for access."
+    },
+    "origin_not_allowed": {
+      "what": "An embedded panel was opened from a site that is not on the embed key's list.",
+      "fix": "Add the site to the key's allowed sites, or ignore if it is not yours."
+    },
+    "rate_limited": {
+      "what": "Too many requests in a short time.",
+      "fix": "Wait a minute and try again."
+    }
+  },
+  "archive": {
+    "openArchive": "Archive"
   }
 }

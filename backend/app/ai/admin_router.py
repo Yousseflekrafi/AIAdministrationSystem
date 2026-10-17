@@ -6,7 +6,7 @@ Super admin only (``PlatformPermission.REVIEW_AI``); review decisions are audite
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -218,6 +218,7 @@ async def list_interactions(
     flag: Flag | None = None,
     review_status: ReviewStatus | None = None,
     organization_id: uuid.UUID | None = None,
+    day: date | None = None,
     search: str | None = Query(default=None, max_length=200),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
@@ -236,6 +237,10 @@ async def list_interactions(
         conditions.append(AIInteraction.review_status == review_status)
     if organization_id:
         conditions.append(AIInteraction.organization_id == organization_id)
+    if day:
+        start = datetime.combine(day, datetime.min.time()).replace(tzinfo=UTC)
+        conditions.append(AIInteraction.created_at >= start)
+        conditions.append(AIInteraction.created_at < start + timedelta(days=1))
     if search and search.strip():
         term = (
             "%" + search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"

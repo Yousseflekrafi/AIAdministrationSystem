@@ -1625,5 +1625,114 @@
       "raise_timeout": "Ou donnez-lui plus de temps : OLLAMA_TIMEOUT_SECONDS=300.",
       "smaller_or_better_model": "Réessayez ; si l'échec persiste, essayez un autre modèle (par ex. qwen2.5:7b-instruct ou llama3.1:8b)."
     }
+  },
+  "drill": {
+    "count": "{{count}} événements",
+    "dataOnly": "modifications de données visibles pour vous",
+    "none": "Rien à afficher pour ce point.",
+    "clickDay": "Cliquez sur un jour pour voir ce qui s'est passé",
+    "clickBar": "Cliquez sur une barre pour le détail",
+    "eventsOn": "Tout ce qui s'est passé le {{date}}",
+    "problemsOn": "Problèmes du {{date}}",
+    "problemsOf": "Tous les problèmes « {{action}} »",
+    "changesOn": "Modifications de données du {{date}}",
+    "newRecordsOn": "Nouveaux enregistrements du {{date}}",
+    "connectionEvents": "Événements de la connexion « {{name}} »",
+    "records": "{{total}} enregistrements correspondants",
+    "noRecords": "Aucun enregistrement ne correspond.",
+    "openTable": "Ouvrir dans {{resource}}",
+    "memberSince": "depuis le {{date}}",
+    "roleHint": {
+      "owner": "Contrôle total, y compris la facturation et la suppression de l'entreprise.",
+      "admin": "Gère les membres, projets, connexions et données.",
+      "developer": "Maintient les connexions et ressources ; lit les journaux.",
+      "analyst": "Lit et analyse les données ; peut exporter.",
+      "viewer": "Lit les données à l'écran uniquement."
+    }
+  },
+  "explain": {
+    "failure": {
+      "what": "L'action a échoué.",
+      "fix": "Réessayez ; si l'échec persiste, contactez le support avec l'ID de requête."
+    },
+    "denied": {
+      "what": "L'action a été refusée par les règles de permission.",
+      "fix": "Demandez à un propriétaire ou admin si cette personne doit y être autorisée."
+    },
+    "conn_auth_failed": {
+      "what": "La base de données a refusé l'utilisateur ou le mot de passe enregistré pour cette connexion.",
+      "fix": "Mettez à jour les identifiants de la connexion dans le projet, puis « Tester »."
+    },
+    "conn_unreachable": {
+      "what": "AAP n'a pas pu joindre le serveur de base de données (arrêté, mauvais hôte ou port, ou pare-feu).",
+      "fix": "Vérifiez que le serveur tourne et est joignable depuis AAP, puis « Tester »."
+    },
+    "conn_error": {
+      "what": "La base de données a répondu par une erreur.",
+      "fix": "Vérifiez le nom de la base, le mode SSL et les privilèges de l'utilisateur."
+    },
+    "ai_timeout": {
+      "what": "Le modèle d'IA n'a pas répondu à temps (souvent la première question pendant le chargement, ou un processeur lent).",
+      "fix": "Redemandez dans une minute. Le super admin peut vérifier Système → Modèle d'IA et choisir un modèle plus petit."
+    },
+    "ai_unreachable": {
+      "what": "Le serveur d'IA (Ollama) est injoignable.",
+      "fix": "Le super admin doit démarrer Ollama et vérifier Système → Modèle d'IA."
+    },
+    "ai_model_not_found": {
+      "what": "Le modèle d'IA n'est pas installé sur le serveur.",
+      "fix": "Le super admin peut le télécharger depuis Système → Modèle d'IA."
+    },
+    "ai_bad_response": {
+      "what": "Le serveur d'IA a renvoyé une erreur.",
+      "fix": "Vérifiez Système → Modèle d'IA ; redémarrer Ollama aide souvent."
+    },
+    "ai_model_unavailable": {
+      "what": "Le modèle d'IA n'a donné aucune réponse.",
+      "fix": "Vérifiez Système → Modèle d'IA."
+    },
+    "ai_invalid_output": {
+      "what": "Le modèle d'IA a répondu, mais pas sous une forme qu'AAP peut exécuter en sécurité, même après un nouvel essai.",
+      "fix": "Reformulez plus simplement (ex. « combien de commandes par statut ? ») ou essayez un autre modèle."
+    },
+    "login_invalid_credentials": {
+      "what": "E-mail ou mot de passe incorrect.",
+      "fix": "Des échecs répétés depuis une même adresse peuvent être une attaque ; la limite de connexion s'applique."
+    },
+    "login_inactive": {
+      "what": "Le compte est désactivé.",
+      "fix": "Réactivez-le depuis la liste des utilisateurs si cette personne doit avoir accès."
+    },
+    "operation_not_allowed": {
+      "what": "Ce rôle ne peut pas faire cette opération sur cette table.",
+      "fix": "Changez le rôle ou les opérations autorisées de la table dans Configuration."
+    },
+    "field_not_allowed": {
+      "what": "La requête utilisait une colonne que ce rôle ne peut ni voir ni modifier.",
+      "fix": "Ajustez les règles de colonnes de la table si nécessaire."
+    },
+    "invalid_value": {
+      "what": "Une valeur avait un type ou un format incorrect pour sa colonne.",
+      "fix": "Vérifiez la valeur (nombre, date, liste) et réessayez."
+    },
+    "statement_rejected": {
+      "what": "Le contrôle de sécurité SQL d'AAP a bloqué la requête.",
+      "fix": "Rien n'a été exécuté. Si cela se répète, contactez le support avec l'ID de requête."
+    },
+    "permission_denied": {
+      "what": "Les règles de permission ont refusé cette action.",
+      "fix": "Demandez l'accès à un propriétaire ou admin."
+    },
+    "origin_not_allowed": {
+      "what": "Un panneau intégré a été ouvert depuis un site absent de la liste de la clé.",
+      "fix": "Ajoutez le site aux sites autorisés de la clé, ou ignorez s'il ne vous appartient pas."
+    },
+    "rate_limited": {
+      "what": "Trop de requêtes en peu de temps.",
+      "fix": "Attendez une minute et réessayez."
+    }
+  },
+  "archive": {
+    "openArchive": "Archives"
   }
 }

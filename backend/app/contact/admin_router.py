@@ -6,7 +6,7 @@ and replies that are emailed to the sender. Super admin only
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -189,6 +189,8 @@ async def list_messages(
     topic: str | None = Query(default=None, max_length=32),
     search: str | None = Query(default=None, max_length=200),
     since: date | None = None,
+    day: date | None = None,
+    archived: bool | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
@@ -200,6 +202,16 @@ async def list_messages(
         conditions.append(ContactMessage.topic == topic)
     if since:
         conditions.append(func.date(ContactMessage.created_at) >= since)
+    if day:
+        # One UTC day: drill-down from the "messages received" chart.
+        start = datetime.combine(day, datetime.min.time()).replace(tzinfo=UTC)
+        conditions.append(ContactMessage.created_at >= start)
+        conditions.append(ContactMessage.created_at < start + timedelta(days=1))
+    # The inbox hides archived messages (archived=false); the archive shows only them.
+    if archived is True:
+        conditions.append(ContactMessage.status == ContactStatus.ARCHIVED)
+    elif archived is False:
+        conditions.append(ContactMessage.status != ContactStatus.ARCHIVED)
     if search and search.strip():
         term = (
             "%" + search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"

@@ -1,5 +1,5 @@
 import { Activity, AlertCircle, ArrowRight, Database, ShieldCheck, Users } from 'lucide-react'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/misc'
 import { StatTile } from '@/components/ui/stat-tile'
 import { sumPoints } from '@/lib/series'
 import { ActivityFeed } from '@/features/activity/activity-feed'
+import { EventsDialog } from '@/features/activity/events-dialog'
 import { useOrganizationAnalytics } from '@/features/analytics/api'
 import {
   ActivityChart,
@@ -15,7 +16,11 @@ import {
   RankedChart,
   StackedDailyChart,
 } from '@/features/analytics/charts'
-import { useDataOverview } from '@/features/data/overview-api'
+import { type ActivityFilters, useDataOverview } from '@/features/data/overview-api'
+import { dayFilters } from '@/features/data/drill-filters'
+import { RecordsDialog, type RecordsDrill } from '@/features/data/records-dialog'
+import { RoleMembersDialog } from '@/features/organizations/role-members-dialog'
+import { formatDate } from '@/lib/format'
 import { useActiveOrganization, useCan } from '@/features/organizations/api'
 import { useProjects } from '@/features/projects/api'
 import { useProjectStats } from '@/features/projects/project-stats'
@@ -32,6 +37,13 @@ export function DashboardPage() {
   const { data: cards = [], isLoading: cardsLoading } = useDataOverview(organization?.id)
   const projectStats = useProjectStats()
   const firstName = user?.full_name.split(' ')[0] ?? ''
+  const [events, setEvents] = useState<{ title: string; filters: ActivityFilters } | null>(null)
+  const [records, setRecords] = useState<{
+    drill: RecordsDrill
+    alternatives: { drill: RecordsDrill; count: number }[]
+  } | null>(null)
+  const [role, setRole] = useState<string | null>(null)
+  const dayLabel = (day: string) => formatDate(day, { dateStyle: 'full', timeZone: 'UTC' })
   const roles = useMemo(
     () => (analytics?.members_by_role ?? []).map((r) => ({ ...r, label: t(`roles.${r.name}`) })),
     [analytics, t],
@@ -64,6 +76,21 @@ export function DashboardPage() {
     0,
   )
   const members = roles.reduce((n, r) => n + r.count, 0)
+  const openNewRecords = (day: string) => {
+    const options = trending
+      .filter((c) => c.trend)
+      .map((c) => ({
+        count: c.trend?.points.find((p) => p.date === day)?.count ?? 0,
+        drill: {
+          resourceId: c.id,
+          resourceLabel: c.label,
+          title: t('drill.newRecordsOn', { date: dayLabel(day) }),
+          filters: dayFilters(c.trend?.field ?? '', day),
+        },
+      }))
+      .sort((a, b) => b.count - a.count)
+    if (options[0]) setRecords({ drill: options[0].drill, alternatives: options })
+  }
 
   return (
     <>
@@ -105,6 +132,18 @@ export function DashboardPage() {
         />
       </div>
 
+      <EventsDialog
+        filters={events?.filters ?? null}
+        title={events?.title ?? ''}
+        onClose={() => setEvents(null)}
+      />
+      <RecordsDialog
+        drill={records?.drill ?? null}
+        alternatives={records?.alternatives}
+        onSwitch={(drill) => setRecords((r) => (r ? { ...r, drill } : r))}
+        onClose={() => setRecords(null)}
+      />
+      <RoleMembersDialog role={role} onClose={() => setRole(null)} />
       <div className="mb-4 grid gap-4 xl:grid-cols-2">
         {trending.length > 0 && (
           <StackedDailyChart
@@ -112,12 +151,33 @@ export function DashboardPage() {
             caption={t('dashboard.newRecordsCaption')}
             dates={dates}
             series={trendSeries}
+            onDayClick={openNewRecords}
           />
         )}
         {(isLoading || analytics?.activity) && (
-          <ActivityChart data={analytics?.activity ?? undefined} loading={isLoading} />
+          <ActivityChart
+            data={analytics?.activity ?? undefined}
+            loading={isLoading}
+            caption={t('drill.clickDay')}
+            onDayClick={(day) =>
+              setEvents({
+                title: t('drill.eventsOn', { date: dayLabel(day) }),
+                filters: { scope: canAudit ? 'all' : 'data', day },
+              })
+            }
+          />
         )}
-        {analytics?.operations && <OperationsChart data={analytics.operations} />}
+        {analytics?.operations && (
+          <OperationsChart
+            data={analytics.operations}
+            onDayClick={(day) =>
+              setEvents({
+                title: t('drill.changesOn', { date: dayLabel(day) }),
+                filters: { scope: canAudit ? 'all' : 'data', day, action: 'records.' },
+              })
+            }
+          />
+        )}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -133,6 +193,7 @@ export function DashboardPage() {
             items={roles}
             caption={t('charts.teamCaption')}
             loading={isLoading}
+            onItemClick={(item) => setRole(item.name)}
           />
           {!canAudit && (
             <div className="bg-accent/50 flex gap-3 rounded-xl border p-4">

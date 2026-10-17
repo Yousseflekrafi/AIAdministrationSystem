@@ -1,5 +1,5 @@
 import { Activity, RefreshCw } from 'lucide-react'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -10,10 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorMessage } from '@/components/ui/error-message'
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
 import { ConnectionStatusBadge } from '@/components/ui/status-badge'
+import { EventsDialog } from '@/features/activity/events-dialog'
 import { RankedChart, StackedDailyChart } from '@/features/analytics/charts'
+import type { ActivityFilters } from '@/features/data/overview-api'
 import { AuditTable } from '@/features/security/audit-table'
 import { useActiveOrganization, useCan } from '@/features/organizations/api'
-import { formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 
 import { useCheckConnections, useMonitoring } from './api'
 
@@ -27,6 +29,7 @@ export function MonitoringPage() {
   const canCheck = useCan('connection.manage')
   const { data, isLoading, error } = useMonitoring(organization?.id, canRead)
   const check = useCheckConnections(organization?.id ?? '')
+  const [drill, setDrill] = useState<{ title: string; filters: ActivityFilters } | null>(null)
   const timeline = useMemo(() => data?.timeline ?? [], [data])
   const dates = useMemo(() => timeline.map((d) => d.date), [timeline])
   const securitySeries = useCallback(
@@ -71,6 +74,11 @@ export function MonitoringPage() {
         }
       />
       <ErrorMessage error={error ?? check.error} className="mb-4" />
+      <EventsDialog
+        filters={drill?.filters ?? null}
+        title={drill?.title ?? ''}
+        onClose={() => setDrill(null)}
+      />
       <div className="grid gap-4 lg:grid-cols-3">
         <StackedDailyChart
           className="lg:col-span-2"
@@ -79,6 +87,12 @@ export function MonitoringPage() {
           dates={dates}
           series={securitySeries}
           loading={isLoading}
+          onDayClick={(day) =>
+            setDrill({
+              title: t('drill.problemsOn', { date: formatDate(day, { timeZone: 'UTC' }) }),
+              filters: { scope: 'all', day, outcome: 'problem' },
+            })
+          }
         />
         <RankedChart
           title={t('charts.topProblems')}
@@ -86,6 +100,13 @@ export function MonitoringPage() {
           showTotal={false}
           colorFor={problemColor}
           loading={isLoading}
+          caption={t('drill.clickBar')}
+          onItemClick={(item) =>
+            setDrill({
+              title: t('drill.problemsOf', { action: item.name }),
+              filters: { scope: 'all', action: item.name, outcome: 'problem' },
+            })
+          }
         />
       </div>
 
@@ -105,7 +126,25 @@ export function MonitoringPage() {
           ) : data?.connections.length ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.connections.map((c) => (
-                <li key={c.id} className="rounded-lg border p-3">
+                <li
+                  key={c.id}
+                  className="hover:bg-accent/40 cursor-pointer rounded-lg border p-3"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() =>
+                    setDrill({
+                      title: t('drill.connectionEvents', { name: c.name }),
+                      filters: { scope: 'all', resource_id: c.id },
+                    })
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter')
+                      setDrill({
+                        title: t('drill.connectionEvents', { name: c.name }),
+                        filters: { scope: 'all', resource_id: c.id },
+                      })
+                  }}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-medium">{c.name}</p>
                     <ConnectionStatusBadge status={c.status} />

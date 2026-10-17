@@ -27,7 +27,7 @@ import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
 import { StatTile } from '@/components/ui/stat-tile'
 import { FilterInput } from '@/components/ui/toolbar'
 import { RankedChart, StackedDailyChart } from '@/features/analytics/charts'
-import { formatDateTime, formatNumber, formatRelative } from '@/lib/format'
+import { formatDate, formatDateTime, formatNumber, formatRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import {
@@ -292,7 +292,9 @@ export function AIReviewPage() {
   const [flag, setFlag] = useState('')
   const [reviewStatus, setReviewStatus] = useState('')
   const [search, setSearch] = useState('')
+  const [day, setDay] = useState<string | null>(null)
   const { data, isLoading, error } = useAIInteractions({
+    day: day ?? undefined,
     flagged: show === 'flagged' ? true : undefined,
     severity: severity || undefined,
     flag: flag || undefined,
@@ -358,6 +360,10 @@ export function AIReviewPage() {
           dates={dates}
           series={series}
           loading={stats.isLoading}
+          onDayClick={(d) => {
+            setShow('all')
+            setDay(d)
+          }}
         />
         <RankedChart
           title={t('aiReview.byFlag')}
@@ -421,6 +427,11 @@ export function AIReviewPage() {
             </option>
           ))}
         </NativeSelect>
+        {day && (
+          <Button size="sm" variant="secondary" onClick={() => setDay(null)}>
+            {formatDate(day, { timeZone: 'UTC' })} <X />
+          </Button>
+        )}
         <span className="text-muted-foreground text-sm">
           {t('aiReview.count', { count: data?.total ?? 0 })}
         </span>

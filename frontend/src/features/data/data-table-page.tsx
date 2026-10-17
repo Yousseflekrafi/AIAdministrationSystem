@@ -70,6 +70,20 @@ function SortIcon({ direction }: { direction: 'asc' | 'desc' | null }) {
   return <ArrowUpDown className="size-3.5 opacity-40" />
 }
 
+function filtersFromUrl(raw: string | null): QueryFilter[] {
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed)
+      ? (parsed as Partial<QueryFilter>[]).filter(
+          (f): f is QueryFilter => typeof f.field === 'string' && Boolean(f.operator),
+        )
+      : []
+  } catch {
+    return []
+  }
+}
+
 export function DataTable({ resource }: { resource: ResourceView }) {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
@@ -77,16 +91,17 @@ export function DataTable({ resource }: { resource: ResourceView }) {
   const [asking, setAsking] = useState(() => params.get('ask') === '1')
   const [proposed, setProposed] = useState<Record<string, CellValue> | null>(null)
   const exporter = useExportRecords(resource.id)
-  const [query, setQuery] = useState<RecordQueryState>({
+  const [query, setQuery] = useState<RecordQueryState>(() => ({
     page: 1,
     pageSize: resource.settings.page_size,
     sort: null,
     search: '',
-    filters: [],
-  })
+    // Deep link from a chart drill-down: ?filters=[{field, operator, value}].
+    filters: filtersFromUrl(params.get('filters')),
+  }))
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounced(searchInput, 300)
-  const [showFilters, setShowFilters] = useState(false)
+  const [showFilters, setShowFilters] = useState(() => params.has('filters'))
   const [showInsights, setShowInsights] = useState(true)
   const [visibility, setVisibility] = useState<VisibilityState>({})
   const [selection, setSelection] = useState<RowSelectionState>({})
@@ -362,11 +377,29 @@ export function DataTable({ resource }: { resource: ResourceView }) {
         />
       )}
       {showInsights && (
-        <ResourceInsights resource={resource} search={query.search} filters={query.filters} />
+        <ResourceInsights
+          resource={resource}
+          search={query.search}
+          filters={query.filters}
+          onDrill={(extra) => {
+            const fields = new Set(extra.map((f) => f.field))
+            setQuery((q) => ({
+              ...q,
+              page: 1,
+              filters: [...q.filters.filter((f) => !fields.has(f.field)), ...extra],
+            }))
+            setShowFilters(true)
+          }}
+        />
       )}
       {showFilters && (
         <div className="mb-3">
-          <FilterPanel fields={resource.fields} filters={query.filters} onApply={setFilters} />
+          <FilterPanel
+            key={JSON.stringify(query.filters)}
+            fields={resource.fields}
+            filters={query.filters}
+            onApply={setFilters}
+          />
         </div>
       )}
       <ErrorMessage error={error} className="mb-3" />

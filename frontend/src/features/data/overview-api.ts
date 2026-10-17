@@ -47,6 +47,36 @@ export interface ActivityItem {
   actor_user_id: string | null
   actor_name: string | null
   actor_kind: ActorKind
+  resource_type?: string | null
+  target_label?: string | null
+  reason?: string | null
+  details?: Record<string, string | number | boolean> | null
+  ip_address?: string | null
+  request_id?: string | null
+}
+
+export interface ActivityFilters {
+  scope: 'data' | 'all'
+  day?: string
+  outcome?: 'success' | 'problem'
+  action?: string
+  resource_id?: string
+}
+
+/** Drill-down: the events behind a chart point (role-scoped by the server). */
+export function useActivityEvents(
+  organizationId: string | undefined,
+  filters: ActivityFilters | null,
+) {
+  return useQuery({
+    queryKey: ['activity-events', organizationId, filters],
+    queryFn: ({ signal }) =>
+      api<ActivityItem[]>(`/organizations/${organizationId ?? ''}/activity`, {
+        query: { ...filters, limit: 200 },
+        signal,
+      }),
+    enabled: Boolean(organizationId && filters),
+  })
 }
 
 export function useDataOverview(organizationId: string | undefined) {

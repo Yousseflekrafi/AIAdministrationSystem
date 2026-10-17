@@ -26,6 +26,7 @@ from app.analytics.series import (
     daily_counts,
     window,
 )
+from app.audit.labels import target_labels
 from app.audit.models import AuditLog, AuditStatus
 from app.audit.router import AuditLogOut, AuditLogPage
 from app.audit.service import record_audit
@@ -575,24 +576,31 @@ class ProblemEvent(AuditLogOut):
     actor_email: str | None = None
     organization_name: str | None = None
     project_name: str | None = None
+    target_label: str | None = None
 
 
 @router.get("/problems", response_model=list[ProblemEvent])
 async def problems_by_day(
     day: date,
     organization_id: uuid.UUID | None = None,
+    user_id: uuid.UUID | None = None,
+    include_success: bool = False,
     _: CurrentUser = Depends(require_platform(P.VIEW_AUDIT)),
     db: AsyncSession = Depends(get_db),
 ) -> list[ProblemEvent]:
-    """Failed and denied actions of one UTC day (drill-down from the activity chart)."""
+    """Failed and denied actions of one UTC day (drill-down from the activity chart);
+    with ``include_success``, every event of that day (organization / user charts)."""
     start = datetime.combine(day, datetime.min.time()).replace(tzinfo=UTC)
     conditions = [
         AuditLog.created_at >= start,
         AuditLog.created_at < start + timedelta(days=1),
-        AuditLog.status != AuditStatus.SUCCESS,
     ]
+    if not include_success:
+        conditions.append(AuditLog.status != AuditStatus.SUCCESS)
     if organization_id:
         conditions.append(AuditLog.organization_id == organization_id)
+    if user_id:
+        conditions.append(AuditLog.actor_user_id == user_id)
     rows = (
         await db.execute(
             select(AuditLog, User.full_name, User.email, Organization.name, Project.name)
@@ -604,6 +612,7 @@ async def problems_by_day(
             .limit(500)
         )
     ).all()
+    targets = await target_labels(db, [row[0] for row in rows])
     return [
         ProblemEvent.model_validate(
             {
@@ -612,6 +621,7 @@ async def problems_by_day(
                 "actor_email": email,
                 "organization_name": org_name,
                 "project_name": project_name,
+                "target_label": targets.get(log.id),
             }
         )
         for log, name, email, org_name, project_name in rows

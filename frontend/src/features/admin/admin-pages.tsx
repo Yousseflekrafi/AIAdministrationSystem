@@ -1,7 +1,7 @@
 import { CheckCheck, Megaphone, RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import type { ChartTokens } from '@/components/charts/tokens'
@@ -86,6 +86,7 @@ const connectionColor = (item: { name: string }, tk: ChartTokens) =>
 
 export function AdminOverviewPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [drill, setDrill] = useState<{ kind: 'signup' | 'signin'; day: string } | null>(null)
   const [problemDay, setProblemDay] = useState<string | null>(null)
   const [connectionStatus, setConnectionStatus] = useState<string | null | undefined>(undefined)
@@ -165,6 +166,10 @@ export function AdminOverviewPage() {
           items={a?.top_organizations ?? []}
           showTotal={false}
           loading={analytics.isLoading}
+          caption={t('drill.clickBar')}
+          onItemClick={(item) =>
+            void navigate(`/admin/organizations?search=${encodeURIComponent(item.name)}`)
+          }
         />
       </div>
       <div className="mt-4">
@@ -176,7 +181,8 @@ export function AdminOverviewPage() {
 
 export function AdminOrganizationsPage() {
   const { t } = useTranslation()
-  const [search, setSearch] = useState('')
+  const [params] = useSearchParams()
+  const [search, setSearch] = useState(() => params.get('search') ?? '')
   const { data, isLoading, error } = useAdminOrganizations(search)
   return (
     <>
@@ -258,6 +264,7 @@ export function AdminOrganizationDetailPage() {
   const alerts = useOrgAlerts(organizationId)
   const resolveAlert = useResolveAlert()
   const [alertDraft, setAlertDraft] = useState<AlertDraft | null>(null)
+  const [orgDay, setOrgDay] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
 
   if (isLoading) return <Skeleton className="h-64" />
@@ -488,7 +495,17 @@ export function AdminOrganizationDetailPage() {
           </Card>
         )}
 
-        <ActivityChart title={t('charts.orgActivity')} data={data.activity} />
+        <ActivityChart
+          title={t('charts.orgActivity')}
+          caption={t('drill.clickDay')}
+          data={data.activity}
+          onDayClick={setOrgDay}
+        />
+        <ProblemsDialog
+          day={orgDay}
+          scope={{ organizationId: org.id, includeSuccess: true }}
+          onClose={() => setOrgDay(null)}
+        />
 
         <div>
           <h2 className="mb-3 font-semibold">{t('admin.recentActivity')}</h2>

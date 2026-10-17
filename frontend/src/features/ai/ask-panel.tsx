@@ -25,6 +25,8 @@ import { ErrorMessage } from '@/components/ui/error-message'
 import { Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/misc'
 import { Cell } from '@/features/data/cell'
+import { bucketFilters } from '@/features/data/drill-filters'
+import { RecordsDialog, type RecordsDrill } from '@/features/data/records-dialog'
 import {
   type AIAnswer,
   type AIIntent,
@@ -155,6 +157,7 @@ function AggregateChart({ answer, resource }: { answer: AIAnswer; resource: Reso
   const { t } = useTranslation()
   const ctx = useChartContext()
   const [kind, setKind] = useChartKind('ai-answer')
+  const [drill, setDrill] = useState<RecordsDrill | null>(null)
   const agg = answer.aggregate
   const measure = agg && agg.metric !== 'count'
   const valueOf = useCallback(
@@ -196,6 +199,24 @@ function AggregateChart({ answer, resource }: { answer: AIAnswer; resource: Reso
   if (!agg) return null
   const label = (key: string | number | boolean | null) =>
     key === null ? t('charts.empty') : agg.kind === 'time' ? formatDate(String(key)) : String(key)
+  const openBucket = (index: number) => {
+    const b = agg.buckets[index]
+    if (!b) return
+    setDrill({
+      resourceId: resource.id,
+      resourceLabel: resource.label,
+      title: `${fieldLabel(resource, agg.field)}: ${label(b.key)}`,
+      filters: [
+        ...(answer.intent?.filters ?? []),
+        ...bucketFilters(
+          agg.field,
+          b.key,
+          agg.kind === 'time',
+          (agg.bucket ?? 'month') as 'day' | 'week' | 'month',
+        ),
+      ],
+    })
+  }
   return (
     <ChartCard
       title={title}
@@ -207,13 +228,17 @@ function AggregateChart({ answer, resource }: { answer: AIAnswer; resource: Reso
       table={{
         columns: [fieldLabel(resource, agg.field), measure ? title : t('charts.count')],
         rows: agg.buckets.map((b) => [label(b.key), valueOf(b)]),
+        onRowClick: openBucket,
       }}
     >
       <EChart
         build={build}
         label={title}
         height={agg.kind === 'time' ? 240 : Math.max(120, agg.buckets.length * 30 + 16)}
+        pointAxis={agg.kind === 'time' ? 'x' : 'y'}
+        onPointClick={(i) => openBucket(agg.kind === 'time' ? i : agg.buckets.length - 1 - i)}
       />
+      <RecordsDialog drill={drill} onClose={() => setDrill(null)} />
     </ChartCard>
   )
 }

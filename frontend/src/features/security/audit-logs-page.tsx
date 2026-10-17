@@ -7,15 +7,19 @@ import { Button } from '@/components/ui/button'
 import { ErrorMessage } from '@/components/ui/error-message'
 import { EmptyState, PageHeader } from '@/components/ui/misc'
 import { useOrganizationAnalytics } from '@/features/analytics/api'
+import { EventsDialog } from '@/features/activity/events-dialog'
 import { ActivityChart } from '@/features/analytics/charts'
+import type { ActivityFilters } from '@/features/data/overview-api'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { AuditTable } from '@/features/security/audit-table'
+import { formatDate } from '@/lib/format'
 import { api } from '@/lib/api'
 import type { AuditLogEntry, Page } from '@/lib/types'
 
 const PAGE_SIZE = 50
 
 export function AuditLogsPage() {
+  const [drillDay, setDrillDay] = useState<string | null>(null)
   const { t } = useTranslation()
   const { organization } = useActiveOrganization()
   const [offset, setOffset] = useState(0)
@@ -46,10 +50,19 @@ export function AuditLogsPage() {
     <>
       <PageHeader title={t('audit.title')} description={t('audit.description')} />
       <ErrorMessage error={error} />
+      <EventsDialog
+        filters={drillDay ? ({ scope: 'all', day: drillDay } satisfies ActivityFilters) : null}
+        title={t('drill.eventsOn', {
+          date: drillDay ? formatDate(drillDay, { dateStyle: 'full', timeZone: 'UTC' }) : '',
+        })}
+        onClose={() => setDrillDay(null)}
+      />
       <ActivityChart
         className="mb-4"
         data={analytics?.activity ?? undefined}
         loading={analyticsLoading}
+        caption={t('drill.clickDay')}
+        onDayClick={setDrillDay}
       />
       {data?.items.length === 0 ? (
         <EmptyState icon={<ScrollText />} title={t('audit.empty')} />

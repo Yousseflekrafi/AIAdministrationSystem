@@ -18,6 +18,7 @@ import { formatDate, formatDateTime } from '@/lib/format'
 import type { AuditLogEntry, OrgRole, Page, PlatformRole } from '@/lib/types'
 
 import { useAdminCan } from './api'
+import { ProblemsDialog } from './problems-dialog'
 
 interface UserDetail {
   id: string
@@ -64,6 +65,7 @@ export function AdminUserDetailPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [format, setFormat] = useState<'xlsx' | 'csv'>('xlsx')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [drillDay, setDrillDay] = useState<string | null>(null)
 
   const detail = useQuery({
     queryKey: ['admin', 'user', userId],
@@ -201,7 +203,14 @@ export function AdminUserDetailPage() {
         <ActivityChart
           className="lg:col-span-2"
           title={t('history.activity')}
+          caption={t('drill.clickDay')}
           data={user.activity}
+          onDayClick={setDrillDay}
+        />
+        <ProblemsDialog
+          day={drillDay}
+          scope={{ userId, includeSuccess: true }}
+          onClose={() => setDrillDay(null)}
         />
       </div>
 
