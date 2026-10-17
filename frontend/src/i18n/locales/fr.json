@@ -1372,6 +1372,29 @@
       "title": "Vous n'êtes pas seul·e",
       "body": "On dirait que vous traversez un moment très difficile. Cet assistant répond seulement aux questions sur vos données, mais parlez dès maintenant à quelqu'un qui peut vous aider.",
       "help": "Si vous êtes en danger, appelez le numéro d'urgence local. Vous pouvez aussi contacter une ligne d'écoute, un médecin ou une personne de confiance."
+    },
+    "view": {
+      "label": "Affichage de la réponse",
+      "text": "Texte",
+      "table": "Tableau",
+      "chart": "Graphique"
+    },
+    "summary": {
+      "title": "Réponse",
+      "records": "<b>{{total}}</b> {{resource}} correspondent ; voici les <b>{{shown}}</b> premiers.",
+      "noRecords": "Aucun élément de {{resource}} ne correspond à cette question.",
+      "filters": "Uniquement ceux où <b>{{list}}</b>.",
+      "sortAsc": "Triés par {{field}}, du plus petit au plus grand.",
+      "sortDesc": "Triés par {{field}}, du plus grand au plus petit.",
+      "category": "<b>{{total}}</b> {{resource}} au total, en <b>{{groups}}</b> groupes par <b>{{field}}</b>.",
+      "categoryMeasure": "<b>{{measure}}</b> par <b>{{field}}</b>, sur <b>{{total}}</b> {{resource}}.",
+      "leader": "<b>{{name}}</b> arrive en tête avec <b>{{value}}</b>{{pct}}.",
+      "time": "Du <b>{{from}}</b> au <b>{{to}}</b> : <b>{{total}}</b> {{resource}}.",
+      "timeMeasure": "<b>{{measure}}</b> du <b>{{from}}</b> au <b>{{to}}</b>, sur <b>{{total}}</b> {{resource}}.",
+      "peak": "La période la plus chargée : <b>{{peak}}</b> avec <b>{{value}}</b>.",
+      "change": "Dernière période ({{last}}) : {{change}} par rapport à la précédente.",
+      "more": "…et {{count}} autres groupes (voir le graphique ou le tableau).",
+      "empty": "Aucune donnée ne correspond à cette question."
     }
   },
   "analytics": {

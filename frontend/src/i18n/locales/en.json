@@ -1372,6 +1372,29 @@
       "title": "You are not alone",
       "body": "It sounds like you may be going through something really hard. This assistant only answers questions about your data, but please reach out to someone who can help right now.",
       "help": "If you are in danger, call your local emergency number. You can also talk to a crisis line, a doctor, or someone you trust."
+    },
+    "view": {
+      "label": "How to show the answer",
+      "text": "Text",
+      "table": "Table",
+      "chart": "Chart"
+    },
+    "summary": {
+      "title": "Answer",
+      "records": "Found <b>{{total}}</b> matching {{resource}}; here are the first <b>{{shown}}</b>.",
+      "noRecords": "No {{resource}} match this question.",
+      "filters": "Only those where <b>{{list}}</b>.",
+      "sortAsc": "Sorted by {{field}}, lowest first.",
+      "sortDesc": "Sorted by {{field}}, highest first.",
+      "category": "<b>{{total}}</b> {{resource}} in total, in <b>{{groups}}</b> groups by <b>{{field}}</b>.",
+      "categoryMeasure": "<b>{{measure}}</b> per <b>{{field}}</b>, over <b>{{total}}</b> {{resource}}.",
+      "leader": "<b>{{name}}</b> comes first with <b>{{value}}</b>{{pct}}.",
+      "time": "From <b>{{from}}</b> to <b>{{to}}</b>: <b>{{total}}</b> {{resource}}.",
+      "timeMeasure": "<b>{{measure}}</b> from <b>{{from}}</b> to <b>{{to}}</b>, over <b>{{total}}</b> {{resource}}.",
+      "peak": "The busiest period was <b>{{peak}}</b> with <b>{{value}}</b>.",
+      "change": "Latest ({{last}}): {{change}} vs the period before.",
+      "more": "…and {{count}} more groups (see the chart or table).",
+      "empty": "No data matches this question."
     }
   },
   "analytics": {

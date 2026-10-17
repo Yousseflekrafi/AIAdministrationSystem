@@ -100,8 +100,15 @@ describe('AskPanel', () => {
     renderElement(<AskPanel resource={resource} onApply={onApply} onReview={vi.fn()} />)
     await userEvent.type(screen.getByRole('textbox'), 'customers in Morocco')
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }))
-    expect(await screen.findByText('Country equals Morocco')).toBeInTheDocument()
+    // Default view: a highlighted summary in words, with an ordered list of results.
+    const summary = await screen.findByRole('region', { name: 'Answer' })
+    expect(summary).toHaveTextContent('Found 1 matching')
+    expect(summary).toHaveTextContent('Country equals Morocco')
     expect(screen.getByText('Salma')).toBeInTheDocument()
+    // Switch to the table view.
+    await userEvent.click(screen.getByRole('radio', { name: 'Table' }))
+    expect(screen.queryByRole('region', { name: 'Answer' })).toBeNull()
+    expect(screen.getByRole('table')).toHaveTextContent('Salma')
     const call = fetchMock.mock.calls.find((c) => urlOf(c[0]).endsWith('/ai/ask'))
     expect(jsonBody(call?.[1])).toEqual({ question: 'customers in Morocco' })
     await userEvent.click(screen.getByRole('button', { name: 'Apply to table' }))

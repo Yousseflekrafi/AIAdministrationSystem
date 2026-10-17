@@ -1,4 +1,6 @@
 import {
+  AlignLeft,
+  BarChart3,
   CornerDownLeft,
   Filter,
   HeartHandshake,
@@ -7,6 +9,7 @@ import {
   PencilLine,
   RotateCcw,
   Sparkles,
+  Table2,
   TriangleAlert,
   X,
 } from 'lucide-react'
@@ -25,6 +28,7 @@ import { ErrorMessage } from '@/components/ui/error-message'
 import { Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/misc'
 import { Cell } from '@/features/data/cell'
+import { AnswerSummary } from './answer-summary'
 import { bucketFilters } from '@/features/data/drill-filters'
 import { RecordsDialog, type RecordsDrill } from '@/features/data/records-dialog'
 import {
@@ -243,6 +247,30 @@ function AggregateChart({ answer, resource }: { answer: AIAnswer; resource: Reso
   )
 }
 
+const VIEW_KEY = 'aap-ai-view'
+
+/** Text summary or table/chart, remembered per browser (storage may be unavailable). */
+function useAnswerView(): ['text' | 'data', (v: 'text' | 'data') => void] {
+  const [view, setView] = useState<'text' | 'data'>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'data' ? 'data' : 'text'
+    } catch {
+      return 'text'
+    }
+  })
+  return [
+    view,
+    (v) => {
+      setView(v)
+      try {
+        localStorage.setItem(VIEW_KEY, v)
+      } catch {
+        // Private mode: keep the choice for this session only.
+      }
+    },
+  ]
+}
+
 function Answer({
   answer,
   resource,
@@ -255,6 +283,7 @@ function Answer({
   onReview: (review: AskReview) => void
 }) {
   const { t } = useTranslation()
+  const [view, setView] = useAnswerView()
   const intent = answer.intent
   if (answer.kind === 'care') {
     return (
@@ -308,10 +337,48 @@ function Answer({
       </Button>
     ) : null
 
+  const hasData = answer.kind === 'records' || answer.kind === 'aggregate'
   return (
     <div className="space-y-3">
       {intent && <IntentChips intent={intent} resource={resource} />}
-      {answer.kind === 'records' && answer.records && (
+      {hasData && (
+        <div
+          role="radiogroup"
+          aria-label={t('ai.view.label')}
+          className="bg-muted inline-flex rounded-lg p-0.5"
+        >
+          {(['text', 'data'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={view === v}
+              onClick={() => setView(v)}
+              className={cn(
+                'flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium',
+                view === v
+                  ? 'bg-background shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {v === 'text' ? (
+                <AlignLeft className="size-3.5" />
+              ) : answer.kind === 'aggregate' ? (
+                <BarChart3 className="size-3.5" />
+              ) : (
+                <Table2 className="size-3.5" />
+              )}
+              {v === 'text'
+                ? t('ai.view.text')
+                : answer.kind === 'aggregate'
+                  ? t('ai.view.chart')
+                  : t('ai.view.table')}
+            </button>
+          ))}
+        </div>
+      )}
+      {hasData && view === 'text' && <AnswerSummary answer={answer} resource={resource} />}
+      {answer.kind === 'records' && answer.records && view === 'data' && (
         <>
           <p className="text-sm">
             {t('ai.matching', {
@@ -323,15 +390,12 @@ function Answer({
           {answer.records.items.length > 0 && (
             <ResultsTable resource={resource} items={answer.records.items} fields={answer.fields} />
           )}
-          {apply}
         </>
       )}
-      {answer.kind === 'aggregate' && (
-        <>
-          <AggregateChart answer={answer} resource={resource} />
-          {apply}
-        </>
+      {answer.kind === 'aggregate' && view === 'data' && (
+        <AggregateChart answer={answer} resource={resource} />
       )}
+      {hasData && apply}
       {answer.kind === 'proposal' && proposal && (
         <div className="space-y-3 rounded-lg border border-dashed p-3">
           <p className="text-sm font-medium">
