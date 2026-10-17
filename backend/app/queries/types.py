@@ -41,22 +41,33 @@ class TypeCategory(enum.StrEnum):
 
 
 _PREFIXES: list[tuple[tuple[str, ...], TypeCategory]] = [
+    # PostgreSQL format_type names, then MySQL / MariaDB COLUMN_TYPE names.
     (("smallint", "integer", "bigint"), TypeCategory.INTEGER),
+    (("tinyint", "mediumint", "int", "year"), TypeCategory.INTEGER),
     (("numeric", "decimal", "money"), TypeCategory.DECIMAL),
-    (("real", "double precision"), TypeCategory.FLOAT),
-    (("boolean",), TypeCategory.BOOLEAN),
-    (("timestamp",), TypeCategory.DATETIME),
+    (("real", "double precision", "double", "float"), TypeCategory.FLOAT),
+    (("boolean", "bool"), TypeCategory.BOOLEAN),
+    (("timestamp", "datetime"), TypeCategory.DATETIME),
     (("date",), TypeCategory.DATE),
     (("time",), TypeCategory.TIME),
     (("uuid",), TypeCategory.UUID),
     (("text", "character varying", "character", "citext", "name"), TypeCategory.TEXT),
+    (
+        ("varchar", "char", "tinytext", "mediumtext", "longtext", "enum", "set"),
+        TypeCategory.TEXT,
+    ),
     (("json", "jsonb"), TypeCategory.JSON),
 ]
+# MySQL has no boolean type: BOOLEAN columns are tinyint(1) (and bit(1) is used too).
+_MYSQL_BOOLEAN = re.compile(r"^(tinyint\(1\)|bit\(1\))( unsigned)?$")
 
 
 def type_category(data_type: str) -> TypeCategory:
-    """Map a PostgreSQL ``format_type`` string (e.g. ``numeric(10,2)``) to a category."""
+    """Map a PostgreSQL ``format_type`` string (e.g. ``numeric(10,2)``) or a MySQL
+    ``COLUMN_TYPE`` (e.g. ``int(11) unsigned``) to a category."""
     normalized = data_type.lower().strip()
+    if _MYSQL_BOOLEAN.match(normalized):
+        return TypeCategory.BOOLEAN
     if normalized.endswith("[]"):
         return TypeCategory.OTHER
     base = re.split(r"[(\s]", normalized, maxsplit=1)[0] if normalized else ""

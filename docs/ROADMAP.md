@@ -57,6 +57,13 @@ Known gaps carried forward:
 - ✅ Resource configuration API + UI, validated against the live schema (types, PK,
   privileges, required columns for create). Unconfigured tables are invisible.
 
+- ✅ MySQL / MariaDB connections: engine choice on creation, `information_schema`
+  introspection (columns, keys, foreign keys, checks, indexes, privileges from
+  `SHOW GRANTS`), type mapping, portable time buckets, writes without `RETURNING`
+  (re-read in the same transaction), MySQL error codes mapped to the same safe
+  messages. Tested end to end against MariaDB 10.11 (`tests/test_mysql.py`, also in CI).
+  MongoDB: "coming soon".
+
 ## Phase 3 — Admin interface ✅
 
 - ✅ Generated data tables (TanStack Table v8): server-side paging, sorting, search and

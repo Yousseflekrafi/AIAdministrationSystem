@@ -92,13 +92,16 @@ export type OrganizationStatus = 'active' | 'suspended'
 
 export type ConnectionStatus = 'untested' | 'healthy' | 'unreachable' | 'auth_failed' | 'error'
 export type SslMode = 'disable' | 'prefer' | 'require' | 'verify-ca' | 'verify-full'
+export const DATABASE_ENGINES = ['postgresql', 'mysql'] as const
+export type DatabaseEngine = (typeof DATABASE_ENGINES)[number]
+
 export const SSL_MODES: SslMode[] = ['disable', 'prefer', 'require', 'verify-ca', 'verify-full']
 
 export interface Connection {
   id: string
   project_id: string
   name: string
-  engine: 'postgresql'
+  engine: DatabaseEngine
   host: string
   port: number
   database: string

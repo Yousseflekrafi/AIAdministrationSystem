@@ -34,6 +34,12 @@ far and the ones planned, so reviewers can see exactly what is enforced today.
 - The demo database uses a dedicated `aap_app` role: no superuser, no CREATE, DML only,
   15 s statement timeout — the setup AAP recommends to customers.
 
+- MySQL / MariaDB connections use the same path: credentials decrypted only in the engine
+  factory, per-session statement time limits (`max_statement_time` /
+  `max_execution_time`), READ ONLY transactions for reads, the same validator, and
+  driver errors mapped by error number to fixed messages. Introspection is limited to
+  the connection's own database.
+
 ### API hygiene
 - Consistent error envelope with request IDs; no stack traces; validation errors
   report field names, never submitted values.

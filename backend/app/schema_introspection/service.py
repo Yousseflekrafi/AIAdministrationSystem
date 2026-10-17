@@ -1,4 +1,4 @@
-"""PostgreSQL schema introspection through pg_catalog.
+"""PostgreSQL schema introspection through pg_catalog (MySQL: see ``mysql.py``).
 
 Runs in a READ ONLY transaction with the connection's own credentials, so it can
 only ever see what the customer's database user is allowed to see. All statements
@@ -109,6 +109,10 @@ class IntrospectionError(AppError):
 async def introspect(
     engine: AsyncEngine, *, schema: str | None = None, table: str | None = None
 ) -> SchemaInfo:
+    if engine.dialect.name == "mysql":
+        from app.schema_introspection.mysql import introspect_mysql
+
+        return await introspect_mysql(engine, schema=schema, table=table)
     params = {"schema": schema, "table": table}
     async with engine.connect() as conn:
         await conn.execute(text("SET TRANSACTION READ ONLY"))

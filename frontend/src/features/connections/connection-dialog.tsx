@@ -19,7 +19,7 @@ import { ErrorMessage } from '@/components/ui/error-message'
 import { FormField } from '@/components/ui/form-field'
 import { Input, NativeSelect } from '@/components/ui/input'
 import type { Connection, ConnectionTestResult } from '@/lib/types'
-import { SSL_MODES } from '@/lib/types'
+import { DATABASE_ENGINES, SSL_MODES } from '@/lib/types'
 
 import { useSaveConnection } from './api'
 
@@ -78,6 +78,7 @@ export function ConnectionDialog({
     username: z.string().trim().min(1, t('auth.required')).max(128),
     password: editing ? z.string().max(512) : z.string().min(1, t('auth.required')).max(512),
     ssl_mode: z.enum(SSL_MODES),
+    engine: z.enum(DATABASE_ENGINES),
   })
   type Values = z.infer<typeof schema>
   const defaults: Values = {
@@ -88,6 +89,7 @@ export function ConnectionDialog({
     username: connection?.username ?? '',
     password: '',
     ssl_mode: connection?.ssl_mode ?? 'prefer',
+    engine: connection?.engine ?? 'postgresql',
   }
   const form = useForm<z.input<typeof schema>, unknown, Values>({
     resolver: zodResolver(schema),
@@ -103,9 +105,16 @@ export function ConnectionDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, connection?.id])
 
-  const onSubmit = form.handleSubmit(({ password, ...rest }) =>
+  const onSubmit = form.handleSubmit(({ password, engine, ...rest }) =>
     save.mutate(
-      { id: connection?.id, body: password ? { ...rest, password } : rest },
+      {
+        id: connection?.id,
+        // The engine is chosen once, when the connection is created.
+        body: {
+          ...(editing ? rest : { ...rest, engine }),
+          ...(password ? { password } : {}),
+        },
+      },
       {
         onSuccess: (saved) => {
           toast.success(t('connections.saved'))
@@ -129,6 +138,25 @@ export function ConnectionDialog({
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <ErrorMessage error={save.error} />
           {save.data?.test && <TestResultPanel result={save.data.test} />}
+          <FormField label={t('connections.engine')} hint={t('connections.engineHint')}>
+            <NativeSelect
+              disabled={editing}
+              {...form.register('engine', {
+                onChange: (e: { target: { value: string } }) => {
+                  // Switch to the engine's usual port unless the user typed another one.
+                  const port = String(form.getValues('port'))
+                  if (port === '5432' || port === '3306')
+                    form.setValue('port', e.target.value === 'mysql' ? 3306 : 5432)
+                },
+              })}
+            >
+              <option value="postgresql">PostgreSQL</option>
+              <option value="mysql">MySQL / MariaDB</option>
+              <option value="mongodb" disabled>
+                MongoDB — {t('connections.comingSoon')}
+              </option>
+            </NativeSelect>
+          </FormField>
           <FormField label={t('connections.name')} error={errors.name?.message}>
             <Input autoFocus placeholder="Production" {...form.register('name')} />
           </FormField>

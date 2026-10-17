@@ -21,6 +21,7 @@ dependencies = [
     "aiosmtplib>=3.0",
     "openpyxl>=3.1.5",
     "python-multipart>=0.0.20",
+    "aiomysql>=0.2.0",
 ]
 
 [dependency-groups]

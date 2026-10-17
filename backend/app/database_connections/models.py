@@ -9,9 +9,10 @@ from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class DatabaseEngine(enum.StrEnum):
-    # Only PostgreSQL is implemented for the MVP; the enum is the extension point
-    # for future adapters (MySQL, MariaDB, SQL Server, MongoDB).
+    # The enum is the extension point for adapters. MySQL also covers MariaDB.
+    # SQL Server and MongoDB are not implemented ("coming soon" in the UI).
     POSTGRESQL = "postgresql"
+    MYSQL = "mysql"
 
 
 class ConnectionStatus(enum.StrEnum):

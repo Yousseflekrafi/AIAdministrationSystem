@@ -1,5 +1,6 @@
 import time
 import uuid
+from typing import Any
 
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +16,7 @@ from app.core.exceptions import ConflictError
 from app.core.logging import get_logger
 from app.database_connections.engines import build_test_engine, dispose_customer_engine
 from app.database_connections.errors import classify_connection_error
-from app.database_connections.models import ConnectionStatus, DatabaseConnection
+from app.database_connections.models import ConnectionStatus, DatabaseConnection, DatabaseEngine
 from app.database_connections.network import HostNotAllowedError, validate_host
 from app.database_connections.schemas import (
     ConnectionCreate,
@@ -32,6 +33,16 @@ _PROBE = text(
     "(SELECT rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname = current_user) "
     "AS admin_rights"
 )
+
+
+async def _probe_mysql(conn: Any) -> tuple[str, bool, bool]:
+    """Version and whether the user holds global admin privileges (from SHOW GRANTS)."""
+    version = (await conn.execute(text("SELECT VERSION()"))).scalar_one()
+    grants = [str(r[0]).upper() for r in (await conn.execute(text("SHOW GRANTS"))).all()]
+    global_grants = [g for g in grants if " ON *.* " in g]
+    superuser = any("ALL PRIVILEGES" in g or " SUPER" in g for g in global_grants)
+    admin = any("CREATE USER" in g or "WITH GRANT OPTION" in g for g in global_grants)
+    return str(version), superuser, admin
 
 
 async def list_connections(db: AsyncSession, project_id: uuid.UUID) -> list[DatabaseConnection]:
@@ -57,7 +68,11 @@ async def probe(connection: DatabaseConnection) -> ConnectionTestResult:
     start = time.perf_counter()
     try:
         async with engine.connect() as conn:
-            row = (await conn.execute(_PROBE)).one()
+            if connection.engine is DatabaseEngine.MYSQL:
+                version, superuser, admin_rights = await _probe_mysql(conn)
+            else:
+                row = (await conn.execute(_PROBE)).one()
+                version, superuser, admin_rights = row.version, row.superuser, row.admin_rights
         latency = round((time.perf_counter() - start) * 1000, 1)
     except Exception as exc:
         classified = classify_connection_error(exc)
@@ -71,12 +86,12 @@ async def probe(connection: DatabaseConnection) -> ConnectionTestResult:
         await engine.dispose()
 
     warnings = []
-    if row.superuser:
+    if superuser:
         warnings.append(
-            "This user is a PostgreSQL superuser. "
+            "This user is a database superuser. "
             "Create a dedicated user with only the privileges AAP needs."
         )
-    elif row.admin_rights:
+    elif admin_rights:
         warnings.append(
             "This user can create roles or databases. A least-privilege user is recommended."
         )
@@ -84,7 +99,7 @@ async def probe(connection: DatabaseConnection) -> ConnectionTestResult:
         status=ConnectionStatus.HEALTHY,
         message="Connected successfully.",
         latency_ms=latency,
-        server_version=str(row.version),
+        server_version=str(version),
         warnings=warnings,
     )
 

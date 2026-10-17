@@ -24,6 +24,7 @@ from sqlalchemy import (
     true,
     update,
 )
+from sqlalchemy.ext.compiler import compiles
 
 from app.core.exceptions import AppError
 from app.permissions.engine import FieldAccessInfo, FieldNotAllowedError, ResourceAccess
@@ -37,6 +38,36 @@ from app.queries.types import (
 )
 
 MAX_OFFSET = 1_000_000
+
+
+class DateBucket(ColumnElement[Any]):
+    """Start of the day / week / month containing a date — ``date_trunc`` on PostgreSQL,
+    equivalent date arithmetic on MySQL. ``bucket`` is one of three fixed literals."""
+
+    inherit_cache = True
+
+    def __init__(self, bucket: str, expr: ColumnElement[Any]) -> None:
+        if bucket not in ("day", "week", "month"):
+            raise InvalidValueError("Unknown time bucket.")
+        self.bucket = bucket
+        self.expr = expr
+        self.type = expr.type
+
+
+@compiles(DateBucket)
+def _date_bucket_default(element: DateBucket, compiler: Any, **kw: Any) -> str:
+    return f"date_trunc('{element.bucket}', {compiler.process(element.expr, **kw)})"
+
+
+@compiles(DateBucket, "mysql")
+def _date_bucket_mysql(element: DateBucket, compiler: Any, **kw: Any) -> str:
+    inner = compiler.process(element.expr, **kw)
+    if element.bucket == "day":
+        return f"DATE({inner})"
+    if element.bucket == "week":  # ISO weeks start on Monday, like date_trunc('week')
+        return f"DATE_SUB(DATE({inner}), INTERVAL WEEKDAY({inner}) DAY)"
+    # No DATE_FORMAT: a literal "%" would clash with the driver's %s parameters.
+    return f"DATE_SUB(DATE({inner}), INTERVAL DAYOFMONTH({inner}) - 1 DAY)"
 
 
 class InvalidValueError(AppError):
@@ -207,6 +238,8 @@ def build_insert(access: ResourceAccess, values: dict[str, Any]) -> Any:
         insert(t)
         .values(_coerced_values(access, values))
         .returning(*[_col(t, n) for n in selected_columns(access)])
+        # Databases without RETURNING (MySQL) re-read the row by this key.
+        .execution_options(aap_pk=access.single_primary_key)
     )
 
 
@@ -217,6 +250,7 @@ def build_update(access: ResourceAccess, record_id: Any, values: dict[str, Any])
         .where(pk_condition(access, t, record_id))
         .values(_coerced_values(access, values))
         .returning(*[_col(t, n) for n in selected_columns(access)])
+        .execution_options(aap_pk=access.single_primary_key)
     )
 
 
@@ -227,7 +261,7 @@ def build_delete(access: ResourceAccess, record_ids: Sequence[Any]) -> Any:
         raise InvalidValueError("This resource has no single-column primary key.")
     data_type = next(f.data_type for f in access.resource.fields if f.column_name == pk)
     ids = [coerce(pk, data_type, rid) for rid in record_ids]
-    return delete(t).where(_col(t, pk).in_(ids)).returning(_col(t, pk))
+    return delete(t).where(_col(t, pk).in_(ids)).returning(_col(t, pk)).execution_options(aap_pk=pk)
 
 
 def build_count_ids(access: ResourceAccess, record_ids: Sequence[Any]) -> Select[Any]:
@@ -305,7 +339,7 @@ def build_aggregate(
         measures.append(value)
     count = select(func.count()).select_from(t).where(where)
     if info.category in TIME_CATEGORIES:
-        key = func.date_trunc(bucket, col).label("key")
+        key = DateBucket(bucket, col).label("key")
         stmt = (
             select(key, *measures)
             .where(where, col.is_not(None))
@@ -316,12 +350,13 @@ def build_aggregate(
         return count, stmt, "time"
     if info.category not in GROUPABLE:
         raise InvalidValueError(f"'{field}' cannot be charted.")
-    order = value.desc().nulls_last() if value is not None else func.count().desc()
+    # "NULLS LAST" spelled portably: MySQL has no NULLS LAST clause.
+    order = [value.is_(None), value.desc()] if value is not None else [func.count().desc()]
     stmt = (
         select(col.label("key"), *measures)
         .where(where)
         .group_by(col)
-        .order_by(order, col)
+        .order_by(*order, col)
         .limit(MAX_CATEGORY_BUCKETS)
     )
     return count, stmt, "category"

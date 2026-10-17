@@ -29,8 +29,18 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U aap -d aap_test"
           --health-interval 5s --health-timeout 3s --health-retries 20
+      # Customer databases on MySQL / MariaDB (tests/test_mysql.py).
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: aap
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 3s --health-retries 30
     env:
       TEST_DATABASE_URL: postgresql+asyncpg://aap:aap@localhost:5432/aap_test
+      TEST_MYSQL_URL: mysql://root:aap@127.0.0.1:3306/mysql
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

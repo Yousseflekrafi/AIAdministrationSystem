@@ -35,7 +35,37 @@ def sqlstate_of(exc: BaseException) -> str | None:
     return None
 
 
+def mysql_code_of(exc: BaseException) -> int | None:
+    """MySQL/MariaDB server and client error number (e.g. 1045), if any."""
+    for item in _chain(exc):
+        args = getattr(item, "args", ())
+        if type(item).__module__.startswith("pymysql") and args and isinstance(args[0], int):
+            return args[0]
+    return None
+
+
+# https://dev.mysql.com/doc/mysql-errors/en/ (server 1xxx, client 2xxx)
+_MYSQL: dict[int, ClassifiedError] = {
+    1045: ClassifiedError(
+        ConnectionStatus.AUTH_FAILED, "Authentication failed: check the username and password."
+    ),
+    1044: ClassifiedError(ConnectionStatus.AUTH_FAILED, "This user may not access the database."),
+    1049: ClassifiedError(ConnectionStatus.ERROR, "The database does not exist."),
+    1040: ClassifiedError(ConnectionStatus.ERROR, "The database server has too many connections."),
+    2026: ClassifiedError(
+        ConnectionStatus.ERROR, "The SSL/TLS negotiation failed (check the SSL mode)."
+    ),
+}
+
+
 def classify_connection_error(exc: BaseException) -> ClassifiedError:
+    mysql = mysql_code_of(exc)
+    if mysql in _MYSQL:
+        return _MYSQL[mysql]
+    if mysql in (2002, 2003, 2005, 2006, 2013):
+        return ClassifiedError(
+            ConnectionStatus.UNREACHABLE, "The database server could not be reached."
+        )
     code = sqlstate_of(exc)
     if code in {"28P01", "28000"}:
         return ClassifiedError(

@@ -30,7 +30,8 @@ How to connect a real database safely:
 
 | Limitation | Impact | Planned fix |
 |---|---|---|
-| PostgreSQL only | MySQL, MariaDB, SQL Server, MongoDB unsupported | Adapters behind `DatabaseEngine` (extension point exists) |
+| PostgreSQL and MySQL / MariaDB only | SQL Server and MongoDB unsupported (MongoDB shown as "coming soon") | More adapters behind `DatabaseEngine`; MongoDB needs a document model, not the SQL planner |
+| MySQL details | `prefer` SSL mode connects without TLS; statement timeout covers all statements on MariaDB but only SELECTs on MySQL (`max_execution_time`) | Per-engine SSL options; write timeouts via the server's `lock_wait_timeout` |
 | Composite primary keys | Such tables are read-only | Multi-column record addressing |
 | `verify-ca` / `verify-full` | Use the system CA store; no custom CA upload | Per-connection CA certificate (encrypted) |
 | AI ("Ask AI") | Built and tested with a fake model; not yet evaluated against the real `qwen2.5:7b` | Run the §47 evaluation dataset on a machine with Ollama and the model pulled |

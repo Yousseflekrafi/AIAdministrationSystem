@@ -70,6 +70,12 @@ by fakeredis and outgoing email is captured in memory.
 To run tests against the Compose PostgreSQL:
 `docker compose exec postgres createdb -U aap aap_test`, then run pytest from the host.
 
+MySQL / MariaDB tests (`tests/test_mysql.py`) run against `TEST_MYSQL_URL`
+(default `mysql://aap:aap@127.0.0.1:3306/mysql`, a user allowed to create databases and
+users) and are skipped when no server answers. For example:
+`docker run -d -p 3306:3306 -e MARIADB_ROOT_PASSWORD=aap mariadb:11.4` and
+`TEST_MYSQL_URL=mysql://root:aap@127.0.0.1:3306/mysql uv run pytest tests/test_mysql.py`.
+
 Migrations:
 
 ```bash
