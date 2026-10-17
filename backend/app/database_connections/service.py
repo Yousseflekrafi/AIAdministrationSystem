@@ -5,6 +5,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.alerts.service import on_connection_health
 from app.audit.models import AuditStatus
 from app.audit.service import record_audit
 from app.core.client_info import ClientInfo
@@ -91,10 +92,12 @@ async def probe(connection: DatabaseConnection) -> ConnectionTestResult:
 async def run_health_check(
     db: AsyncSession, connection: DatabaseConnection
 ) -> ConnectionTestResult:
+    previous = connection.status
     result = await probe(connection)
     connection.status = result.status
     connection.last_checked_at = utcnow()
     connection.last_error = None if result.status is ConnectionStatus.HEALTHY else result.message
+    await on_connection_health(db, connection, previous)
     return result
 
 

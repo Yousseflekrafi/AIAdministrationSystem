@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
+  Bot,
   Building2,
+  Code2,
   Gauge,
   Inbox,
   MessagesSquare,
@@ -20,7 +22,7 @@ import { useUnreadMessages } from '@/features/messages/api'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { useAdminMe, useInboxStats } from './api'
+import { useAdminMe, useAIReviewStats, useInboxStats } from './api'
 
 const NAV: {
   to: string
@@ -34,6 +36,13 @@ const NAV: {
   { to: '/admin/users', key: 'admin.users', icon: Users },
   { to: '/admin/messages', key: 'nav.messages', icon: MessagesSquare },
   { to: '/admin/inbox', key: 'inbox.nav', icon: Inbox, permission: 'platform.contact.manage' },
+  { to: '/admin/ai', key: 'aiReview.nav', icon: Bot, permission: 'platform.ai.review' },
+  {
+    to: '/admin/embeds',
+    key: 'billing.nav',
+    icon: Code2,
+    permission: 'platform.billing.read',
+  },
   { to: '/admin/audit', key: 'admin.audit', icon: ScrollText },
   { to: '/admin/system', key: 'admin.system', icon: Server },
 ]
@@ -46,6 +55,8 @@ export function AdminLayout() {
   const me = useAdminMe(Boolean(user?.platform_role))
   const canInbox = me.data?.permissions.includes('platform.contact.manage') ?? false
   const inboxUnread = useInboxStats(canInbox).data?.unread ?? 0
+  const canReviewAI = me.data?.permissions.includes('platform.ai.review') ?? false
+  const aiStats = useAIReviewStats(canReviewAI).data
   if (!user) return <Navigate to="/auth/login" replace />
   if (!user.platform_role) {
     return (
@@ -91,6 +102,19 @@ export function AdminLayout() {
               {item.to === '/admin/inbox' && inboxUnread > 0 && (
                 <span className="bg-warning text-foreground min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium">
                   {inboxUnread > 99 ? '99+' : inboxUnread}
+                </span>
+              )}
+              {item.to === '/admin/ai' && (aiStats?.open_reviews ?? 0) > 0 && (
+                <span
+                  className={cn(
+                    'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium',
+                    (aiStats?.critical_open ?? 0) > 0
+                      ? 'bg-destructive text-destructive-foreground'
+                      : 'bg-warning text-foreground',
+                  )}
+                  title={t('aiReview.kpi.open')}
+                >
+                  {(aiStats?.open_reviews ?? 0) > 99 ? '99+' : aiStats?.open_reviews}
                 </span>
               )}
               {item.to === '/admin/messages' && unread > 0 && (

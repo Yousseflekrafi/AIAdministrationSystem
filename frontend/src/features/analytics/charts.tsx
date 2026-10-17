@@ -20,11 +20,16 @@ export function ActivityChart({
   title,
   loading,
   className,
+  caption,
+  onDayClick,
 }: {
   data: DailyActivity[] | undefined
   title?: string
   loading?: boolean
   className?: string
+  caption?: string
+  /** Drill-down: called with the ISO date of the clicked day (chart or table row). */
+  onDayClick?: (date: string) => void
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
@@ -50,7 +55,7 @@ export function ActivityChart({
       className={className}
       title={title ?? t('charts.activity')}
       headline={total}
-      caption={t('charts.activityCaption', { days: rows.length })}
+      caption={caption ?? t('charts.activityCaption', { days: rows.length })}
       loading={loading}
       kind={kind}
       onKindChange={setKind}
@@ -58,9 +63,15 @@ export function ActivityChart({
       table={{
         columns: [t('charts.date'), t('charts.succeeded'), t('charts.problems')],
         rows: rows.map((r) => [formatDate(r.date), r.succeeded, r.problems]),
+        onRowClick: onDayClick ? (i) => rows[i] && onDayClick(rows[i].date) : undefined,
       }}
     >
-      <EChart build={build} label={title ?? t('charts.activity')} height={240} />
+      <EChart
+        build={build}
+        label={title ?? t('charts.activity')}
+        height={240}
+        onPointClick={onDayClick ? (i) => rows[i] && onDayClick(rows[i].date) : undefined}
+      />
     </ChartCard>
   )
 }
@@ -121,6 +132,7 @@ export function RankedChart({
   loading,
   className,
   height,
+  onItemClick,
 }: {
   title: string
   items: (NamedCount & { label?: string })[]
@@ -130,6 +142,8 @@ export function RankedChart({
   loading?: boolean
   className?: string
   height?: number
+  /** Drill-down: called with the clicked item (bar or table row). */
+  onItemClick?: (item: NamedCount) => void
 }) {
   const { t } = useTranslation()
   const { rtl } = useChartContext()
@@ -154,12 +168,23 @@ export function RankedChart({
       table={{
         columns: [t('charts.name'), t('charts.count')],
         rows: items.map((i) => [i.label ?? i.name, i.count]),
+        onRowClick: onItemClick ? (i) => items[i] && onItemClick(items[i]) : undefined,
       }}
     >
       <EChart
         build={build}
         label={title}
         height={height ?? Math.max(120, items.length * 34 + 16)}
+        pointAxis="y"
+        // Categories are drawn bottom-up, so axis index 0 is the last item.
+        onPointClick={
+          onItemClick
+            ? (i) => {
+                const item = items[items.length - 1 - i]
+                if (item) onItemClick(item)
+              }
+            : undefined
+        }
       />
     </ChartCard>
   )

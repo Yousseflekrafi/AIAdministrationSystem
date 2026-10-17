@@ -41,6 +41,10 @@ How to connect a real database safely:
 | Messenger | Polling, not real-time | WebSocket / SSE push |
 | Plan limits | Pricing page lists limits (projects, members, audit retention) that are **not enforced** in code | Plans + limits + billing (Phase 7) |
 | Audit retention | Kept forever | Retention per plan, scheduled purge |
+| Invoicing | Embed usage per company and a CSV exist; invoices are prepared by hand | Plan prices + automatic invoices (e.g. Stripe), usage-based embed billing |
+| AI safety | Keyword/regex classifier (en/fr/ar): misses paraphrases, can over-flag | Add a small local moderation model; evaluate with a labelled dataset |
+| AI history purge | Runs when someone asks a question | Scheduled job (with the audit purge) |
+| Company alerts | Email + in-app banner; no SMS / push | Optional SMS or mobile push for critical alerts |
 | Frontend bundle | One chunk > 500 kB warning | Further code splitting |
 
 ## 3. Production readiness (Phase 7) — required before live customer data
@@ -98,3 +102,6 @@ Still to do:
 - Which database adapter comes after PostgreSQL.
 - Pricing, currency and plan limits (section 4).
 - Embedding: SSO or white-label first (section 5).
+- Who reads flagged AI conversations besides the super admin (e.g. a dedicated safety
+  role), and the crisis-line numbers to show per country in the support message.
+- Embed pricing: per active key, per session, or per visitor (the usage report has all three).

@@ -17,6 +17,7 @@ from sqlalchemy import ColumnElement, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.provider import get_llm_provider
+from app.alerts.models import OrganizationAlert
 from app.analytics.series import (
     DailyActivity,
     DailyCount,
@@ -565,6 +566,151 @@ async def check_connection(
     )
     await db.commit()
     return _connection_row(connection)
+
+
+class ProblemEvent(AuditLogOut):
+    """A failed or denied action, with names resolved for the drill-down."""
+
+    actor_name: str | None = None
+    actor_email: str | None = None
+    organization_name: str | None = None
+    project_name: str | None = None
+
+
+@router.get("/problems", response_model=list[ProblemEvent])
+async def problems_by_day(
+    day: date,
+    organization_id: uuid.UUID | None = None,
+    _: CurrentUser = Depends(require_platform(P.VIEW_AUDIT)),
+    db: AsyncSession = Depends(get_db),
+) -> list[ProblemEvent]:
+    """Failed and denied actions of one UTC day (drill-down from the activity chart)."""
+    start = datetime.combine(day, datetime.min.time()).replace(tzinfo=UTC)
+    conditions = [
+        AuditLog.created_at >= start,
+        AuditLog.created_at < start + timedelta(days=1),
+        AuditLog.status != AuditStatus.SUCCESS,
+    ]
+    if organization_id:
+        conditions.append(AuditLog.organization_id == organization_id)
+    rows = (
+        await db.execute(
+            select(AuditLog, User.full_name, User.email, Organization.name, Project.name)
+            .outerjoin(User, User.id == AuditLog.actor_user_id)
+            .outerjoin(Organization, Organization.id == AuditLog.organization_id)
+            .outerjoin(Project, Project.id == AuditLog.project_id)
+            .where(*conditions)
+            .order_by(AuditLog.created_at.desc())
+            .limit(500)
+        )
+    ).all()
+    return [
+        ProblemEvent.model_validate(
+            {
+                **AuditLogOut.model_validate(log).model_dump(),
+                "actor_name": name,
+                "actor_email": email,
+                "organization_name": org_name,
+                "project_name": project_name,
+            }
+        )
+        for log, name, email, org_name, project_name in rows
+    ]
+
+
+class ConnectionHealthRow(ConnectionRow):
+    """A customer connection with where it lives and who to contact. No credentials."""
+
+    organization_id: uuid.UUID
+    organization_name: str
+    project_id: uuid.UUID
+    project_name: str
+    tables: list[str]
+    owner_id: uuid.UUID | None
+    owner_name: str | None
+    owner_email: str | None
+    open_alert: bool
+
+
+@router.get("/connections", response_model=list[ConnectionHealthRow])
+async def connection_health(
+    status_filter: ConnectionStatus | None = Query(default=None, alias="status"),
+    _: CurrentUser = Depends(require_platform(P.VIEW_SYSTEM)),
+    db: AsyncSession = Depends(get_db),
+) -> list[ConnectionHealthRow]:
+    """Every customer connection with its health, company, project and exposed tables."""
+    stmt = (
+        select(DatabaseConnection, Project, Organization)
+        .join(Project, Project.id == DatabaseConnection.project_id)
+        .join(Organization, Organization.id == Project.organization_id)
+    )
+    if status_filter:
+        stmt = stmt.where(DatabaseConnection.status == status_filter)
+    rows = (
+        await db.execute(
+            stmt.order_by(
+                (DatabaseConnection.status == ConnectionStatus.HEALTHY).asc(),
+                Organization.name,
+                DatabaseConnection.name,
+            ).limit(500)
+        )
+    ).all()
+    connection_ids = [c.id for c, _, _ in rows]
+    org_ids = {o.id for _, _, o in rows}
+    tables: dict[uuid.UUID, list[str]] = {}
+    owners: dict[uuid.UUID, User] = {}
+    alerted: set[uuid.UUID] = set()
+    if connection_ids:
+        for connection_id, label in (
+            await db.execute(
+                select(Resource.connection_id, Resource.label)
+                .where(Resource.connection_id.in_(connection_ids))
+                .order_by(Resource.label)
+            )
+        ).all():
+            tables.setdefault(connection_id, []).append(label)
+        for org_id, user in (
+            await db.execute(
+                select(OrganizationMember.organization_id, User)
+                .join(User, User.id == OrganizationMember.user_id)
+                .where(
+                    OrganizationMember.organization_id.in_(org_ids),
+                    OrganizationMember.role == OrgRole.OWNER,
+                )
+                .order_by(OrganizationMember.created_at)
+            )
+        ).all():
+            owners.setdefault(org_id, user)
+        alerted = {
+            cid
+            for cid in (
+                await db.scalars(
+                    select(OrganizationAlert.connection_id).where(
+                        OrganizationAlert.connection_id.in_(connection_ids),
+                        OrganizationAlert.resolved_at.is_(None),
+                    )
+                )
+            ).all()
+            if cid is not None
+        }
+    result = []
+    for c, project, org in rows:
+        owner = owners.get(org.id)
+        result.append(
+            ConnectionHealthRow(
+                **_connection_row(c).model_dump(),
+                organization_id=org.id,
+                organization_name=org.name,
+                project_id=project.id,
+                project_name=project.name,
+                tables=tables.get(c.id, []),
+                owner_id=owner.id if owner else None,
+                owner_name=owner.full_name if owner else None,
+                owner_email=owner.email if owner else None,
+                open_alert=c.id in alerted,
+            )
+        )
+    return result
 
 
 class DayUserOrganization(BaseModel):

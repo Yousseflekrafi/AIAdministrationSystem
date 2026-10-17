@@ -84,6 +84,12 @@ class Settings(BaseSettings):
     rate_limit_login_per_minute: int = 5
     rate_limit_api_per_minute: int = 100
     rate_limit_ai_per_minute: int = 20
+    # AI questions are kept this long for the user's history and safety review.
+    ai_history_retention_days: int = Field(default=90, ge=1, le=3650)
+    # Critical AI safety flags (self-harm) are emailed here; defaults to CONTACT_EMAIL.
+    safety_alert_email: str | None = None
+    # New embed keys (billable) are announced here; defaults to CONTACT_EMAIL.
+    billing_email: str | None = None
     rate_limit_exports_per_hour: int = 10
     rate_limit_contact_per_hour: int = 5
 

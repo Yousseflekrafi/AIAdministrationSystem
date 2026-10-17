@@ -69,7 +69,12 @@ test('contact form → super admin inbox → reply; platform developers have no 
 
   await signIn(page, 'platform-dev@aap.example.com')
   await page.goto('/admin')
+  // Wait for the nav first: otherwise "no Inbox link" passes before anything rendered
+  // and the cookies below get cleared while the session refresh is still in flight.
+  await expect(page.getByRole('link', { name: 'Audit & security' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Inbox' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'AI conversations' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Embeds & billing' })).toHaveCount(0)
 
   await page.context().clearCookies()
   await signIn(page, 'superadmin@aap.example.com')
@@ -96,4 +101,42 @@ test('embedding: owner creates a key and previews the embedded panel', async ({ 
   const frame = page.frameLocator('iframe[src="/embed"]')
   await expect(frame.getByText(/Signed in as .*\(preview\)/)).toBeVisible()
   await expect(frame.locator('tbody tr').first()).toBeVisible()
+})
+
+test('super admin: AI conversations, embeds & billing CSV, company alert banner', async ({ page }) => {
+  await signIn(page, 'superadmin@aap.example.com')
+  await page.getByRole('link', { name: 'AI conversations' }).click()
+  await expect(page.getByRole('heading', { name: 'AI conversations' })).toBeVisible()
+  await expect(page.getByText('Why questions were flagged')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Embeds & billing' }).click()
+  await expect(page.getByRole('heading', { name: 'Embeds & billing' })).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download CSV' }).click()
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/)
+
+  const stamp = Date.now()
+  await page.goto('/admin/organizations')
+  await page.getByRole('link', { name: 'Acme' }).click()
+  await page.getByRole('button', { name: 'Alert company' }).click()
+  await page.getByLabel('Title').fill(`E2E notice ${stamp}`)
+  await page.getByLabel('What happened and what to do').fill('Testing the company banner.')
+  await page.getByLabel('Who should know').selectOption('all')
+  await page.getByRole('button', { name: 'Send alert' }).click()
+  await expect(page.getByText(`E2E notice ${stamp}`)).toBeVisible()
+
+  await page.context().clearCookies()
+  await signIn(page, 'viewer@acme.example.com')
+  await expect(page.getByText(`E2E notice ${stamp}`)).toBeVisible()
+
+  await page.context().clearCookies()
+  await signIn(page, 'superadmin@aap.example.com')
+  await page.goto('/admin/organizations')
+  await page.getByRole('link', { name: 'Acme' }).click()
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: `E2E notice ${stamp}` })
+    .getByRole('button', { name: 'Resolve' })
+    .click()
+  await expect(page.getByText('Alert resolved; the banner is gone for members')).toBeVisible()
 })

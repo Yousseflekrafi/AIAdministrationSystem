@@ -6,15 +6,27 @@ caller may use, and the model's output is a proposal checked by the permission e
 Questions are not stored; the audit trail records what was interpreted and executed.
 """
 
+import uuid
+from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, StringConstraints
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import LLMError
+from app.ai.history import (
+    alert_critical,
+    purge_expired,
+    resolve_conversation,
+    store_interaction,
+    summarize,
+)
 from app.ai.intent import StructuredIntent
+from app.ai.models import AIInteraction
 from app.ai.provider import get_llm_provider
+from app.ai.safety import Flag, classify
 from app.ai.service import (
     AIAnswer,
     AIInvalidOutputError,
@@ -48,6 +60,18 @@ class AskRequest(BaseModel):
     question: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=2, max_length=1000)
     ]
+    # Groups follow-up questions in the history; the server only honours the caller's own.
+    conversation_id: uuid.UUID | None = None
+
+
+class HistoryItem(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    conversation_id: uuid.UUID
+    question: str
+    result_kind: str
+    result_summary: str | None
+    intent: dict[str, Any] | None
 
 
 class AIStatus(BaseModel):
@@ -93,11 +117,9 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
         access = await authorize(ctx, Operation.GET, db, request, action="ai.ask")
         settings = get_settings()
         await enforce_rate_limit("ai", ctx.actor_key, settings.rate_limit_ai_per_minute, 60)
-        engine = await engine_for(ctx, db)
-        project = await db.get(Project, ctx.project_id)
-        context = build_context(
-            access, project.name if project else "", await field_examples(access, engine)
-        )
+        safety = classify(body.question)
+        conversation_id = await resolve_conversation(db, ctx, body.conversation_id)
+        await purge_expired(db)
         audit: dict[str, Any] = {
             "actor_user_id": ctx.actor_user_id,
             "actor_type": ctx.actor_type,
@@ -108,17 +130,61 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
             "operation": Operation.GET.value,
             "client": get_client_info(request),
         }
+        flags = [f.value for f in safety.flags]
+
+        if safety.self_harm:
+            # A person may be in distress: no data query, no model call — a caring
+            # answer, and the safety team is alerted.
+            interaction = store_interaction(
+                db,
+                ctx,
+                question=body.question,
+                conversation_id=conversation_id,
+                result_kind="care",
+                status=AuditStatus.SUCCESS,
+                flags=list(safety.flags),
+                summary="Care message shown; question not sent to the model.",
+            )
+            record_audit(
+                db,
+                action="ai.ask",
+                status=AuditStatus.SUCCESS,
+                details=_details(ctx, body.question, None, {"result": "care", "flags": flags}),
+                **audit,
+            )
+            await db.commit()
+            await alert_critical(db, interaction)
+            return AIAnswer(
+                kind="care", interaction_id=interaction.id, conversation_id=conversation_id
+            )
+
+        engine = await engine_for(ctx, db)
+        project = await db.get(Project, ctx.project_id)
+        context = build_context(
+            access, project.name if project else "", await field_examples(access, engine)
+        )
         try:
             intent, latency_ms, model = await interpret(get_llm_provider(), context, body.question)
         except (LLMError, AIInvalidOutputError) as exc:
             reason = "model_unavailable" if isinstance(exc, LLMError) else "invalid_output"
+            interaction = store_interaction(
+                db,
+                ctx,
+                question=body.question,
+                conversation_id=conversation_id,
+                result_kind="error",
+                status=AuditStatus.FAILURE,
+                flags=list(safety.flags),
+                summary=reason,
+            )
             await record_audit_now(
                 db,
                 action="ai.ask",
                 status=AuditStatus.FAILURE,
-                details=_details(ctx, body.question, None, {"reason": reason}),
+                details=_details(ctx, body.question, None, {"reason": reason, "flags": flags}),
                 **audit,
             )
+            await alert_critical(db, interaction)
             if isinstance(exc, LLMError):
                 raise AIUnavailableError() from exc
             raise
@@ -134,6 +200,20 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 intent=intent.model_dump(mode="json"),
                 model=model,
             )
+        all_flags = list(safety.flags) + ([Flag.OUT_OF_BOUNDS] if answer.kind == "refused" else [])
+        interaction = store_interaction(
+            db,
+            ctx,
+            question=body.question,
+            conversation_id=conversation_id,
+            result_kind=answer.kind,
+            status=status,
+            flags=all_flags,
+            summary=summarize(answer),
+            intent=intent.model_dump(mode="json"),
+            model=model,
+            latency_ms=latency_ms,
+        )
         record_audit(
             db,
             action="ai.ask",
@@ -142,12 +222,49 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 ctx,
                 body.question,
                 intent,
-                {"result": answer.kind, "model": model, "latency_ms": latency_ms},
+                {
+                    "result": answer.kind,
+                    "model": model,
+                    "latency_ms": latency_ms,
+                    "flags": [f.value for f in dict.fromkeys(all_flags)],
+                },
             ),
             **audit,
         )
         await db.commit()
-        return answer
+        await alert_critical(db, interaction)
+        return answer.model_copy(
+            update={"interaction_id": interaction.id, "conversation_id": conversation_id}
+        )
+
+    @router.get("/history", response_model=list[HistoryItem])
+    async def history(
+        limit: int = Query(default=20, ge=1, le=100),
+        ctx: DataContext = Depends(dependency),
+        db: AsyncSession = Depends(get_db),
+    ) -> list[HistoryItem]:
+        """The caller's own questions about this resource, newest first."""
+        rows = await db.scalars(
+            select(AIInteraction)
+            .where(
+                AIInteraction.actor_key == ctx.actor_key,
+                AIInteraction.resource_id == ctx.resource.id,
+            )
+            .order_by(AIInteraction.created_at.desc())
+            .limit(limit)
+        )
+        return [
+            HistoryItem(
+                id=r.id,
+                created_at=r.created_at,
+                conversation_id=r.conversation_id,
+                question=r.question,
+                result_kind=r.result_kind,
+                result_summary=r.result_summary,
+                intent=r.intent,
+            )
+            for r in rows
+        ]
 
     return router
 

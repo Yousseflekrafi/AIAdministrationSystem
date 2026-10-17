@@ -8,6 +8,7 @@ here — they come back as proposals a person confirms through the normal forms.
 """
 
 import re
+import uuid
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -62,7 +63,7 @@ class AIProposal(BaseModel):
 
 
 class AIAnswer(BaseModel):
-    kind: Literal["records", "aggregate", "proposal", "unsupported", "refused"]
+    kind: Literal["records", "aggregate", "proposal", "unsupported", "refused", "care"]
     message: str | None = None
     intent: dict[str, Any] | None = None
     records: RecordPage | None = None
@@ -70,6 +71,8 @@ class AIAnswer(BaseModel):
     aggregate: AggregateResult | None = None
     proposal: AIProposal | None = None
     model: str | None = None
+    interaction_id: uuid.UUID | None = None
+    conversation_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)

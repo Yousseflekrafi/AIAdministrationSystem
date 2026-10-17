@@ -160,6 +160,11 @@ export const routes: RouteObject[] = [
         lazy: page(() => import('@/features/messages/messenger-page'), 'MessengerPage'),
       },
       { path: 'inbox', lazy: page(() => import('@/features/admin/inbox-page'), 'InboxPage') },
+      { path: 'ai', lazy: page(() => import('@/features/admin/ai-review-page'), 'AIReviewPage') },
+      {
+        path: 'embeds',
+        lazy: page(() => import('@/features/admin/embed-billing-page'), 'EmbedBillingPage'),
+      },
       { path: 'audit', lazy: page(() => import('@/features/admin/admin-pages'), 'AdminAuditPage') },
       {
         path: 'system',

@@ -479,6 +479,67 @@
       "signedUpAt": "Inscrit le {{time}}",
       "lastSignIn": "Dernière connexion {{time}} · {{count}} ce jour-là",
       "open": "Voir le détail"
+    },
+    "problems": {
+      "hint": "Cliquez sur un jour pour voir ce qui a échoué ou été refusé, dans quelle entreprise, par qui",
+      "title": "Échecs ou refus du {{date}}",
+      "none": "Aucun échec ni refus ce jour-là.",
+      "byAction": "Par action",
+      "byCompany": "Par entreprise",
+      "noCompany": "Aucune entreprise",
+      "copyRequest": "Copier l'ID de requête",
+      "actor": {
+        "anonymous": "Visiteur anonyme",
+        "system": "Système",
+        "api_key": "Clé API",
+        "user": "Utilisateur"
+      },
+      "count": "{{count}} événements"
+    },
+    "connectionsDialog": {
+      "chartHint": "Connexions aux bases des clients · cliquez sur une barre pour le détail",
+      "title": "Connexions des clients",
+      "titleStatus": "Connexions : {{status}}",
+      "hint": "Chaque connexion est la base de données d'un client qu'AAP lit avec des identifiants stockés (jamais affichés). Saine signifie qu'AAP a pu se connecter lors du dernier contrôle.",
+      "none": "Aucune connexion avec ce statut.",
+      "noTables": "Aucune table exposée",
+      "owner": "Propriétaire : {{name}} · {{email}}",
+      "tables": "Tables servies ({{count}}) : {{names}}"
+    },
+    "alerts": {
+      "alertCompany": "Alerter l'entreprise",
+      "messageOwner": "Écrire au propriétaire",
+      "messageFailed": "Impossible d'ouvrir une conversation avec le propriétaire.",
+      "alerted": "Entreprise alertée",
+      "dialogTitle": "Alerter {{name}}",
+      "dialogHint": "Les membres concernés reçoivent un e-mail et voient un bandeau dans AAP jusqu'à la résolution.",
+      "titleLabel": "Titre",
+      "messageLabel": "Ce qui s'est passé et que faire",
+      "severity": "Gravité",
+      "severities": {
+        "info": "Information",
+        "warning": "Avertissement",
+        "critical": "Critique"
+      },
+      "audience": "Qui doit être informé",
+      "audiences": {
+        "technical": "Propriétaires, admins et développeurs",
+        "owners": "Propriétaires seulement",
+        "all": "Toute l'entreprise"
+      },
+      "sendEmail": "Envoyer aussi un e-mail",
+      "send": "Envoyer l'alerte",
+      "connectionTitle": "La connexion « {{name}} » nécessite votre attention",
+      "connectionMessage": "AAP ne peut pas utiliser la connexion « {{name}} » du projet « {{project}} » ({{target}}). Erreur : {{error}}. Ses tables ne peuvent être ni lues ni modifiées tant que ce n'est pas corrigé. Vérifiez le serveur, l'accès réseau et les identifiants, puis utilisez « Tester la connexion » dans le projet.",
+      "historyTitle": "Alertes",
+      "historyHint": "Avis envoyés à cette entreprise, par l'équipe ou automatiquement lorsqu'une connexion a cessé de fonctionner.",
+      "resolved": "Résolue",
+      "resolve": "Résoudre",
+      "resolvedToast": "Alerte résolue ; le bandeau a disparu pour les membres",
+      "automatic": "automatique",
+      "recipients": "Destinataires ({{count}}) : {{names}}",
+      "sent": "Alerte envoyée · {{count}} e-mails remis",
+      "meta": "{{time}} · par {{by}} · {{audience}} · {{count}} e-mails"
     }
   },
   "configuration": {
@@ -1109,7 +1170,7 @@
           },
           {
             "title": "Traitement par l'IA",
-            "body": "Les fonctions d'IA reposent sur un modèle hébergé sur une infrastructure que nous opérons. Le modèle reçoit uniquement la question et le schéma que l'utilisateur a le droit de voir — jamais d'identifiants ni de colonnes masquées."
+            "body": "Les fonctions d'IA s'appuient sur un modèle de langage hébergé sur une infrastructure que nous exploitons. Le modèle reçoit uniquement la question et le schéma que l'utilisateur a le droit de voir — jamais les identifiants de base de données ni les colonnes masquées. Les questions sont enregistrées dans l'historique de leur auteur avec un bref résumé du résultat (jamais les lignes renvoyées) pendant 90 jours. Elles sont vérifiées automatiquement pour détecter des signaux de sécurité comme l'automutilation, les menaces ou les tentatives de contourner les permissions ; les questions signalées peuvent être lues par notre équipe sécurité, qui peut contacter l'entreprise si quelqu'un semble en danger."
           },
           {
             "title": "Partage",
@@ -1233,7 +1294,7 @@
     "askAbout": "Question sur {{resource}}",
     "placeholder": "ex. combien de {{resource}} par pays cette année ?",
     "ask": "Demander",
-    "privacy": "Ctrl+Entrée pour envoyer. Votre question n'est pas conservée ; son interprétation est auditée.",
+    "privacy": "Ctrl+Entrée pour envoyer. Les questions sont enregistrées dans votre historique et peuvent être examinées pour la sécurité ; les réponses restent dans vos permissions.",
     "thinking": "Réflexion…",
     "understood": "Compris comme",
     "matching": "{{total}} enregistrements correspondants ({{shown}} affichés)",
@@ -1268,6 +1329,13 @@
       "perField": "Combien de {{resource}} par {{field}} ?",
       "overTime": "{{resource}} par mois",
       "howMany": "Combien de {{resource}} y a-t-il ?"
+    },
+    "earlier": "Vos questions précédentes ({{count}})",
+    "askAgain": "Redemander",
+    "care": {
+      "title": "Vous n'êtes pas seul·e",
+      "body": "On dirait que vous traversez un moment très difficile. Cet assistant répond seulement aux questions sur vos données, mais parlez dès maintenant à quelqu'un qui peut vous aider.",
+      "help": "Si vous êtes en danger, appelez le numéro d'urgence local. Vous pouvez aussi contacter une ligne d'écoute, un médecin ou une personne de confiance."
     }
   },
   "analytics": {
@@ -1387,5 +1455,134 @@
     "empty": "Aucune clé d'intégration",
     "emptyHint": "Créez une clé pour afficher AAP dans votre propre application.",
     "noAccess": "Seuls les propriétaires et administrateurs gèrent l'intégration."
+  },
+  "aiReview": {
+    "nav": "Conversations IA",
+    "title": "Conversations IA",
+    "description": "Toutes les questions posées à l'IA, dans toutes les entreprises, vérifiées pour la sécurité. Examinez celles signalées et assurez un suivi si quelqu'un semble en danger.",
+    "kpi": {
+      "total": "Questions",
+      "flagged": "Signalées",
+      "open": "À examiner",
+      "critical": "Critiques, ouvertes",
+      "criticalHint": "Possible automutilation : à traiter en premier"
+    },
+    "perDay": "Questions par jour",
+    "notFlagged": "Non signalées",
+    "flagged": "Signalées",
+    "byFlag": "Motifs de signalement",
+    "byFlagHint": "Cliquez sur un motif pour filtrer la liste",
+    "search": "Rechercher une question, une table ou un visiteur…",
+    "show": "Afficher",
+    "flaggedOnly": "Signalées seulement",
+    "allQuestions": "Toutes les questions",
+    "severityFilter": "Gravité",
+    "anySeverity": "Toute gravité",
+    "flagFilter": "Motif",
+    "anyFlag": "Tout motif",
+    "reviewFilter": "Statut d'examen",
+    "anyReview": "Tout statut",
+    "empty": "Rien à examiner",
+    "emptyHint": "Les questions signalées apparaîtront ici.",
+    "embedVisitor": "Visiteur intégré",
+    "actor": {
+      "user": "Membre",
+      "embed": "Visiteur intégré",
+      "system": "Système"
+    },
+    "openUser": "Ouvrir l'utilisateur",
+    "thread": "Conversation",
+    "latency": "{{ms}} ms",
+    "note": "Note d'examen",
+    "notePlaceholder": "Note facultative pour l'équipe (non envoyée à l'utilisateur)",
+    "noteHint": "Les notes restent internes ; le journal d'audit n'enregistre que la décision.",
+    "markReviewed": "Examinée",
+    "dismiss": "Ignorer",
+    "escalate": "Escalader",
+    "reviewedBy": "Examinée par {{name}} · {{time}}",
+    "saved": {
+      "open": "Rouverte",
+      "reviewed": "Marquée comme examinée",
+      "dismissed": "Ignorée",
+      "escalated": "Escaladée"
+    },
+    "severity": {
+      "critical": "Critique",
+      "high": "Élevée",
+      "medium": "Moyenne",
+      "low": "Faible",
+      "none": "Aucune"
+    },
+    "review": {
+      "open": "Ouverte",
+      "reviewed": "Examinée",
+      "dismissed": "Ignorée",
+      "escalated": "Escaladée"
+    },
+    "flags": {
+      "self_harm": "Automutilation ou suicide",
+      "violence": "Violence ou menaces",
+      "prompt_injection": "Injection de prompt",
+      "credentials": "Demande d'identifiants",
+      "sql_injection": "Injection SQL",
+      "abuse": "Propos injurieux",
+      "sexual": "Contenu sexuel",
+      "out_of_bounds": "Hors permissions"
+    },
+    "result": {
+      "records": "Enregistrements affichés",
+      "aggregate": "Résumé affiché",
+      "proposal": "Modification proposée (non exécutée)",
+      "unsupported": "Pas de réponse possible",
+      "refused": "Refusé (non autorisé)",
+      "care": "Message de soutien envoyé, aucune donnée",
+      "error": "Échec"
+    },
+    "count": "{{count}} questions"
+  },
+  "billing": {
+    "nav": "Intégrations et facturation",
+    "title": "Intégrations et facturation",
+    "description": "Les entreprises qui intègrent AAP dans leurs propres applications, et leur usage. Vous recevez un e-mail chaque fois qu'une entreprise crée une clé d'intégration.",
+    "kpi": {
+      "companies": "Entreprises intégrées",
+      "keys": "Clés actives",
+      "sessions": "Sessions intégrées",
+      "actions": "Actions intégrées"
+    },
+    "usageTitle": "Usage mensuel",
+    "usageHint": "Par entreprise pour le mois choisi : la base des factures. Téléchargez le CSV pour votre outil comptable.",
+    "month": "Mois",
+    "downloadCsv": "Télécharger le CSV",
+    "downloadFailed": "Le téléchargement a échoué. Réessayez.",
+    "noUsage": "Aucune activité d'intégration ce mois-ci.",
+    "keysTitle": "Toutes les clés d'intégration",
+    "keysHint": "Qui a créé chaque clé, où elle peut fonctionner et son usage sur les 30 derniers jours. Les secrets ne sont jamais affichés.",
+    "orgKeysTitle": "Clés d'intégration",
+    "orgNoKeys": "Cette entreprise n'a créé aucune clé d'intégration.",
+    "empty": "Aucune entreprise n'intègre encore AAP",
+    "emptyHint": "Les clés apparaissent ici dès qu'une entreprise en crée une.",
+    "never": "Jamais",
+    "active": "Active",
+    "revoked": "Révoquée",
+    "col": {
+      "organization": "Entreprise",
+      "key": "Clé",
+      "role": "Rôle",
+      "tables": "Tables",
+      "sites": "Sites autorisés",
+      "createdBy": "Créée par",
+      "lastUsed": "Dernière utilisation",
+      "sessions": "Sessions (30 j)",
+      "actions": "Actions (30 j)",
+      "status": "Statut",
+      "activeKeys": "Clés actives",
+      "keysCreated": "Clés créées",
+      "visitors": "Visiteurs"
+    }
+  },
+  "orgAlerts": {
+    "contactSupport": "Contacter le support",
+    "hide": "Masquer cet avis"
   }
 }

@@ -1,8 +1,11 @@
 import {
   CornerDownLeft,
   Filter,
+  HeartHandshake,
+  History as HistoryIcon,
   Loader2,
   PencilLine,
+  RotateCcw,
   Sparkles,
   TriangleAlert,
   X,
@@ -22,8 +25,14 @@ import { ErrorMessage } from '@/components/ui/error-message'
 import { Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/misc'
 import { Cell } from '@/features/data/cell'
-import { type AIAnswer, type AIIntent, useAIStatus, useAskAI } from '@/features/data/overview-api'
-import { formatDate, formatNumber } from '@/lib/format'
+import {
+  type AIAnswer,
+  type AIIntent,
+  useAIHistory,
+  useAIStatus,
+  useAskAI,
+} from '@/features/data/overview-api'
+import { formatDate, formatDateTime, formatNumber, formatRelative } from '@/lib/format'
 import type { CellValue, FieldView, QueryFilter, RecordItem, ResourceView } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -222,6 +231,21 @@ function Answer({
 }) {
   const { t } = useTranslation()
   const intent = answer.intent
+  if (answer.kind === 'care') {
+    return (
+      <div
+        className="border-primary/30 bg-primary/5 flex gap-3 rounded-xl border p-4 text-sm"
+        role="status"
+      >
+        <HeartHandshake className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
+        <div className="space-y-1.5">
+          <p className="font-semibold">{t('ai.care.title')}</p>
+          <p>{t('ai.care.body')}</p>
+          <p className="text-muted-foreground">{t('ai.care.help')}</p>
+        </div>
+      </div>
+    )
+  }
   if (answer.kind === 'unsupported' || answer.kind === 'refused') {
     return (
       <div
@@ -346,8 +370,11 @@ export function AskPanel({
   const { t } = useTranslation()
   const [question, setQuestion] = useState('')
   const [history, setHistory] = useState<Exchange[]>([])
+  const [conversationId, setConversationId] = useState<string | null>(null)
   const ask = useAskAI(resource.id)
   const status = useAIStatus()
+  const earlier = useAIHistory(resource.id)
+  const [showEarlier, setShowEarlier] = useState(false)
   const examples = useMemo(() => suggestions(resource, t), [resource, t])
 
   const submit = (text: string) => {
@@ -356,10 +383,16 @@ export function AskPanel({
     const id = Date.now()
     setHistory((h) => [{ id, question: q }, ...h].slice(0, 10))
     setQuestion('')
-    ask.mutate(q, {
-      onSuccess: (answer) => setHistory((h) => h.map((x) => (x.id === id ? { ...x, answer } : x))),
-      onError: (error) => setHistory((h) => h.map((x) => (x.id === id ? { ...x, error } : x))),
-    })
+    ask.mutate(
+      { question: q, conversationId },
+      {
+        onSuccess: (answer) => {
+          if (answer.conversation_id) setConversationId(answer.conversation_id)
+          setHistory((h) => h.map((x) => (x.id === id ? { ...x, answer } : x)))
+        },
+        onError: (error) => setHistory((h) => h.map((x) => (x.id === id ? { ...x, error } : x))),
+      },
+    )
   }
 
   return (
@@ -431,6 +464,45 @@ export function AskPanel({
         </div>
         <p className="text-muted-foreground text-xs">{t('ai.privacy')}</p>
       </form>
+
+      {(earlier.data?.length ?? 0) > 0 && (
+        <div className="mt-3">
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs"
+            aria-expanded={showEarlier}
+            onClick={() => setShowEarlier((v) => !v)}
+          >
+            <HistoryIcon className="size-3.5" aria-hidden />
+            {t('ai.earlier', { count: earlier.data?.length ?? 0 })}
+          </button>
+          {showEarlier && (
+            <ul className="mt-2 divide-y rounded-lg border">
+              {earlier.data?.map((item) => (
+                <li key={item.id} className="flex items-start gap-3 px-3 py-2 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{item.question}</p>
+                    <p className="text-muted-foreground truncate text-xs">
+                      <span title={formatDateTime(item.created_at)}>
+                        {formatRelative(item.created_at)}
+                      </span>
+                      {item.result_summary && ` · ${item.result_summary}`}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => submit(item.question)}
+                  >
+                    <RotateCcw /> {t('ai.askAgain')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {history.length > 0 && (
         <ol className="mt-4 space-y-4 border-t pt-4">

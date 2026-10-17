@@ -85,7 +85,13 @@ Known gaps carried forward:
 - ✅ Answers: matching records (apply to the table), charts (bar/line), refusals with
   the reason, and change proposals opened as a prefilled form — never executed by AI.
 - ✅ One retry on invalid output, `AI_UNAVAILABLE` when the model is down, per-user rate
-  limit, questions not stored. Tested with a fake model (prompt contents, refusals,
+  limit.
+- ✅ AI history: each member's (and embedded visitor's) own earlier questions in the
+  panel with "ask again", conversation threads, 90-day retention.
+- ✅ Safety: en/fr/ar classifier (self-harm, violence, prompt injection, credentials,
+  SQL injection, abuse, sexual, out of bounds); self-harm gets a support message with
+  no model call and alerts the safety contact; super admin "AI conversations" page
+  (KPIs, daily flagged chart, reasons, filters, thread, review with note). Tested with a fake model (prompt contents, refusals,
   proposals not executed, failures, isolation) and in the browser against a stand-in.
 - ⬜ AI evaluation dataset (§47) run against the real `qwen2.5:7b` (needs Ollama with
   the model pulled; not reachable from the build environment).
@@ -116,6 +122,14 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   allow-list, preview, `embed.js`) — see [`EMBEDDING.md`](EMBEDDING.md).
 - ✅ Contact inbox for the super admin (dashboard, list, reply by email) and sign-up /
   sign-in drill-down on the back-office overview.
+- ✅ Back-office drill-downs: failed/denied events per day (action, reason, company,
+  user, request ID) and connection health per status (company, project, database,
+  tables, last error, owner, check now).
+- ✅ Company alerts: super admin alerts owners / technical team / everyone (email +
+  in-app banner, resolve); automatic alert when a healthy connection breaks, resolved on
+  recovery; "message owner" opens a support conversation.
+- ✅ Embeds & billing: email when a company creates an embed key, every company's keys
+  with usage, monthly usage per company and CSV export for invoices.
 - ⬜ PDF export, general API keys, webhooks.
 - ⬜ Real-time push for the messenger (polling today).
 - ✅ Public website: home, how it works, pricing, why trust us, contact, terms and

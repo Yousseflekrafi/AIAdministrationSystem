@@ -177,6 +177,23 @@ export async function apiDownload(
   return { blob: await response.blob(), filename }
 }
 
+/** GET a file (CSV reports). Same auth and refresh behavior as `api`. */
+export async function apiGetFile(path: string): Promise<{ blob: Blob; filename: string }> {
+  const send = () => {
+    const token = useAuthStore.getState().accessToken
+    return fetch(`${API_BASE}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'same-origin',
+    })
+  }
+  let response = await send()
+  if (response.status === 401 && (await refreshSession())) response = await send()
+  if (!response.ok) throw await toApiError(response)
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'report.csv'
+  return { blob: await response.blob(), filename }
+}
+
 /** Hand a blob to the browser as a file download. */
 export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)

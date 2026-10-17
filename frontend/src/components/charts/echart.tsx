@@ -32,6 +32,7 @@ export function EChart({
   className,
   dimmed = false,
   onPointClick,
+  pointAxis = 'x',
 }: {
   build: (tokens: ChartTokens) => ChartOption
   height?: number
@@ -41,6 +42,8 @@ export function EChart({
   dimmed?: boolean
   /** Index of the clicked category (bar, point, or anywhere in that day's column). */
   onPointClick?: (index: number) => void
+  /** Which axis holds the categories: 'y' for horizontal (ranked) bars. */
+  pointAxis?: 'x' | 'y'
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const chart = useRef<echarts.ECharts | null>(null)
@@ -81,7 +84,8 @@ export function EChart({
     const handler = (event: { offsetX: number; offsetY: number }) => {
       const point = [event.offsetX, event.offsetY]
       if (!instance.containPixel('grid', point)) return
-      const [index] = instance.convertFromPixel('grid', point)
+      const coords = instance.convertFromPixel('grid', point)
+      const index = coords[pointAxis === 'y' ? 1 : 0]
       const target = hovered ?? (typeof index === 'number' ? Math.round(index) : null)
       if (target !== null && target >= 0) clickRef.current?.(target)
     }
@@ -91,7 +95,7 @@ export function EChart({
       zr.off('click', handler)
       instance.off('updateAxisPointer', onPointer)
     }
-  }, [clickable])
+  }, [clickable, pointAxis])
 
   useEffect(() => {
     chart.current?.setOption(
@@ -109,6 +113,9 @@ export function EChart({
       ref={ref}
       role="img"
       aria-label={label}
+      // ECharts mirrors RTL charts itself (inverse axes, label sides); an inherited
+      // dir="rtl" would flip the SVG text anchors a second time and hide labels.
+      dir="ltr"
       style={{ height }}
       className={cn('w-full transition-opacity', dimmed && 'opacity-60', className)}
     />

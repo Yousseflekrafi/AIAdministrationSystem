@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -300,7 +301,9 @@ function Thread({ conversation, onBack }: { conversation: Conversation; onBack: 
 export function MessengerPage() {
   const { t } = useTranslation()
   const { data: conversations, isLoading, error } = useConversations()
-  const [activeId, setActiveId] = useState<string | null>(null)
+  // Deep link (e.g. "Message owner" in the back office) opens that thread directly.
+  const [params] = useSearchParams()
+  const [activeId, setActiveId] = useState<string | null>(params.get('conversation'))
   const [composing, setComposing] = useState(false)
   const active = useMemo(
     () => conversations?.find((c) => c.id === activeId) ?? null,

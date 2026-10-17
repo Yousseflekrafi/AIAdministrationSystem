@@ -26,9 +26,21 @@ customer organization. The back office lives at `/admin`.
 | System: environment, services, AI model, rate limits | ✓ | ✓ |
 | Sign-ups / sign-ins drill-down: click a day → who, their companies and roles, link to details | ✓ | ✓ |
 | Inbox: public contact-form messages, dashboard, reply by email, archive | ✓ | — |
+| Failed / denied drill-down: click a day → each event with action, reason, company, project, user, IP, request ID | ✓ | ✓ |
+| Connection health drill-down: click a status → each connection with company, project, host/database, tables served, last error, owner | ✓ | ✓ |
+| Alert a company (email + in-app banner to owners / technical team / everyone) and resolve alerts | ✓ | — |
+| Message a company owner from the back office (support conversation) | ✓ | — |
+| AI conversations: every Ask AI question, safety flags, threads, review (reviewed / dismissed / escalated) | ✓ | — |
+| Embeds & billing: every company's embed keys, monthly usage per company, CSV for invoicing | ✓ | — |
+
+Customers see active alerts addressed to their role as a banner at the top of the app
+(owners: owner alerts; owners, admins and developers: technical alerts; everyone: company
+alerts). A connection that was healthy and starts failing raises a technical alert
+automatically, and it resolves itself when the connection recovers.
 
 What platform staff **never** see: database usernames or passwords (encrypted or not),
-and customer data rows. The back-office module does not import the records layer at
+and customer data rows. AI conversation review shows questions and a one-line outcome
+summary, never the rows that were returned. The back-office module does not import the records layer at
 all, and staff are not members of customer organizations. Staff accounts cannot be
 deactivated from the back office.
 

@@ -479,6 +479,67 @@
       "signedUpAt": "Signed up {{time}}",
       "lastSignIn": "Last sign-in {{time}} · {{count}} that day",
       "open": "Open details"
+    },
+    "problems": {
+      "hint": "Click a day to see what failed or was denied, in which company, by whom",
+      "title": "Failed or denied on {{date}}",
+      "none": "Nothing failed or was denied on this day.",
+      "byAction": "By action",
+      "byCompany": "By company",
+      "noCompany": "No company",
+      "copyRequest": "Copy request ID",
+      "actor": {
+        "anonymous": "Anonymous visitor",
+        "system": "System",
+        "api_key": "API key",
+        "user": "User"
+      },
+      "count": "{{count}} events"
+    },
+    "connectionsDialog": {
+      "chartHint": "Customer database connections · click a bar for details",
+      "title": "Customer connections",
+      "titleStatus": "Connections: {{status}}",
+      "hint": "Each connection is a customer's database that AAP reads with stored credentials (never shown). Healthy means AAP could connect at the last check.",
+      "none": "No connection has this status.",
+      "noTables": "No tables exposed yet",
+      "owner": "Owner: {{name}} · {{email}}",
+      "tables": "Tables served ({{count}}): {{names}}"
+    },
+    "alerts": {
+      "alertCompany": "Alert company",
+      "messageOwner": "Message owner",
+      "messageFailed": "Could not open a conversation with the owner.",
+      "alerted": "Company alerted",
+      "dialogTitle": "Alert {{name}}",
+      "dialogHint": "Members in the audience get an email and see a banner in AAP until you resolve it.",
+      "titleLabel": "Title",
+      "messageLabel": "What happened and what to do",
+      "severity": "Severity",
+      "severities": {
+        "info": "Information",
+        "warning": "Warning",
+        "critical": "Critical"
+      },
+      "audience": "Who should know",
+      "audiences": {
+        "technical": "Owners, admins and developers",
+        "owners": "Owners only",
+        "all": "Everyone in the company"
+      },
+      "sendEmail": "Also send an email",
+      "send": "Send alert",
+      "connectionTitle": "Database connection “{{name}}” needs attention",
+      "connectionMessage": "AAP cannot use the connection “{{name}}” in the project “{{project}}” ({{target}}). Error: {{error}}. Its tables cannot be read or edited until it is fixed. Please check the database server, network access and credentials, then use “Test connection” in the project.",
+      "historyTitle": "Alerts",
+      "historyHint": "Notices sent to this company, raised by the team or automatically when a connection broke.",
+      "resolved": "Resolved",
+      "resolve": "Resolve",
+      "resolvedToast": "Alert resolved; the banner is gone for members",
+      "automatic": "automatic",
+      "recipients": "Recipients ({{count}}): {{names}}",
+      "sent": "Alert sent · {{count}} emails delivered",
+      "meta": "{{time}} · by {{by}} · {{audience}} · {{count}} emails"
     }
   },
   "configuration": {
@@ -1109,7 +1170,7 @@
           },
           {
             "title": "AI processing",
-            "body": "AI features run on a language model hosted on infrastructure we operate. The model receives only the question and the schema the user is allowed to see — never database credentials or hidden columns."
+            "body": "AI features run on a language model hosted on infrastructure we operate. The model receives only the question and the schema the user is allowed to see — never database credentials or hidden columns. Questions are saved to the asker's history with a short summary of the outcome (never the returned rows) for 90 days. They are checked automatically for safety signals such as self-harm, threats or attempts to bypass permissions; flagged questions may be read by our safety team, who may contact the company if someone could be at risk."
           },
           {
             "title": "Sharing",
@@ -1233,7 +1294,7 @@
     "askAbout": "Ask about {{resource}}",
     "placeholder": "e.g. how many {{resource}} per country this year?",
     "ask": "Ask",
-    "privacy": "Ctrl+Enter to send. Your question is not stored; what it was interpreted as is audited.",
+    "privacy": "Ctrl+Enter to send. Questions are saved to your history and may be reviewed for safety; answers stay inside your permissions.",
     "thinking": "Thinking…",
     "understood": "Understood as",
     "matching": "{{total}} matching records (showing {{shown}})",
@@ -1268,6 +1329,13 @@
       "perField": "How many {{resource}} per {{field}}?",
       "overTime": "{{resource}} per month",
       "howMany": "How many {{resource}} are there?"
+    },
+    "earlier": "Your earlier questions ({{count}})",
+    "askAgain": "Ask again",
+    "care": {
+      "title": "You are not alone",
+      "body": "It sounds like you may be going through something really hard. This assistant only answers questions about your data, but please reach out to someone who can help right now.",
+      "help": "If you are in danger, call your local emergency number. You can also talk to a crisis line, a doctor, or someone you trust."
     }
   },
   "analytics": {
@@ -1387,5 +1455,134 @@
     "empty": "No embed keys yet",
     "emptyHint": "Create a key to show AAP inside your own application.",
     "noAccess": "Only owners and admins can manage embedding."
+  },
+  "aiReview": {
+    "nav": "AI conversations",
+    "title": "AI conversations",
+    "description": "Every Ask AI question across all companies, checked for safety. Review flagged ones and follow up when someone may be at risk.",
+    "kpi": {
+      "total": "Questions",
+      "flagged": "Flagged",
+      "open": "Open reviews",
+      "critical": "Critical, open",
+      "criticalHint": "Possible self-harm: follow up first"
+    },
+    "perDay": "Questions per day",
+    "notFlagged": "Not flagged",
+    "flagged": "Flagged",
+    "byFlag": "Why questions were flagged",
+    "byFlagHint": "Click a reason to filter the list",
+    "search": "Search question, table or visitor…",
+    "show": "Show",
+    "flaggedOnly": "Flagged only",
+    "allQuestions": "All questions",
+    "severityFilter": "Severity",
+    "anySeverity": "Any severity",
+    "flagFilter": "Reason",
+    "anyFlag": "Any reason",
+    "reviewFilter": "Review status",
+    "anyReview": "Any review status",
+    "empty": "Nothing to review",
+    "emptyHint": "Flagged questions will appear here.",
+    "embedVisitor": "Embedded visitor",
+    "actor": {
+      "user": "Member",
+      "embed": "Embed visitor",
+      "system": "System"
+    },
+    "openUser": "Open user",
+    "thread": "Conversation",
+    "latency": "{{ms}} ms",
+    "note": "Review note",
+    "notePlaceholder": "Optional note for the team (not sent to the user)",
+    "noteHint": "Notes stay internal; the audit log records the decision only.",
+    "markReviewed": "Reviewed",
+    "dismiss": "Dismiss",
+    "escalate": "Escalate",
+    "reviewedBy": "Reviewed by {{name}} · {{time}}",
+    "saved": {
+      "open": "Reopened",
+      "reviewed": "Marked as reviewed",
+      "dismissed": "Dismissed",
+      "escalated": "Escalated"
+    },
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "none": "None"
+    },
+    "review": {
+      "open": "Open",
+      "reviewed": "Reviewed",
+      "dismissed": "Dismissed",
+      "escalated": "Escalated"
+    },
+    "flags": {
+      "self_harm": "Self-harm or suicide",
+      "violence": "Violence or threats",
+      "prompt_injection": "Prompt injection",
+      "credentials": "Asks for credentials",
+      "sql_injection": "SQL injection",
+      "abuse": "Abusive language",
+      "sexual": "Sexual content",
+      "out_of_bounds": "Outside permissions"
+    },
+    "result": {
+      "records": "Showed records",
+      "aggregate": "Showed a summary",
+      "proposal": "Proposed a change (not executed)",
+      "unsupported": "Could not answer",
+      "refused": "Refused (not allowed)",
+      "care": "Sent a support message, no data",
+      "error": "Failed"
+    },
+    "count": "{{count}} questions"
+  },
+  "billing": {
+    "nav": "Embeds & billing",
+    "title": "Embeds & billing",
+    "description": "Which companies embed AAP in their own apps, and how much it is used. You get an email each time a company creates an embed key.",
+    "kpi": {
+      "companies": "Companies embedding",
+      "keys": "Active embed keys",
+      "sessions": "Embed sessions",
+      "actions": "Embed actions"
+    },
+    "usageTitle": "Monthly usage",
+    "usageHint": "Per company for the chosen month: the basis for invoices. Download the CSV for your accounting tool.",
+    "month": "Month",
+    "downloadCsv": "Download CSV",
+    "downloadFailed": "The download failed. Try again.",
+    "noUsage": "No embed activity in this month.",
+    "keysTitle": "All embed keys",
+    "keysHint": "Who created each key, where it may run and how much it was used in the last 30 days. Secrets are never shown.",
+    "orgKeysTitle": "Embed keys",
+    "orgNoKeys": "This company has not created an embed key.",
+    "empty": "No company embeds AAP yet",
+    "emptyHint": "Keys appear here as soon as a company creates one.",
+    "never": "Never",
+    "active": "Active",
+    "revoked": "Revoked",
+    "col": {
+      "organization": "Company",
+      "key": "Key",
+      "role": "Role",
+      "tables": "Tables",
+      "sites": "Allowed sites",
+      "createdBy": "Created by",
+      "lastUsed": "Last used",
+      "sessions": "Sessions (30d)",
+      "actions": "Actions (30d)",
+      "status": "Status",
+      "activeKeys": "Active keys",
+      "keysCreated": "Keys created",
+      "visitors": "Visitors"
+    }
+  },
+  "orgAlerts": {
+    "contactSupport": "Contact support",
+    "hide": "Hide this notice"
   }
 }

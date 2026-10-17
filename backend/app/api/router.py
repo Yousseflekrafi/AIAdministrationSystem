@@ -1,13 +1,16 @@
 from fastapi import APIRouter
 
+from app.ai.admin_router import router as ai_review_router
 from app.ai.router import router as ai_router
 from app.ai.router import status_router as ai_status_router
+from app.alerts.router import router as alerts_router
 from app.analytics.router import router as analytics_router
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.contact.admin_router import router as contact_inbox_router
 from app.contact.router import router as contact_router
 from app.database_connections.router import router as connections_router
+from app.embed.admin_router import router as embed_billing_router
 from app.embed.router import ai_router as embed_ai_router
 from app.embed.router import manage_router as embed_manage_router
 from app.embed.router import public_router as embed_public_router
@@ -36,13 +39,16 @@ api_router.include_router(resources_router)
 api_router.include_router(records_router)
 api_router.include_router(ai_router)
 api_router.include_router(ai_status_router)
+api_router.include_router(ai_review_router)
 api_router.include_router(monitoring_router)
 api_router.include_router(analytics_router)
 api_router.include_router(insights_router)
 api_router.include_router(platform_admin_router)
+api_router.include_router(alerts_router)
 api_router.include_router(user_history_router)
 api_router.include_router(messaging_router)
 api_router.include_router(embed_manage_router)
+api_router.include_router(embed_billing_router)
 api_router.include_router(embed_public_router)
 api_router.include_router(embed_records_router)
 api_router.include_router(embed_ai_router)

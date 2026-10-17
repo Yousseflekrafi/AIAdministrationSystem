@@ -6,6 +6,7 @@ import { Navigate, Outlet } from 'react-router'
 
 import { EmailVerificationBanner } from '@/features/auth/email-verification-banner'
 import { useActiveOrganization } from '@/features/organizations/api'
+import { OrganizationAlertBanner } from '@/features/organizations/alert-banner'
 import { OrganizationOnboarding } from '@/features/organizations/onboarding'
 import { CreateProjectDialog } from '@/features/projects/create-project-dialog'
 import { useAuthStore } from '@/stores/auth-store'
@@ -60,6 +61,7 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
         <EmailVerificationBanner />
+        <OrganizationAlertBanner organizationId={organization.id} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-8">
             <Outlet />

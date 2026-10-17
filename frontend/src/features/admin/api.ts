@@ -313,3 +313,289 @@ export function useInboxAction(id: string) {
     },
   })
 }
+
+// --- AI conversations (safety review, super admin) ----------------------------------
+
+export type AISeverity = 'none' | 'low' | 'medium' | 'high' | 'critical'
+export type AIReviewStatus = 'open' | 'reviewed' | 'dismissed' | 'escalated'
+
+export interface AIInteractionRow {
+  id: string
+  created_at: string
+  conversation_id: string
+  organization_id: string | null
+  organization_name: string | null
+  resource_label: string
+  actor_kind: 'user' | 'embed' | 'system'
+  actor_user_id: string | null
+  actor_name: string | null
+  actor_email: string | null
+  question: string
+  intent: Record<string, unknown> | null
+  result_kind: string
+  result_summary: string | null
+  status: 'success' | 'failure' | 'denied'
+  model: string | null
+  latency_ms: number | null
+  flags: string[]
+  severity: AISeverity
+  review_status: AIReviewStatus | null
+  reviewed_by_name: string | null
+  reviewed_at: string | null
+  review_note: string | null
+}
+
+export interface AIReviewStats {
+  days: number
+  daily: { date: string; total: number; flagged: number }[]
+  by_flag: { name: string; count: number }[]
+  by_severity: { name: string; count: number }[]
+  total: number
+  flagged: number
+  open_reviews: number
+  critical_open: number
+}
+
+export function useAIReviewStats(enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'ai', 'stats'],
+    queryFn: ({ signal }) => api<AIReviewStats>('/admin/ai/stats', { signal }),
+    enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useAIInteractions(filters: {
+  flagged?: boolean
+  severity?: string
+  flag?: string
+  review_status?: string
+  search?: string
+}) {
+  return useQuery({
+    queryKey: ['admin', 'ai', 'list', filters],
+    queryFn: ({ signal }) =>
+      api<{ items: AIInteractionRow[]; total: number }>('/admin/ai/interactions', {
+        query: {
+          ...filters,
+          flagged: filters.flagged === undefined ? undefined : String(filters.flagged),
+          page_size: 100,
+        },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useAIInteraction(id: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'ai', 'interaction', id],
+    queryFn: ({ signal }) =>
+      api<AIInteractionRow>(`/admin/ai/interactions/${id ?? ''}`, { signal }),
+    enabled: Boolean(id),
+  })
+}
+
+export function useAIConversation(conversationId: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'ai', 'conversation', conversationId],
+    queryFn: ({ signal }) =>
+      api<AIInteractionRow[]>(`/admin/ai/conversations/${conversationId ?? ''}`, { signal }),
+    enabled: Boolean(conversationId),
+  })
+}
+
+export function useReviewAI() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      review_status,
+      note,
+    }: {
+      id: string
+      review_status: AIReviewStatus
+      note?: string
+    }) =>
+      api<AIInteractionRow>(`/admin/ai/interactions/${id}`, {
+        method: 'PATCH',
+        body: { review_status, note: note || null },
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'ai'] }),
+  })
+}
+
+// --- Embeds & billing (super admin) --------------------------------------------------
+
+export interface EmbedKeyBillingRow {
+  id: string
+  organization_id: string
+  organization_name: string
+  name: string
+  key_prefix: string
+  role: string
+  tables: string[]
+  allowed_origins: string[]
+  created_at: string
+  created_by_name: string | null
+  created_by_email: string | null
+  last_used_at: string | null
+  revoked_at: string | null
+  sessions_30d: number
+  actions_30d: number
+}
+
+export interface EmbedUsageReport {
+  month: string
+  rows: {
+    organization_id: string
+    organization_name: string
+    active_keys: number
+    keys_created: number
+    sessions: number
+    visitors: number
+    actions: number
+  }[]
+}
+
+export function useEmbedKeysBilling(organizationId?: string, enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'embeds', organizationId ?? 'all'],
+    queryFn: ({ signal }) =>
+      api<EmbedKeyBillingRow[]>('/admin/embeds', {
+        query: { organization_id: organizationId },
+        signal,
+      }),
+    enabled,
+  })
+}
+
+export function useEmbedUsage(month: string) {
+  return useQuery({
+    queryKey: ['admin', 'embeds', 'usage', month],
+    queryFn: ({ signal }) =>
+      api<EmbedUsageReport>('/admin/embeds/usage', { query: { month }, signal }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+// --- Overview drill-downs and company alerts ------------------------------------------
+
+export interface ProblemEvent extends AuditLogEntry {
+  actor_name: string | null
+  actor_email: string | null
+  organization_name: string | null
+  project_name: string | null
+}
+
+export function useProblemsByDay(day: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'problems', day],
+    queryFn: ({ signal }) =>
+      api<ProblemEvent[]>('/admin/problems', { query: { day: day ?? '' }, signal }),
+    enabled: Boolean(day),
+  })
+}
+
+export interface ConnectionHealthRow extends AdminConnection {
+  organization_id: string
+  organization_name: string
+  project_id: string
+  project_name: string
+  tables: string[]
+  owner_id: string | null
+  owner_name: string | null
+  owner_email: string | null
+  open_alert: boolean
+}
+
+export function useConnectionHealth(status: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'connections', status ?? 'all'],
+    queryFn: ({ signal }) =>
+      api<ConnectionHealthRow[]>('/admin/connections', {
+        query: { status: status ?? undefined },
+        signal,
+      }),
+    enabled,
+  })
+}
+
+export type AlertSeverity = 'info' | 'warning' | 'critical'
+export type AlertAudience = 'owners' | 'technical' | 'all'
+
+export interface OrganizationAlert {
+  id: string
+  created_at: string
+  organization_id: string
+  organization_name: string | null
+  project_id: string | null
+  connection_id: string | null
+  severity: AlertSeverity
+  audience: AlertAudience
+  title: string
+  message: string
+  automatic: boolean
+  created_by_name: string | null
+  emailed: number
+  resolved_at: string | null
+}
+
+export function useOrgAlerts(organizationId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'alerts', organizationId],
+    queryFn: ({ signal }) =>
+      api<OrganizationAlert[]>('/admin/alerts', {
+        query: { organization_id: organizationId, limit: 20 },
+        signal,
+      }),
+    enabled: enabled && Boolean(organizationId),
+  })
+}
+
+export function useAlertRecipients(organizationId: string | null, audience: AlertAudience) {
+  return useQuery({
+    queryKey: ['admin', 'alert-recipients', organizationId, audience],
+    queryFn: ({ signal }) =>
+      api<{ id: string; full_name: string; email: string }[]>(
+        `/admin/organizations/${organizationId ?? ''}/alert-recipients`,
+        { query: { audience }, signal },
+      ),
+    enabled: Boolean(organizationId),
+  })
+}
+
+export function useRaiseAlert(organizationId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: {
+      title: string
+      message: string
+      severity: AlertSeverity
+      audience: AlertAudience
+      connection_id?: string | null
+      send_email: boolean
+    }) =>
+      api<OrganizationAlert>(`/admin/organizations/${organizationId}/alerts`, {
+        method: 'POST',
+        body,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'alerts'] })
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'connections'] })
+    },
+  })
+}
+
+export function useResolveAlert() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      api<OrganizationAlert>(`/admin/alerts/${id}/resolve`, { method: 'POST' }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'alerts'] })
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'connections'] })
+    },
+  })
+}

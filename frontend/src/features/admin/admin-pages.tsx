@@ -1,4 +1,4 @@
-import { RefreshCw, Search } from 'lucide-react'
+import { CheckCheck, Megaphone, RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -29,8 +29,15 @@ import {
   useAdminOverview,
   useAdminSystem,
   useAdminUsers,
+  useEmbedKeysBilling,
+  useOrgAlerts,
+  useResolveAlert,
 } from './api'
+import { type AlertDraft, MessageOwnerButton, RaiseAlertDialog } from './alert-dialog'
+import { ConnectionsDialog } from './connections-dialog'
 import { DayUsersDialog } from './day-users-dialog'
+import { EmbedKeysTable } from './embed-billing-page'
+import { ProblemsDialog } from './problems-dialog'
 
 function Services({ services }: { services: ServiceHealth | undefined }) {
   const { t } = useTranslation()
@@ -79,15 +86,17 @@ const connectionColor = (item: { name: string }, tk: ChartTokens) =>
 export function AdminOverviewPage() {
   const { t } = useTranslation()
   const [drill, setDrill] = useState<{ kind: 'signup' | 'signin'; day: string } | null>(null)
+  const [problemDay, setProblemDay] = useState<string | null>(null)
+  const [connectionStatus, setConnectionStatus] = useState<string | null | undefined>(undefined)
   const { data, error } = useAdminOverview()
   const analytics = usePlatformAnalytics()
   const a = analytics.data
   const connections = useMemo(
     () =>
-      (a?.connections_by_status ?? []).map((c) => ({
-        ...c,
-        label: t(`connectionStatus.${c.name}`),
-      })),
+      (a?.connections_by_status ?? [])
+        // Only statuses that have connections: every bar opens a non-empty list.
+        .filter((c) => c.count > 0)
+        .map((c) => ({ ...c, label: t(`connectionStatus.${c.name}`) })),
     [a, t],
   )
   return (
@@ -111,6 +120,12 @@ export function AdminOverviewPage() {
         day={drill?.day ?? null}
         onClose={() => setDrill(null)}
       />
+      <ProblemsDialog day={problemDay} onClose={() => setProblemDay(null)} />
+      <ConnectionsDialog
+        status={connectionStatus ?? null}
+        open={connectionStatus !== undefined}
+        onClose={() => setConnectionStatus(undefined)}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <DailyLineChart
           title={t('charts.signups')}
@@ -131,15 +146,18 @@ export function AdminOverviewPage() {
         <ActivityChart
           className="lg:col-span-2"
           title={t('charts.platformActivity')}
+          caption={t('admin.problems.hint', { days: a?.days ?? 30 })}
           data={a?.activity}
           loading={analytics.isLoading}
+          onDayClick={setProblemDay}
         />
         <RankedChart
           title={t('charts.connectionHealth')}
           items={connections}
-          caption={t('admin.connections').toLowerCase()}
+          caption={t('admin.connectionsDialog.chartHint')}
           colorFor={connectionColor}
           loading={analytics.isLoading}
+          onItemClick={(item) => setConnectionStatus(item.name)}
         />
         <RankedChart
           title={t('charts.topOrganizations')}
@@ -233,15 +251,23 @@ export function AdminOrganizationDetailPage() {
   const { data, isLoading, error } = useAdminOrganization(organizationId)
   const action = useAdminAction()
   const canManage = useAdminCan('platform.organizations.manage')
+  const canBilling = useAdminCan('platform.billing.read')
+  const embedKeys = useEmbedKeysBilling(organizationId, canBilling && Boolean(organizationId))
+  const canAlert = useAdminCan('platform.alerts.manage')
+  const alerts = useOrgAlerts(organizationId)
+  const resolveAlert = useResolveAlert()
+  const [alertDraft, setAlertDraft] = useState<AlertDraft | null>(null)
   const [confirm, setConfirm] = useState(false)
 
   if (isLoading) return <Skeleton className="h-64" />
   if (error || !data) return <ErrorMessage error={error} />
   const org = data.organization
   const suspended = org.status === 'suspended'
+  const owner = data.members.find((m) => m.role === 'owner')
 
   return (
     <>
+      <RaiseAlertDialog draft={alertDraft} onClose={() => setAlertDraft(null)} />
       <PageHeader
         title={org.name}
         description={`${org.slug} · ${t('admin.created')} ${formatDate(org.created_at)}`}
@@ -250,6 +276,23 @@ export function AdminOrganizationDetailPage() {
             <Badge tone={suspended ? 'warning' : 'success'}>
               {t(`admin.orgStatus.${org.status}`)}
             </Badge>
+            {canManage && (
+              <MessageOwnerButton
+                ownerId={owner?.user_id ?? null}
+                organizationId={org.id}
+                size="default"
+              />
+            )}
+            {canAlert && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setAlertDraft({ organizationId: org.id, organizationName: org.name })
+                }
+              >
+                <Megaphone /> {t('admin.alerts.alertCompany')}
+              </Button>
+            )}
             {canManage &&
               (suspended ? (
                 <Button
@@ -364,6 +407,85 @@ export function AdminOrganizationDetailPage() {
             </CardContent>
           </Card>
         ))}
+
+        {(alerts.data?.length ?? 0) > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('admin.alerts.historyTitle')}</CardTitle>
+              <CardDescription>{t('admin.alerts.historyHint')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y rounded-lg border">
+                {alerts.data?.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-start gap-3 p-3 text-sm">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="flex flex-wrap items-center gap-2 font-medium">
+                        <Badge
+                          tone={
+                            a.severity === 'critical'
+                              ? 'destructive'
+                              : a.severity === 'warning'
+                                ? 'warning'
+                                : 'neutral'
+                          }
+                        >
+                          {t(`admin.alerts.severities.${a.severity}`)}
+                        </Badge>
+                        {a.title}
+                        {a.resolved_at && (
+                          <Badge tone="success">{t('admin.alerts.resolved')}</Badge>
+                        )}
+                      </p>
+                      <p className="text-muted-foreground whitespace-pre-wrap">{a.message}</p>
+                      <p className="text-muted-foreground text-xs">
+                        {t('admin.alerts.meta', {
+                          time: formatDateTime(a.created_at),
+                          by: a.automatic
+                            ? t('admin.alerts.automatic')
+                            : (a.created_by_name ?? '—'),
+                          audience: t(`admin.alerts.audiences.${a.audience}`),
+                          count: a.emailed,
+                        })}
+                      </p>
+                    </div>
+                    {canAlert && !a.resolved_at && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={resolveAlert.isPending && resolveAlert.variables === a.id}
+                        onClick={() =>
+                          resolveAlert.mutate(a.id, {
+                            onSuccess: () => toast.success(t('admin.alerts.resolvedToast')),
+                          })
+                        }
+                      >
+                        <CheckCheck /> {t('admin.alerts.resolve')}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
+        {canBilling && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('billing.orgKeysTitle')}</CardTitle>
+              <CardDescription>{t('billing.keysHint')}</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {embedKeys.isLoading ? (
+                <Skeleton className="m-5 h-16" />
+              ) : !embedKeys.data?.length ? (
+                <p className="text-muted-foreground px-6 pb-6 text-sm">{t('billing.orgNoKeys')}</p>
+              ) : (
+                <EmbedKeysTable rows={embedKeys.data} showOrganization={false} />
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <ActivityChart title={t('charts.orgActivity')} data={data.activity} />
 

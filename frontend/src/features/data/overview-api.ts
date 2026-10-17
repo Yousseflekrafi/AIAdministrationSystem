@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, apiDownload, saveBlob } from '@/lib/api'
 import { isEmbedPage } from '@/lib/embed-mode'
@@ -124,7 +124,7 @@ export interface AIAggregate {
 }
 
 export interface AIAnswer {
-  kind: 'records' | 'aggregate' | 'proposal' | 'unsupported' | 'refused'
+  kind: 'records' | 'aggregate' | 'proposal' | 'unsupported' | 'refused' | 'care'
   message: string | null
   intent: AIIntent | null
   records: RecordPage | null
@@ -137,12 +137,44 @@ export interface AIAnswer {
     total_matches: number
   } | null
   model: string | null
+  interaction_id: string | null
+  conversation_id: string | null
+}
+
+export interface AIHistoryItem {
+  id: string
+  created_at: string
+  conversation_id: string
+  question: string
+  result_kind: string
+  result_summary: string | null
+  intent: AIIntent | null
 }
 
 export function useAskAI(resourceId: string) {
+  const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (question: string) =>
-      api<AIAnswer>(`/resources/${resourceId}/ai/ask`, { method: 'POST', body: { question } }),
+    mutationFn: ({
+      question,
+      conversationId,
+    }: {
+      question: string
+      conversationId: string | null
+    }) =>
+      api<AIAnswer>(`/resources/${resourceId}/ai/ask`, {
+        method: 'POST',
+        body: conversationId ? { question, conversation_id: conversationId } : { question },
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['ai-history', resourceId] }),
+  })
+}
+
+/** The caller's own earlier questions about this resource. */
+export function useAIHistory(resourceId: string) {
+  return useQuery({
+    queryKey: ['ai-history', resourceId],
+    queryFn: ({ signal }) =>
+      api<AIHistoryItem[]>(`/resources/${resourceId}/ai/history`, { query: { limit: 20 }, signal }),
   })
 }
 

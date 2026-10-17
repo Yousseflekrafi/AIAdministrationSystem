@@ -122,6 +122,9 @@ services:
       SMTP_PORT: 1025
       # Public contact form messages are delivered here (visible in Mailpit in development).
       CONTACT_EMAIL: ${CONTACT_EMAIL:-contact@aap.example.com}
+      SAFETY_ALERT_EMAIL: ${SAFETY_ALERT_EMAIL:-}
+      BILLING_EMAIL: ${BILLING_EMAIL:-}
+      AI_HISTORY_RETENTION_DAYS: ${AI_HISTORY_RETENTION_DAYS:-90}
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
       # Development seed: platform staff, every customer role, demo tenant.

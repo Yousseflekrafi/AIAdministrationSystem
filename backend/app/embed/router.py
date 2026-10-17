@@ -26,6 +26,7 @@ from app.audit.service import record_audit, record_audit_now
 from app.core.client_info import get_client_info
 from app.core.config import get_settings
 from app.core.database import get_db, utcnow
+from app.core.email import send_email
 from app.core.exceptions import (
     AppError,
     AuthenticationError,
@@ -167,6 +168,22 @@ async def create_key(
     )
     await db.commit()
     await db.refresh(key)
+    # Embedding is billable: tell the AAP team (no secret, only who and what).
+    settings = get_settings()
+    await send_email(
+        settings.billing_email or settings.contact_email,
+        f"[AAP billing] {ctx.organization.name} created an embed key",
+        "\n".join(
+            [
+                f"Organization: {ctx.organization.name}",
+                f"Key: {key.name} ({tokens.KEY_PREFIX}_{key.key_prefix}_…)",
+                f"Role: {role.value} · tables: {len(resource_ids)} · sites: {', '.join(origins)}",
+                f"Created by: {ctx.current.user.full_name} <{ctx.current.user.email}>",
+                "",
+                f"Usage and invoicing: {settings.frontend_url.rstrip('/')}/admin/embeds",
+            ]
+        ),
+    )
     return EmbedKeyCreated(**_out(key).model_dump(), secret=secret)
 
 

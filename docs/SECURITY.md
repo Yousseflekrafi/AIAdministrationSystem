@@ -59,8 +59,26 @@ far and the ones planned, so reviewers can see exactly what is enforced today.
   Mutations are never executed: they return a proposal that the user reviews in the
   normal form (which goes through the normal checks). One retry on invalid output, then
   `AI_INVALID_OUTPUT`; model down → `AI_UNAVAILABLE` (503). Rate limited per user
-  (`RATE_LIMIT_AI_PER_MINUTE`). The question text is not stored; the audit records the
-  interpreted intent (fields, operation, result kind, model, latency).
+  (`RATE_LIMIT_AI_PER_MINUTE`). The audit records the interpreted intent (fields,
+  operation, result kind, model, latency).
+
+### AI history and safety review
+- Every question is stored in `ai_interactions` with the interpreted intent and a
+  one-line outcome summary (counts, field names) — never returned rows. Members and
+  embedded visitors see only their own history for a table (`GET .../ai/history`, keyed
+  by their own actor); a conversation id belonging to someone else is replaced by a new
+  one, so threads cannot be joined. Rows older than `AI_HISTORY_RETENTION_DAYS` (90) are
+  purged.
+- A deterministic classifier (`app/ai/safety.py`, en/fr/ar with Arabic and accent
+  normalization) flags self-harm (critical), violence, prompt injection, credential
+  requests (high), SQL injection, abuse, sexual content (medium) and refusals
+  (out of bounds, low). Flags are audited.
+- Self-harm: the question never reaches the model and no data is queried; the user gets
+  a support message, and `SAFETY_ALERT_EMAIL` (or `CONTACT_EMAIL`) gets an email with
+  the company, table, time and a review link — not the question text.
+- Review (`/admin/ai`, `platform.ai.review`): super admin only. Review decisions are
+  audited (`ai.review`) without the internal note. The privacy policy states that
+  questions are stored and may be reviewed for safety.
 
 ### Customer data path (Phases 2–3)
 - **Permission engine** (`app/permissions/engine.py`): effective access = resource
@@ -127,6 +145,20 @@ role- and resource-capped access through the same records/AI code; audit as
 - Inbox (`/admin/contact-messages`): super admin only (platform developers and customers
   get 403). Replies are emailed to the sender with their message quoted and audited
   without their text.
+
+### Back-office drill-downs, alerts and billing
+- `GET /admin/problems?day=` (audit readers) and `GET /admin/connections` (system
+  readers) return audit metadata and connection metadata only: host, port, database,
+  status and the last error — never usernames or passwords (tested).
+- Company alerts (`platform.alerts.manage`, super admin only) are emailed to the chosen
+  audience and shown to those roles via `GET /organizations/{id}/alerts`, which goes
+  through the normal tenant check (other companies get 404 and never see them). A
+  connection-id on an alert must belong to that company. Automatic alerts are raised
+  only on a healthy → failing transition (once, until recovery) and are audited as a
+  system actor; members do not see which staff member wrote an alert.
+- Embed billing (`platform.billing.read`, super admin only): key metadata and usage
+  counts; key secrets are never stored or shown. New embed keys notify `BILLING_EMAIL`
+  (or `CONTACT_EMAIL`) without the secret. The usage CSV is formula-injection safe.
 
 ## Planned (tracked in ROADMAP.md)
 

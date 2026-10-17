@@ -1,5 +1,7 @@
 """Import every ORM model so SQLAlchemy metadata (and Alembic) sees all tables."""
 
+from app.ai.models import AIInteraction
+from app.alerts.models import OrganizationAlert
 from app.audit.models import AuditLog
 from app.auth.models import AuthSession, AuthToken
 from app.contact.models import ContactMessage, ContactReply
@@ -12,6 +14,7 @@ from app.resources.models import Resource, ResourceField
 from app.users.models import User
 
 __all__ = [
+    "AIInteraction",
     "AuditLog",
     "AuthSession",
     "AuthToken",
@@ -23,6 +26,7 @@ __all__ = [
     "EmbedKey",
     "Message",
     "Organization",
+    "OrganizationAlert",
     "OrganizationMember",
     "Project",
     "Resource",
