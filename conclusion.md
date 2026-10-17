@@ -1,6 +1,6 @@
 # AAP — where we are and what comes next
 
-*Written 17 October 2026. Branch: `claude/eager-newton-ayivwb`.*
+*Updated 17 October 2026 (evening). Branch: `claude/eager-newton-ayivwb`.*
 
 AAP (AI Administration Platform) turns a company's own database into a secure admin
 panel in minutes. The company connects its database, picks the tables, columns and
@@ -19,7 +19,7 @@ Their status is tracked in `docs/ROADMAP.md`:
 |---|---|---|
 | 0 | Project skeleton, Docker stack, CI | ✅ done |
 | 1 | Accounts, organizations, projects, roles, audit | ✅ done |
-| 2 | Database connections, schema discovery, resource configuration | ✅ done (PostgreSQL) |
+| 2 | Database connections, schema discovery, resource configuration | ✅ done (PostgreSQL, MySQL / MariaDB) |
 | 3 | Generated admin interface (tables, forms, filters, bulk actions) | ✅ done |
 | 4 | Security: permission engine, masking, SQL validator, monitoring, back office | 🟡 mostly done |
 | **5** | **AI: "Ask AI" in natural language** | 🟡 built and tested; still needs evaluation on the real model |
@@ -112,72 +112,68 @@ the project page was left over from before Phase 5 was built; it is now removed.
 
 ## 3. "The AI doesn't answer my questions"
 
-Your Monitoring page shows two kinds of failure:
+The AI runs on **your** machine (Ollama). I cannot run the real model in my build
+environment, so the app now tells you exactly what is wrong:
 
-| What the log says | What it means | What to do |
-|---|---|---|
-| `model_unavailable` | AAP could not get an answer from Ollama: the model is not downloaded, Ollama is not running, or the answer took longer than the 60-second limit. That limit is easy to hit on a CPU-only PC, because the first question has to load a ~5 GB model into memory. | Run `docker compose up ollama-init` once to download the model, check `docker compose ps` shows `ollama` healthy, then ask again. |
-| `invalid_output` | The model answered, but its answer did not match the format AAP accepts, even after one automatic retry. | Rephrase more simply ("how many orders per status?"). Smaller or quantized models do this more often. |
+**Back office → System → "AI model"** shows:
+- whether Ollama answers, and its version;
+- whether the model (`qwen2.5:7b`) is downloaded and loaded in memory;
+- a **"Run a test question"** button, which asks the model a real question about a
+  made-up table and shows how long it took. If it fails, it shows the exact cause and
+  what to do;
+- a **"Download qwen2.5:7b"** button (with progress) when the model is missing.
 
-**Fixed today:**
-- The timeout is now **120 s** (`OLLAMA_TIMEOUT_SECONDS`).
-- The model **stays loaded for 30 minutes** between questions (`OLLAMA_KEEP_ALIVE`),
-  so only the first question is slow.
-- The log now records the **exact cause**: `timeout`, `unreachable`,
-  `model_not_found`, `bad_response`, or which field of the answer was invalid.
-- The person asking now sees a clear message ("the model is loading, try again in a
-  minute", "the model is not installed…") instead of a generic error.
+| What you see | What to do |
+|---|---|
+| "Ollama server not reachable" | `docker compose up -d ollama`, then `docker compose ps` |
+| "Model … is not installed" | the **Download** button, or `docker compose up ollama-init` |
+| "No answer in time" | the PC is too slow for a 7B model: set `OLLAMA_MODEL=qwen2.5:3b` (or `1.5b`) in `.env` and restart the backend; with an NVIDIA GPU, enable the GPU block in `docker-compose.yml`; or raise `OLLAMA_TIMEOUT_SECONDS` |
+| "Wrong format" | try again or another model; the log shows which field was wrong |
 
-**Still to do:** run the evaluation set (spec §47) against the real `qwen2.5:7b` and
-tune the prompt on the questions that fail. It could not be done here because the
-build environment cannot run the real model.
+**Also fixed:**
+- The output schema sent to Ollama is lighter, so CPU decoding is much faster.
+- The context window is set to 8,192 tokens, so tables with many columns are no
+  longer cut off.
+- The system prompt now includes worked examples.
+- The model stays loaded for 30 minutes after each question.
+- The timeout is 120 seconds.
+
+Questions are free text. The suggested chips are only shortcuts.
 
 ---
 
-## 4. Plan — what comes next, in order
+## 4. Done since the first version of this file
 
-### Next (in progress)
-1. **Clickable details on every chart, for every role.**
-   - Customer dashboard: new records → the records of that day; activity → events of
-     that day; data changes → which records changed; team by role → the members.
-   - Monitoring: security events and top problems.
-   - Audit log, analytics explorer.
-   - Back office: organization and user activity, inbox per day and topic, AI
-     questions per day.
-   - Each event will show names and a plain-language explanation with what to do,
-     instead of IDs and codes.
-2. **GED — electronic document management.**
-   - *Companies (all roles):* a Documents area with the user's own AI conversations
-     (open, read, download) and shared files (upload, folders, tags, search,
-     download). Viewers read only; uploaders, owners and admins can delete. Every
-     action is audited.
-   - *Super admin:* an Archive with archived inbox messages (archiving moves them out
-     of the inbox; restore brings them back), resolved alerts, closed AI reviews,
-     monthly billing reports, and platform files (contracts, invoices) linked to a
-     company.
-3. **MySQL / MariaDB support.** When adding a connection: choose PostgreSQL or MySQL
-   (MongoDB shown as "coming soon"). This needs a MySQL driver, MySQL schema
-   discovery, the planner and validator checked for the MySQL dialect, and the demo
-   and tests run on MySQL too. It will only be offered once it is tested end to end.
-4. **Reviews on the home page.** A "What our customers say" section with ratings, fed
-   by a review form for signed-in company owners. Reviews are moderated by the super
-   admin before they appear, never invented.
+- **Clickable details on every chart, for every role.** Each event shows its name, the
+  target by name (connection, table, user…) and, for failures, what happened and what
+  to do. Bars and days open the matching records.
+- **GED.** Companies get Documents (their own AI conversations, plus shared files with
+  folders, tags and search). The super admin gets an Archive (archived inbox, resolved
+  alerts, closed AI reviews, platform files and monthly billing reports).
+- **MySQL / MariaDB connections**, tested end to end against a real MariaDB server and
+  in CI. MongoDB is shown as "coming soon".
+- **AI answers in words.** A coloured summary card with highlighted numbers and an
+  ordered list, plus a Text / Table-or-Chart switch.
+- **Customer reviews on the home page**, written by company owners and admins and
+  approved by the super admin. They are never invented.
 
-### After that
-5. AI evaluation on the real model, with prompt tuning; optional GPU setting.
-6. Row-level rules (ABAC), e.g. "this analyst only sees country = Morocco".
-7. Custom roles stored in the database.
-8. Plans, enforced limits and automatic invoices (e.g. Stripe), building on the usage
-   reports.
-9. Real-time messenger (WebSocket) instead of polling; PDF export; general API keys
-   and webhooks.
-10. Phase 7 — production readiness: load and security tests, monitoring of AAP itself,
-    backups, a deployment guide, a secret manager.
+## 5. Plan — what comes next
+
+1. Real-model evaluation: run the question set against `qwen2.5:7b` on a machine with
+   Ollama and tune the prompt on the failures (needs your machine or a server).
+2. Row-level rules (ABAC), e.g. "this analyst only sees country = Morocco".
+3. Custom roles stored in the database.
+4. Plans, enforced limits and automatic invoices (Stripe), building on the usage
+   reports and the archive.
+5. Documents: versions, previews, antivirus scan, object storage.
+6. Real-time messenger (WebSocket), PDF export, general API keys and webhooks.
+7. SQL Server, then MongoDB (MongoDB needs a document model, not the SQL planner).
+8. Phase 7 — production readiness: load and security tests, monitoring of AAP itself,
+   backups, a deployment guide, a secret manager.
 
 ### Decisions waiting for you
-- The **project name** (lists were proposed; nothing is renamed until you choose).
-- Prices, currency and plan limits on the pricing page.
-- Embed pricing: per key, per session or per visitor.
+- The **project name** (nothing is renamed until you choose).
+- Prices, currency and plan limits; embed pricing (per key, per session or per visitor).
 - Crisis-line numbers to show per country in the AI support message.
 
 ---

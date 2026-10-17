@@ -21,6 +21,8 @@ import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 
+import { ReviewsSection } from '@/features/reviews/reviews-section'
+
 import { CtaBand, Faq } from './blocks'
 import { FlowDiagram, HeroMock } from './illustrations'
 import { Reveal, type RevealDirection } from './reveal'
@@ -315,6 +317,7 @@ export function HomePage() {
       <FeaturesSection />
       <RolesSection />
       <SecurityAndPricing />
+      <ReviewsSection />
       <Section tinted>
         <SectionHeading title={t('site.home.faq.title')} />
         <Faq items={faq} />

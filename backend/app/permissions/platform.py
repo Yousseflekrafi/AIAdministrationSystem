@@ -35,6 +35,8 @@ class PlatformPermission(enum.StrEnum):
     MANAGE_SYSTEM = "platform.system.manage"
     # The platform archive (GED): contracts, invoices, reports. Super admin only.
     MANAGE_DOCUMENTS = "platform.documents.manage"
+    # Approve or reject customer reviews before they appear on the home page.
+    MANAGE_REVIEWS = "platform.reviews.manage"
 
 
 _READ = frozenset(

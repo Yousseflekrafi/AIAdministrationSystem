@@ -6,6 +6,7 @@ import {
   Code2,
   Gauge,
   Inbox,
+  MessageSquareHeart,
   MessagesSquare,
   ScrollText,
   Server,
@@ -22,6 +23,8 @@ import { Badge, EmptyState } from '@/components/ui/misc'
 import { useUnreadMessages } from '@/features/messages/api'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
+
+import { useAdminReviews } from '@/features/reviews/api'
 
 import { useAdminMe, useAIReviewStats, useInboxStats } from './api'
 
@@ -45,6 +48,12 @@ const NAV: {
     permission: 'platform.billing.read',
   },
   {
+    to: '/admin/reviews',
+    key: 'reviews.nav',
+    icon: MessageSquareHeart,
+    permission: 'platform.reviews.manage',
+  },
+  {
     to: '/admin/archive',
     key: 'archive.nav',
     icon: Archive,
@@ -64,6 +73,8 @@ export function AdminLayout() {
   const inboxUnread = useInboxStats(canInbox).data?.unread ?? 0
   const canReviewAI = me.data?.permissions.includes('platform.ai.review') ?? false
   const aiStats = useAIReviewStats(canReviewAI).data
+  const canModerate = me.data?.permissions.includes('platform.reviews.manage') ?? false
+  const pendingReviews = useAdminReviews('pending', canModerate).data?.length ?? 0
   if (!user) return <Navigate to="/auth/login" replace />
   if (!user.platform_role) {
     return (
@@ -122,6 +133,11 @@ export function AdminLayout() {
                   title={t('aiReview.kpi.open')}
                 >
                   {(aiStats?.open_reviews ?? 0) > 99 ? '99+' : aiStats?.open_reviews}
+                </span>
+              )}
+              {item.to === '/admin/reviews' && pendingReviews > 0 && (
+                <span className="bg-warning text-foreground min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium">
+                  {pendingReviews}
                 </span>
               )}
               {item.to === '/admin/messages' && unread > 0 && (

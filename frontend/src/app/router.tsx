@@ -170,6 +170,10 @@ export const routes: RouteObject[] = [
         lazy: page(() => import('@/features/admin/embed-billing-page'), 'EmbedBillingPage'),
       },
       {
+        path: 'reviews',
+        lazy: page(() => import('@/features/reviews/moderation-page'), 'ReviewModerationPage'),
+      },
+      {
         path: 'archive',
         lazy: page(() => import('@/features/admin/archive-page'), 'ArchivePage'),
       },

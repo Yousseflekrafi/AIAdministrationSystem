@@ -1861,5 +1861,47 @@
       "added": "Added"
     },
     "descriptionLabel": "Description"
+  },
+  "reviews": {
+    "nav": "Reviews",
+    "eyebrow": "Customer reviews",
+    "homeTitle": "What our customers say",
+    "homeSubtitle": "{{average}} out of 5 from {{count}} verified company reviews.",
+    "stars": "{{count}} out of 5 stars",
+    "rating": "Your rating",
+    "cardTitle": "Review AAP",
+    "cardHint": "Tell others how {{org}} uses AAP. Reviews appear on our website after a quick check by our team.",
+    "titleLabel": "Headline",
+    "body": "Your review",
+    "bodyHint": "10 to 1,000 characters. Please don't include customer data or passwords.",
+    "displayName": "Name shown",
+    "displayNameHint": "For example “Youssef L., operations manager”.",
+    "showCompany": "Show my company's name with the review",
+    "submit": "Send my review",
+    "update": "Update my review",
+    "sent": "Thank you! Your review will appear once approved.",
+    "status": {
+      "pending": "Waiting for approval",
+      "approved": "Published",
+      "rejected": "Not published"
+    },
+    "statusHint": {
+      "pending": "We check every review before publishing it.",
+      "approved": "Your review is on our website. Editing it sends it back for approval.",
+      "rejected": "This review was not published. You can edit it and send it again."
+    },
+    "adminTitle": "Customer reviews",
+    "adminHint": "Reviews written by company owners and admins. Only approved ones appear on the home page.",
+    "statusFilter": "Status",
+    "all": "All reviews",
+    "seeHome": "See on the home page",
+    "none": "No reviews here",
+    "approve": "Approve",
+    "reject": "Reject",
+    "companyHidden": "company name hidden",
+    "moderated": {
+      "approved": "Review published on the home page",
+      "rejected": "Review rejected"
+    }
   }
 }

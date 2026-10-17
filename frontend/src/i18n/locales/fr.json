@@ -1861,5 +1861,47 @@
       "added": "Ajouté"
     },
     "descriptionLabel": "Description"
+  },
+  "reviews": {
+    "nav": "Avis",
+    "eyebrow": "Avis clients",
+    "homeTitle": "Ce que disent nos clients",
+    "homeSubtitle": "{{average}} sur 5 d'après {{count}} avis d'entreprises vérifiés.",
+    "stars": "{{count}} étoiles sur 5",
+    "rating": "Votre note",
+    "cardTitle": "Donner votre avis sur AAP",
+    "cardHint": "Racontez comment {{org}} utilise AAP. Les avis apparaissent sur notre site après une vérification rapide.",
+    "titleLabel": "Titre",
+    "body": "Votre avis",
+    "bodyHint": "10 à 1 000 caractères. N'incluez ni données clients ni mots de passe.",
+    "displayName": "Nom affiché",
+    "displayNameHint": "Par exemple « Youssef L., responsable des opérations ».",
+    "showCompany": "Afficher le nom de mon entreprise avec l'avis",
+    "submit": "Envoyer mon avis",
+    "update": "Mettre à jour mon avis",
+    "sent": "Merci ! Votre avis apparaîtra une fois approuvé.",
+    "status": {
+      "pending": "En attente d'approbation",
+      "approved": "Publié",
+      "rejected": "Non publié"
+    },
+    "statusHint": {
+      "pending": "Nous vérifions chaque avis avant de le publier.",
+      "approved": "Votre avis est sur notre site. Le modifier le renvoie en vérification.",
+      "rejected": "Cet avis n'a pas été publié. Vous pouvez le modifier et le renvoyer."
+    },
+    "adminTitle": "Avis clients",
+    "adminHint": "Avis écrits par les propriétaires et admins d'entreprises. Seuls les avis approuvés apparaissent sur la page d'accueil.",
+    "statusFilter": "Statut",
+    "all": "Tous les avis",
+    "seeHome": "Voir sur la page d'accueil",
+    "none": "Aucun avis ici",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "companyHidden": "nom de l'entreprise masqué",
+    "moderated": {
+      "approved": "Avis publié sur la page d'accueil",
+      "rejected": "Avis refusé"
+    }
   }
 }

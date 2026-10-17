@@ -28,6 +28,7 @@ from app.platform_admin.router import router as platform_admin_router
 from app.projects.router import router as projects_router
 from app.records.router import router as records_router
 from app.resources.router import router as resources_router
+from app.reviews.router import router as reviews_router
 from app.user_history.router import router as user_history_router
 
 api_router = APIRouter(prefix="/api/v1")
@@ -51,6 +52,7 @@ api_router.include_router(insights_router)
 api_router.include_router(platform_admin_router)
 api_router.include_router(alerts_router)
 api_router.include_router(documents_router)
+api_router.include_router(reviews_router)
 api_router.include_router(documents_admin_router)
 api_router.include_router(ai_conversations_router)
 api_router.include_router(user_history_router)

@@ -144,6 +144,10 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   search) and the super admin Archive (archived inbox, resolved alerts, closed AI
   reviews, platform files, monthly billing reports).
 - ✅ AI model diagnostics on the System page (status, test question, download).
+- ✅ AI answers in words: a highlighted summary card with an ordered list, with a
+  Text / Table-or-Chart switch.
+- ✅ Customer reviews: owners/admins write, super admin moderates, approved reviews on
+  the home page.
 - ✅ Embeds & billing: email when a company creates an embed key, every company's keys
   with usage, monthly usage per company and CSV export for invoices.
 - ⬜ PDF export, general API keys, webhooks.

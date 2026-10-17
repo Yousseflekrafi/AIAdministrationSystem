@@ -33,8 +33,13 @@ customer organization. The back office lives at `/admin`.
 | AI conversations: every Ask AI question, safety flags, threads, review (reviewed / dismissed / escalated) | ✓ | — |
 | Embeds & billing: every company's embed keys, monthly usage per company, CSV for invoicing | ✓ | — |
 | Archive (GED): archived inbox messages, resolved alerts, closed AI reviews, platform files (contracts, invoices, billing reports) linked to a company | ✓ | — |
+| Reviews: approve or reject customer reviews before they appear on the home page | ✓ | — |
 | AI model diagnostics (status) | ✓ | ✓ |
 | AI model test question and model download | ✓ | — |
+
+**Reviews:** company owners and admins can write one review of AAP per company
+(Account page); it is public only after super admin approval, and editing it sends it
+back to moderation.
 
 **Documents (GED) for customers:** every member sees "My AI conversations" — only
 their own questions, never colleagues' (owners included) — and can download one as

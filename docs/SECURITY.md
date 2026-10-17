@@ -182,6 +182,12 @@ role- and resource-capped access through the same records/AI code; audit as
 - "My AI conversations" are filtered by the asker's own actor key; the Markdown export
   contains questions and outcome summaries, never returned rows.
 
+### Customer reviews
+- Written only by owners/admins of the company (tenant check), length-limited, audited.
+  `GET /public/reviews` returns approved reviews only, with the display name the author
+  chose and the company name only if they allowed it — never emails or IDs. The home
+  page section is hidden while there is no approved review.
+
 ### AI model diagnostics
 - `/admin/ai/model` (platform staff) reports Ollama reachability, version, installed
   and loaded models. The test question (super admin) uses a fixed, made-up table — no

@@ -12,6 +12,7 @@ from app.messaging.models import Conversation, ConversationParticipant, Message
 from app.organizations.models import Organization, OrganizationMember
 from app.projects.models import Project
 from app.resources.models import Resource, ResourceField
+from app.reviews.models import Review
 from app.users.models import User
 
 __all__ = [
@@ -33,5 +34,6 @@ __all__ = [
     "Project",
     "Resource",
     "ResourceField",
+    "Review",
     "User",
 ]

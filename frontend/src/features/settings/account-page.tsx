@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Badge, PageHeader, Skeleton } from '@/components/ui/misc'
 import { useChangePassword, useRevokeSession, useSessions } from '@/features/auth/api'
 import { passwordSchema } from '@/features/auth/schemas'
+import { ReviewCard } from '@/features/reviews/review-card'
 import { formatDateTime } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -134,6 +135,7 @@ export function AccountPage() {
             <p className="text-muted-foreground">{user?.email}</p>
           </CardContent>
         </Card>
+        <ReviewCard />
         <ChangePasswordCard />
         <SessionsCard />
       </div>
