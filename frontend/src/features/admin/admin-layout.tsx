@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Building2,
   Gauge,
+  Inbox,
   MessagesSquare,
   ScrollText,
   Server,
@@ -19,11 +20,20 @@ import { useUnreadMessages } from '@/features/messages/api'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-const NAV = [
+import { useAdminMe, useInboxStats } from './api'
+
+const NAV: {
+  to: string
+  key: string
+  icon: typeof Gauge
+  end?: boolean
+  permission?: string
+}[] = [
   { to: '/admin', key: 'admin.overview', icon: Gauge, end: true },
   { to: '/admin/organizations', key: 'admin.organizations', icon: Building2 },
   { to: '/admin/users', key: 'admin.users', icon: Users },
   { to: '/admin/messages', key: 'nav.messages', icon: MessagesSquare },
+  { to: '/admin/inbox', key: 'inbox.nav', icon: Inbox, permission: 'platform.contact.manage' },
   { to: '/admin/audit', key: 'admin.audit', icon: ScrollText },
   { to: '/admin/system', key: 'admin.system', icon: Server },
 ]
@@ -33,6 +43,9 @@ export function AdminLayout() {
   const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const unread = useUnreadMessages().data?.count ?? 0
+  const me = useAdminMe(Boolean(user?.platform_role))
+  const canInbox = me.data?.permissions.includes('platform.contact.manage') ?? false
+  const inboxUnread = useInboxStats(canInbox).data?.unread ?? 0
   if (!user) return <Navigate to="/auth/login" replace />
   if (!user.platform_role) {
     return (
@@ -57,7 +70,9 @@ export function AdminLayout() {
           <Badge tone="primary">{t('admin.title')}</Badge>
         </div>
         <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label={t('admin.title')}>
-          {NAV.map((item) => (
+          {NAV.filter(
+            (item) => !item.permission || me.data?.permissions.includes(item.permission),
+          ).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -73,6 +88,11 @@ export function AdminLayout() {
             >
               <item.icon className="size-4" aria-hidden />{' '}
               <span className="flex-1">{t(item.key)}</span>
+              {item.to === '/admin/inbox' && inboxUnread > 0 && (
+                <span className="bg-warning text-foreground min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium">
+                  {inboxUnread > 99 ? '99+' : inboxUnread}
+                </span>
+              )}
               {item.to === '/admin/messages' && unread > 0 && (
                 <span className="bg-primary text-primary-foreground min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium">
                   {unread > 99 ? '99+' : unread}
@@ -93,7 +113,9 @@ export function AdminLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center gap-3 border-b px-4">
           <div className="flex gap-1 overflow-x-auto md:hidden">
-            {NAV.map((item) => (
+            {NAV.filter(
+              (item) => !item.permission || me.data?.permissions.includes(item.permission),
+            ).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -115,7 +137,7 @@ export function AdminLayout() {
           </div>
         </header>
         <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1680px] px-4 py-8 sm:px-6 lg:px-8">
             <Outlet />
           </div>
         </main>

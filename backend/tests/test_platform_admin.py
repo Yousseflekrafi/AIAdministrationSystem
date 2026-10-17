@@ -177,3 +177,46 @@ async def test_overview_and_system(
     assert me["platform_role"] == "platform_developer"
     assert "platform.organizations.manage" not in me["permissions"]
     assert "secret" not in json.dumps(system).lower()
+
+
+async def test_users_by_day_drilldown(
+    client: httpx.AsyncClient, staff: dict[str, dict[str, str]]
+) -> None:
+    from datetime import UTC, datetime
+
+    from tests.conftest import create_org, signup
+
+    owner = await signup(client, "newcomer@acme.example.com")
+    await create_org(client, owner, "Newcomer Inc")
+    today = datetime.now(UTC).date().isoformat()
+
+    signups = await client.get(
+        "/api/v1/admin/users/by-day",
+        params={"kind": "signup", "day": today},
+        headers=staff["dev"],
+    )
+    assert signups.status_code == 200, signups.text
+    newcomer = next(u for u in signups.json() if u["email"] == "newcomer@acme.example.com")
+    assert newcomer["organizations"] == [
+        {"id": newcomer["organizations"][0]["id"], "name": "Newcomer Inc", "role": "owner"}
+    ]
+
+    signins = await client.get(
+        "/api/v1/admin/users/by-day",
+        params={"kind": "signin", "day": today},
+        headers=staff["super"],
+    )
+    entry = next(u for u in signins.json() if u["email"] == "newcomer@acme.example.com")
+    assert entry["sign_ins"] >= 1
+
+    empty = await client.get(
+        "/api/v1/admin/users/by-day",
+        params={"kind": "signup", "day": "2001-01-01"},
+        headers=staff["super"],
+    )
+    assert empty.json() == []
+    assert (
+        await client.get(
+            "/api/v1/admin/users/by-day", params={"kind": "signup", "day": today}, headers=owner
+        )
+    ).status_code == 403

@@ -17,6 +17,9 @@ async function startChat(page: Page, person: string) {
   await expect(page.locator('section').getByText(person, { exact: true }).first()).toBeVisible()
 }
 
+/** The open conversation (the list next to it also previews the last message). */
+const thread = (page: Page) => page.locator('[aria-live="polite"]')
+
 test('messenger: support and company chats reach the right people', async ({ browser }) => {
   const stamp = Date.now()
   const support = `Support check ${stamp}`
@@ -28,24 +31,24 @@ test('messenger: support and company chats reach the right people', async ({ bro
   await startChat(admin, 'Acme Owner')
   await admin.getByLabel('Write a message…').fill(support)
   await admin.keyboard.press('Enter')
-  await expect(admin.getByText(support)).toBeVisible()
+  await expect(thread(admin).getByText(support)).toBeVisible()
 
   const owner = await (await browser.newContext()).newPage()
   await signIn(owner, 'owner@acme.example.com')
   await owner.goto('/app/messages')
   await owner.getByText('Super Admin').first().click()
-  await expect(owner.getByText(support)).toBeVisible()
+  await expect(thread(owner).getByText(support)).toBeVisible()
   await startChat(owner, 'Acme Analyst')
   await owner.getByLabel('Write a message…').fill(colleague)
   await owner.keyboard.press('Enter')
-  await expect(owner.getByText(colleague)).toBeVisible()
+  await expect(thread(owner).getByText(colleague)).toBeVisible()
 
   // The analyst receives the company message and never sees the support thread.
   const analyst = await (await browser.newContext()).newPage()
   await signIn(analyst, 'analyst@acme.example.com')
   await analyst.goto('/app/messages')
   await analyst.getByText('Acme Owner').first().click()
-  await expect(analyst.getByText(colleague)).toBeVisible()
+  await expect(thread(analyst).getByText(colleague)).toBeVisible()
   await expect(analyst.getByText(support)).toHaveCount(0)
 })
 

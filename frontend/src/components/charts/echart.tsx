@@ -31,6 +31,7 @@ export function EChart({
   label,
   className,
   dimmed = false,
+  onPointClick,
 }: {
   build: (tokens: ChartTokens) => ChartOption
   height?: number
@@ -38,6 +39,8 @@ export function EChart({
   className?: string
   /** Hold the previous render at reduced opacity while refetching. */
   dimmed?: boolean
+  /** Index of the clicked category (bar, point, or anywhere in that day's column). */
+  onPointClick?: (index: number) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const chart = useRef<echarts.ECharts | null>(null)
@@ -56,6 +59,39 @@ export function EChart({
       chart.current = null
     }
   }, [])
+
+  const clickRef = useRef(onPointClick)
+  useEffect(() => {
+    clickRef.current = onPointClick
+  }, [onPointClick])
+
+  const clickable = Boolean(onPointClick)
+  useEffect(() => {
+    const instance = chart.current
+    if (!instance || !clickable) return
+    // A click anywhere in a day's column counts, not only on the 2px line. Use the day
+    // the crosshair/tooltip is showing, so the click opens exactly what the reader sees.
+    let hovered: number | null = null
+    const onPointer = (event: unknown) => {
+      const info = (event as { axesInfo?: { value: number }[] }).axesInfo?.[0]
+      hovered = info ? Math.round(info.value) : null
+    }
+    instance.on('updateAxisPointer', onPointer)
+    const zr = instance.getZr()
+    const handler = (event: { offsetX: number; offsetY: number }) => {
+      const point = [event.offsetX, event.offsetY]
+      if (!instance.containPixel('grid', point)) return
+      const [index] = instance.convertFromPixel('grid', point)
+      const target = hovered ?? (typeof index === 'number' ? Math.round(index) : null)
+      if (target !== null && target >= 0) clickRef.current?.(target)
+    }
+    zr.on('click', handler)
+    zr.setCursorStyle('pointer')
+    return () => {
+      zr.off('click', handler)
+      instance.off('updateAxisPointer', onPointer)
+    }
+  }, [clickable])
 
   useEffect(() => {
     chart.current?.setOption(

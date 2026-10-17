@@ -23,6 +23,8 @@ class PlatformPermission(enum.StrEnum):
     MANAGE_USERS = "platform.users.manage"
     VIEW_AUDIT = "platform.audit.read"
     VIEW_SYSTEM = "platform.system.read"
+    # The public contact-form inbox (read and reply). Super admin only.
+    MANAGE_CONTACT = "platform.contact.manage"
 
 
 _READ = frozenset(

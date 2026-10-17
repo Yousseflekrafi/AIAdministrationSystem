@@ -128,7 +128,7 @@ export function timeLine(
   t: ChartTokens,
   dates: string[],
   s: SeriesSpec,
-  { locale, rtl }: { locale: string; rtl: boolean },
+  { locale, rtl, granularity = 'day' }: { locale: string; rtl: boolean; granularity?: Granularity },
 ): ChartOption {
   const last = s.values.length - 1
   return {
@@ -140,7 +140,7 @@ export function timeLine(
     },
     xAxis: categoryAxis(
       t,
-      dates.map((d) => shortDate(d, locale)),
+      dates.map((d) => shortDate(d, locale, granularity)),
       { boundaryGap: false, inverse: rtl },
     ),
     yAxis: { ...valueAxis(t), position: rtl ? 'right' : 'left' },
@@ -209,4 +209,57 @@ export function rankedBars(
       },
     ],
   }
+}
+
+/**
+ * Several series as 2px lines over the same days (one axis, never stacked: a line
+ * reads as its own value). One series falls back to `timeLine` with its area wash.
+ * Hover shows >=8px markers; a legend is present for >= 2 series.
+ */
+export function timeLines(
+  t: ChartTokens,
+  dates: string[],
+  series: SeriesSpec[],
+  opts: { locale: string; rtl: boolean; granularity?: Granularity },
+): ChartOption {
+  const [first] = series
+  if (series.length === 1 && first) return timeLine(t, dates, first, opts)
+  return {
+    ...base(t, true, opts.rtl),
+    tooltip: {
+      ...(base(t, false, opts.rtl).tooltip as object),
+      trigger: 'axis',
+      axisPointer: { type: 'line', lineStyle: { color: t.axis, width: 1 } },
+    },
+    xAxis: categoryAxis(
+      t,
+      dates.map((d) => shortDate(d, opts.locale, opts.granularity)),
+      { boundaryGap: false, inverse: opts.rtl },
+    ),
+    yAxis: { ...valueAxis(t), position: opts.rtl ? 'right' : 'left' },
+    series: series.map((s) => ({
+      type: 'line',
+      name: s.name,
+      data: s.values,
+      showSymbol: false,
+      symbol: 'circle',
+      symbolSize: 8,
+      lineStyle: { width: 2, color: s.color, cap: 'round', join: 'round' },
+      itemStyle: { color: s.color, borderColor: t.surface, borderWidth: 2 },
+      emphasis: { focus: 'series' },
+    })),
+  }
+}
+
+export type ChartKind = 'bar' | 'line'
+
+/** The same daily data as columns or lines - the reader picks the form. */
+export function timeSeries(
+  kind: ChartKind,
+  t: ChartTokens,
+  dates: string[],
+  series: SeriesSpec[],
+  opts: { locale: string; rtl: boolean; stacked?: boolean; granularity?: Granularity },
+): ChartOption {
+  return kind === 'line' ? timeLines(t, dates, series, opts) : timeBars(t, dates, series, opts)
 }

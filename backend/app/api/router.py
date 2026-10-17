@@ -1,11 +1,19 @@
 from fastapi import APIRouter
 
+from app.ai.router import router as ai_router
+from app.ai.router import status_router as ai_status_router
 from app.analytics.router import router as analytics_router
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
+from app.contact.admin_router import router as contact_inbox_router
 from app.contact.router import router as contact_router
 from app.database_connections.router import router as connections_router
+from app.embed.router import ai_router as embed_ai_router
+from app.embed.router import manage_router as embed_manage_router
+from app.embed.router import public_router as embed_public_router
+from app.embed.router import records_router as embed_records_router
 from app.health.router import router as health_router
+from app.insights.router import router as insights_router
 from app.messaging.router import router as messaging_router
 from app.monitoring.router import router as monitoring_router
 from app.organizations.router import router as organizations_router
@@ -19,14 +27,22 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(contact_router)
+api_router.include_router(contact_inbox_router)
 api_router.include_router(organizations_router)
 api_router.include_router(projects_router)
 api_router.include_router(audit_router)
 api_router.include_router(connections_router)
 api_router.include_router(resources_router)
 api_router.include_router(records_router)
+api_router.include_router(ai_router)
+api_router.include_router(ai_status_router)
 api_router.include_router(monitoring_router)
 api_router.include_router(analytics_router)
+api_router.include_router(insights_router)
 api_router.include_router(platform_admin_router)
 api_router.include_router(user_history_router)
 api_router.include_router(messaging_router)
+api_router.include_router(embed_manage_router)
+api_router.include_router(embed_public_router)
+api_router.include_router(embed_records_router)
+api_router.include_router(embed_ai_router)

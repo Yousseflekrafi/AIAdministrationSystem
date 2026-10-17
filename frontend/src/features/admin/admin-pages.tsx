@@ -30,6 +30,7 @@ import {
   useAdminSystem,
   useAdminUsers,
 } from './api'
+import { DayUsersDialog } from './day-users-dialog'
 
 function Services({ services }: { services: ServiceHealth | undefined }) {
   const { t } = useTranslation()
@@ -77,6 +78,7 @@ const connectionColor = (item: { name: string }, tk: ChartTokens) =>
 
 export function AdminOverviewPage() {
   const { t } = useTranslation()
+  const [drill, setDrill] = useState<{ kind: 'signup' | 'signin'; day: string } | null>(null)
   const { data, error } = useAdminOverview()
   const analytics = usePlatformAnalytics()
   const a = analytics.data
@@ -104,18 +106,27 @@ export function AdminOverviewPage() {
         }
       />
       <ErrorMessage error={error ?? analytics.error} className="mb-4" />
+      <DayUsersDialog
+        kind={drill?.kind ?? 'signup'}
+        day={drill?.day ?? null}
+        onClose={() => setDrill(null)}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <DailyLineChart
           title={t('charts.signups')}
-          caption={t('charts.signupsCaption', { days: a?.days ?? 30 })}
+          caption={t('admin.dayUsers.hint', { days: a?.days ?? 30 })}
           data={a?.signups}
           loading={analytics.isLoading}
+          chartId="admin-signups"
+          onDayClick={(day) => setDrill({ kind: 'signup', day })}
         />
         <DailyLineChart
           title={t('charts.signIns')}
-          caption={t('charts.signupsCaption', { days: a?.days ?? 30 })}
+          caption={t('admin.dayUsers.hint', { days: a?.days ?? 30 })}
           data={a?.sign_ins}
           loading={analytics.isLoading}
+          chartId="admin-signins"
+          onDayClick={(day) => setDrill({ kind: 'signin', day })}
         />
         <ActivityChart
           className="lg:col-span-2"

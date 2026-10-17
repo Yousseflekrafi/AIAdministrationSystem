@@ -12,33 +12,38 @@ import {
   ArrowUpDown,
   BarChart3,
   Columns3,
+  Download,
   Filter,
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { AccessLabel } from '@/components/ui/access-label'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ErrorMessage } from '@/components/ui/error-message'
 import { Input } from '@/components/ui/input'
 import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
-import { OperationBadges } from '@/features/resources/resources-card'
+import { ActivityFeed } from '@/features/activity/activity-feed'
+import { type AskReview, AskPanel } from '@/features/ai/ask-panel'
 import { useResourceView } from '@/features/resources/api'
-import type { FieldView, QueryFilter, RecordItem, ResourceView } from '@/lib/types'
+import type { CellValue, FieldView, QueryFilter, RecordItem, ResourceView } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import { type RecordQueryState, useBulkDelete, useDeleteRecord, useRecords } from './api'
@@ -46,7 +51,9 @@ import { Cell } from './cell'
 import { FilterPanel } from './filter-panel'
 import { chartableFields } from './chartable'
 import { ResourceInsights } from './insights'
+import { useExportRecords } from './overview-api'
 import { RecordFormDialog } from './record-form-dialog'
+import { useDataCapabilities } from './capabilities'
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value)
@@ -63,8 +70,13 @@ function SortIcon({ direction }: { direction: 'asc' | 'desc' | null }) {
   return <ArrowUpDown className="size-3.5 opacity-40" />
 }
 
-function DataTable({ resource }: { resource: ResourceView }) {
+export function DataTable({ resource }: { resource: ResourceView }) {
   const { t } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const { canExport, showActivity } = useDataCapabilities()
+  const [asking, setAsking] = useState(() => params.get('ask') === '1')
+  const [proposed, setProposed] = useState<Record<string, CellValue> | null>(null)
+  const exporter = useExportRecords(resource.id)
   const [query, setQuery] = useState<RecordQueryState>({
     page: 1,
     pageSize: resource.settings.page_size,
@@ -86,6 +98,41 @@ function DataTable({ resource }: { resource: ResourceView }) {
   useEffect(() => {
     setQuery((q) => ({ ...q, search, page: 1 }))
   }, [search])
+
+  // Deep links from cards: ?new=1 opens the create form, ?ask=1 the AI panel (once).
+  useEffect(() => {
+    if (params.get('new') === '1' && resource.operations.includes('POST')) {
+      setEditing(null)
+      setFormOpen(true)
+    }
+    if (params.has('new') || params.has('ask')) {
+      const next = new URLSearchParams(params)
+      next.delete('new')
+      next.delete('ask')
+      setParams(next, { replace: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const review = ({ record, values }: AskReview) => {
+    setEditing(record)
+    setProposed(values)
+    setFormOpen(true)
+  }
+
+  const runExport = (format: 'csv' | 'xlsx') =>
+    exporter.mutate(
+      {
+        format,
+        search: query.search || undefined,
+        filters: query.filters,
+        sort: query.sort ? [query.sort] : [],
+      },
+      {
+        onSuccess: () => toast.success(t('data.exported')),
+        onError: () => toast.error(t('browser.exportFailed')),
+      },
+    )
 
   const { data, isLoading, isFetching, error } = useRecords(resource.id, query)
   const remove = useDeleteRecord(resource.id)
@@ -236,6 +283,30 @@ function DataTable({ resource }: { resource: ResourceView }) {
             <BarChart3 /> {showInsights ? t('charts.hideChart') : t('charts.showInsights')}
           </Button>
         )}
+        <Button
+          variant={asking ? 'secondary' : 'outline'}
+          size="sm"
+          onClick={() => setAsking((v) => !v)}
+        >
+          <Sparkles /> {t('browser.askAI')}
+        </Button>
+        {canExport && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" loading={exporter.isPending}>
+                {!exporter.isPending && <Download />} {t('browser.export')}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onSelect={() => runExport('xlsx')}>
+                {t('data.exportXlsx')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => runExport('csv')}>
+                {t('data.exportCsv')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
@@ -277,6 +348,19 @@ function DataTable({ resource }: { resource: ResourceView }) {
           )}
         </div>
       </div>
+      {asking && (
+        <AskPanel
+          resource={resource}
+          onClose={() => setAsking(false)}
+          onReview={review}
+          onApply={({ filters, sort }) => {
+            setQuery((q) => ({ ...q, filters, sort, page: 1 }))
+            setSelection({})
+            if (filters.length) setShowFilters(true)
+            toast.success(t('ai.applied'))
+          }}
+        />
+      )}
       {showInsights && (
         <ResourceInsights resource={resource} search={query.search} filters={query.filters} />
       )}
@@ -382,12 +466,25 @@ function DataTable({ resource }: { resource: ResourceView }) {
         </div>
       </div>
 
+      {showActivity && (
+        <ActivityFeed
+          className="mt-6"
+          resourceId={resource.id}
+          title={t('activity.recentChangesTo', { resource: resource.label })}
+          limit={6}
+        />
+      )}
+
       <RecordFormDialog
         resourceId={resource.id}
         fields={resource.fields}
         record={editing}
         open={formOpen}
-        onOpenChange={setFormOpen}
+        proposed={proposed}
+        onOpenChange={(open) => {
+          setFormOpen(open)
+          if (!open) setProposed(null)
+        }}
       />
       <ConfirmDialog
         open={deleting !== null}
@@ -488,7 +585,7 @@ export function DataTablePage() {
       <PageHeader
         title={resource.label}
         description={readOnly ? t('data.readOnly') : undefined}
-        actions={<OperationBadges operations={resource.operations} />}
+        actions={<AccessLabel operations={resource.operations} className="text-sm" />}
       />
       <DataTable key={resource.id} resource={resource} />
     </>

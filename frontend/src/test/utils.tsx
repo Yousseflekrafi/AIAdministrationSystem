@@ -30,3 +30,15 @@ export function renderWithProviders(routes: RouteObject[], initialPath: string) 
 export function renderElement(element: ReactElement, path = '/') {
   return renderWithProviders([{ path, element }], path)
 }
+
+/** The URL a mocked fetch was called with. */
+export function urlOf(input: unknown): string {
+  if (typeof input === 'string') return input
+  if (input instanceof URL) return input.href
+  return (input as Request).url
+}
+
+/** The parsed JSON body of a mocked fetch call. */
+export function jsonBody(init: RequestInit | undefined): unknown {
+  return JSON.parse(typeof init?.body === 'string' ? init.body : 'null')
+}

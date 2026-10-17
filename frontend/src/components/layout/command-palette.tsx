@@ -80,15 +80,13 @@ export function CommandPalette({ onCreateProject }: { onCreateProject: () => voi
 
               {query.trim() && (
                 <Command.Group heading={t('nav.ask')} className={groupClass} forceMount>
-                  {/* Natural-language execution is not wired yet; say so instead of pretending. */}
-                  <Item value={`ask ${query}`} disabled>
+                  {/* Questions are asked inside a table, so the AI only sees that resource. */}
+                  <Item value={`ask ${query}`} onSelect={() => run(() => void navigate('/app/ai'))}>
                     <Sparkles />
                     <span className="flex-1 truncate">
                       {t('palette.ask', { query: query.trim() })}
                     </span>
-                    <span className="text-muted-foreground text-xs">
-                      {t('palette.askUnavailable')}
-                    </span>
+                    <span className="text-muted-foreground text-xs">{t('palette.askPick')}</span>
                   </Item>
                 </Command.Group>
               )}

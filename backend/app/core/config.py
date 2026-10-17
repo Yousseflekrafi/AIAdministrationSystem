@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     allow_loopback_connections: bool | None = None
     max_page_size: int = Field(default=100, ge=10, le=1000)
     max_bulk_delete: int = Field(default=100, ge=1, le=10_000)
+    # Embedding: one-time init tokens minted by the customer's server, then a short
+    # embed session inside the iframe.
+    embed_init_token_max_seconds: int = Field(default=600, ge=30, le=3600)
+    embed_session_minutes: int = Field(default=60, ge=5, le=720)
+    max_export_rows: int = Field(default=10_000, ge=100, le=100_000)
 
     # Rate limits (requests per window)
     rate_limit_login_per_minute: int = 5

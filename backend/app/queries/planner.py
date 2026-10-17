@@ -196,6 +196,11 @@ def _coerced_values(access: ResourceAccess, values: dict[str, Any]) -> dict[str,
     return result
 
 
+def check_values(access: ResourceAccess, values: dict[str, Any]) -> None:
+    """Validate that values are writable by this role and coerce to their types."""
+    _coerced_values(access, values)
+
+
 def build_insert(access: ResourceAccess, values: dict[str, Any]) -> Any:
     t = resource_table(access)
     return (
@@ -245,6 +250,32 @@ GROUPABLE = (
 )
 MAX_CATEGORY_BUCKETS = 12
 MAX_TIME_BUCKETS = 400
+NUMERIC = (TypeCategory.INTEGER, TypeCategory.DECIMAL, TypeCategory.FLOAT)
+METRICS = ("sum", "avg", "min", "max")
+
+
+def _metric_column(
+    access: ResourceAccess, t: TableClause, metric: str, value_field: str | None
+) -> ColumnElement[Any] | None:
+    """sum/avg/min/max of a numeric column the role can see unmasked (None = count only)."""
+    if metric == "count":
+        return None
+    if metric not in METRICS or not value_field:
+        raise InvalidValueError("Choose a numeric field for this measure.")
+    info = access.readable(value_field)
+    if info.masked:
+        # A masked column's values must not leak through arithmetic either.
+        raise FieldNotAllowedError(f"Measuring '{value_field}' is not allowed.")
+    if info.category not in NUMERIC:
+        raise InvalidValueError(f"'{value_field}' is not a number.")
+    target = _col(t, value_field)
+    measure = {
+        "sum": func.sum(target),
+        "avg": func.avg(target),
+        "min": func.min(target),
+        "max": func.max(target),
+    }[metric]
+    return measure.label("value")
 
 
 def build_aggregate(
@@ -254,8 +285,10 @@ def build_aggregate(
     bucket: str,
     filters: Sequence[QueryFilter],
     search: str | None,
+    metric: str = "count",
+    value_field: str | None = None,
 ) -> tuple[Select[Any], Select[Any], str]:
-    """Count records grouped by one field (top categories) or by time bucket.
+    """Count (and optionally sum/avg/min/max a numeric field) per category or time bucket.
 
     Grouping reveals the distribution of a column, so it is only allowed on fields
     the role may filter on (never hidden or masked columns).
@@ -266,11 +299,15 @@ def build_aggregate(
     t = resource_table(access)
     where = where_clause(access, t, filters, search)
     col = _col(t, field)
+    value = _metric_column(access, t, metric, value_field)
+    measures: list[Any] = [func.count().label("count")]
+    if value is not None:
+        measures.append(value)
     count = select(func.count()).select_from(t).where(where)
     if info.category in TIME_CATEGORIES:
         key = func.date_trunc(bucket, col).label("key")
         stmt = (
-            select(key, func.count().label("count"))
+            select(key, *measures)
             .where(where, col.is_not(None))
             .group_by(key)
             .order_by(key)
@@ -279,11 +316,12 @@ def build_aggregate(
         return count, stmt, "time"
     if info.category not in GROUPABLE:
         raise InvalidValueError(f"'{field}' cannot be charted.")
+    order = value.desc().nulls_last() if value is not None else func.count().desc()
     stmt = (
-        select(col.label("key"), func.count().label("count"))
+        select(col.label("key"), *measures)
         .where(where)
         .group_by(col)
-        .order_by(func.count().desc(), col)
+        .order_by(order, col)
         .limit(MAX_CATEGORY_BUCKETS)
     )
     return count, stmt, "category"

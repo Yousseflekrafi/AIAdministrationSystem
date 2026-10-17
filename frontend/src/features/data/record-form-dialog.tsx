@@ -45,12 +45,15 @@ export function RecordFormDialog({
   record,
   open,
   onOpenChange,
+  proposed,
 }: {
   resourceId: string
   fields: FieldView[]
   record: RecordItem | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Values suggested by the AI: pre-filled and marked as changed, never saved without the user. */
+  proposed?: Record<string, CellValue> | null
 }) {
   const { t } = useTranslation()
   const save = useSaveRecord(resourceId)
@@ -63,9 +66,14 @@ export function RecordFormDialog({
     if (open) {
       form.reset(initial())
       save.reset()
+      for (const f of editable) {
+        if (proposed && f.name in proposed) {
+          form.setValue(f.name, toFormValue(f, proposed[f.name]), { shouldDirty: true })
+        }
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, record?.id])
+  }, [open, record?.id, proposed])
 
   const onSubmit = form.handleSubmit((values) => {
     const out: Record<string, CellValue> = {}
@@ -100,6 +108,11 @@ export function RecordFormDialog({
         <DialogHeader>
           <DialogTitle>{record ? t('data.edit') : t('data.add')}</DialogTitle>
         </DialogHeader>
+        {proposed && (
+          <p className="bg-accent/60 text-accent-foreground rounded-md px-3 py-2 text-xs">
+            {t('ai.reviewHint')}
+          </p>
+        )}
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <ErrorMessage error={save.error} />
           {form.formState.errors.root && (

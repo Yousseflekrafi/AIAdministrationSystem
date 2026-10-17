@@ -41,11 +41,15 @@ export interface PlatformAnalytics {
   top_organizations: NamedCount[]
 }
 
+export type AggregateMetric = 'count' | 'sum' | 'avg' | 'min' | 'max'
+
 export interface AggregateResult {
   field: string
   kind: 'category' | 'time'
   bucket: string | null
-  buckets: { key: string | number | boolean | null; count: number }[]
+  metric?: AggregateMetric
+  value_field?: string | null
+  buckets: { key: string | number | boolean | null; count: number; value?: number | null }[]
   total: number
 }
 
@@ -69,7 +73,14 @@ export function usePlatformAnalytics() {
 
 export function useAggregate(
   resourceId: string,
-  params: { field: string | null; bucket: string; search: string; filters: QueryFilter[] },
+  params: {
+    field: string | null
+    bucket: string
+    search: string
+    filters: QueryFilter[]
+    metric?: AggregateMetric
+    valueField?: string | null
+  },
 ) {
   return useQuery({
     queryKey: ['records', resourceId, 'aggregate', params],
@@ -78,12 +89,16 @@ export function useAggregate(
         query: {
           group_by: params.field,
           bucket: params.bucket,
+          metric: params.metric && params.metric !== 'count' ? params.metric : undefined,
+          value_field: params.metric && params.metric !== 'count' ? params.valueField : undefined,
           search: params.search || undefined,
           filters: params.filters.length ? JSON.stringify(params.filters) : undefined,
         },
         signal,
       }),
-    enabled: Boolean(params.field),
+    enabled:
+      Boolean(params.field) &&
+      (!params.metric || params.metric === 'count' || Boolean(params.valueField)),
     placeholderData: keepPreviousData,
   })
 }

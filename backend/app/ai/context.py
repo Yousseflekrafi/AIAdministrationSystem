@@ -17,6 +17,10 @@ class FieldContext:
     data_type: str
     filterable: bool = True
     editable: bool = False
+    operators: tuple[str, ...] = ()
+    # A few existing values of a categorical column, so "pro customers" maps to the
+    # stored spelling. Only values the user may already read are ever included.
+    examples: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,11 @@ class AIContext:
                 if f.editable:
                     flags.append("editable")
                 suffix = f" [{', '.join(flags)}]" if flags else ""
+                if f.operators:
+                    suffix += f" operators: {', '.join(f.operators)}"
+                if f.examples:
+                    quoted = ", ".join(f'"{_clean(v)[:40]}"' for v in f.examples)
+                    suffix += f" values: {quoted}"
                 lines.append(f"  - {_clean(f.name)}: {_clean(f.data_type)}{suffix}")
         return "\n".join(lines)
 

@@ -22,7 +22,10 @@
     "plannedFor": "Planned for {{phase}}.",
     "notFound": "Page not found",
     "notFoundDescription": "The page you are looking for does not exist or you do not have access to it.",
-    "goHome": "Go to overview"
+    "goHome": "Go to overview",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Could not copy"
   },
   "roles": {
     "owner": "Owner",
@@ -85,7 +88,8 @@
     "expand": "Expand sidebar",
     "monitoring": "Monitoring",
     "backOffice": "Back office",
-    "messages": "Messages"
+    "messages": "Messages",
+    "embed": "Embed in your app"
   },
   "theme": {
     "label": "Theme",
@@ -107,7 +111,8 @@
     "newProject": "Create project",
     "newOrganization": "Create organization",
     "open": "Search or ask",
-    "shortcut": "{{key}} K"
+    "shortcut": "{{key}} K",
+    "askPick": "Pick a table"
   },
   "orgs": {
     "organization": "Organization",
@@ -161,6 +166,17 @@
     "stepsLive": {
       "panel": "Open the generated admin panel",
       "panelDescription": "Tables, forms, filters and bulk actions generated from your configuration."
+    },
+    "filter": "Filter projects…",
+    "count": "{{count}} projects",
+    "resourceCount": "{{count}} resources",
+    "needAttention": "need attention",
+    "noResourcesYet": "No readable resources yet",
+    "newRecords": "New records in {{project}}, last 14 days",
+    "connectionProblem": "A connection has a problem",
+    "col": {
+      "name": "Project",
+      "data": "Data"
     }
   },
   "dashboard": {
@@ -172,7 +188,11 @@
     "recentProjects": "Recent projects",
     "viewAll": "View all",
     "principleTitle": "You define the boundaries",
-    "principle": "AAP's AI can only read or change what your configuration allows. The backend permission engine is the final authority."
+    "principle": "AAP's AI can only read or change what your configuration allows. The backend permission engine is the final authority.",
+    "team": "Team members",
+    "manageTeam": "Manage team",
+    "newRecords": "New records per day",
+    "newRecordsCaption": "busiest resources, last 14 days"
   },
   "audit": {
     "title": "Audit logs",
@@ -343,7 +363,10 @@
       "in": "is one of",
       "is_null": "is empty",
       "not_null": "is not empty"
-    }
+    },
+    "exportXlsx": "Excel (.xlsx)",
+    "exportCsv": "CSV",
+    "exported": "Export downloaded"
   },
   "monitoring": {
     "title": "Monitoring",
@@ -444,7 +467,19 @@
     "model": "Model",
     "rateLimits": "Rate limits",
     "statementTimeout": "Customer query timeout",
-    "maxPageSize": "Max page size"
+    "maxPageSize": "Max page size",
+    "dayUsers": {
+      "hint": "last {{days}} days · click a day to see who",
+      "signupsTitle": "Sign-ups on {{date}}",
+      "signinsTitle": "Sign-ins on {{date}}",
+      "count": "{{count}} people",
+      "none": "Nobody on this day.",
+      "copyEmail": "Copy email",
+      "noOrganization": "No organization yet",
+      "signedUpAt": "Signed up {{time}}",
+      "lastSignIn": "Last sign-in {{time}} · {{count}} that day",
+      "open": "Open details"
+    }
   },
   "configuration": {
     "title": "Configuration",
@@ -499,7 +534,10 @@
     "hideChart": "Hide chart",
     "showInsights": "Show chart",
     "totals": "{{orgs}} organizations · {{users}} users · {{projects}} projects · {{resources}} resources",
-    "matching": "matching records"
+    "matching": "matching records",
+    "chartType": "Chart type",
+    "bars": "Bars",
+    "lines": "Lines"
   },
   "history": {
     "title": "History",
@@ -752,7 +790,7 @@
           },
           {
             "q": "Can I embed the panel inside my own application?",
-            "a": "Not yet. Today your team uses AAP at its own address. Embedding and white-label options are planned — tell us if you need them."
+            "a": "Yes. Create an embed key in Settings → Embed in your app, mint a one-time token on your server, and mount the panel with one script tag. Embedded visitors get the role, tables and audit trail you choose."
           },
           {
             "q": "What does AAP need from my database?",
@@ -955,7 +993,7 @@
         "body": "AAP is in early access. We prefer to tell you exactly what is done and what isn't.",
         "items": [
           "We don't hold security certifications (such as SOC 2 or ISO 27001) yet.",
-          "The AI assistant is in development and not yet generally available.",
+          "The AI assistant is in early access: it answers questions about one table at a time and proposes changes for you to confirm — it never changes data itself.",
           "PostgreSQL is the only supported database today."
         ]
       },
@@ -1100,5 +1138,254 @@
         ]
       }
     }
+  },
+  "access": {
+    "tooltip": "You can: {{ops}}",
+    "level": {
+      "full": "Full access",
+      "read_write": "Read & write",
+      "read_only": "Read only"
+    },
+    "ops": {
+      "GET": "view",
+      "POST": "create",
+      "PUT": "edit",
+      "DELETE": "delete"
+    }
+  },
+  "toolbar": {
+    "view": "View",
+    "cards": "Cards",
+    "table": "Table"
+  },
+  "browser": {
+    "filter": "Filter resources…",
+    "count": "{{count}} resources",
+    "records": "records",
+    "thisWeek": "{{count}} this week",
+    "trendLabel": "New {{resource}} per day, last 14 days",
+    "trendHint": "This week compared with the week before",
+    "noChanges": "No changes yet",
+    "updated": "Updated {{when}} by {{who}}",
+    "new": "New",
+    "export": "Export",
+    "exportFailed": "The export failed. Please try again.",
+    "askAI": "Ask AI",
+    "col": {
+      "resource": "Resource",
+      "project": "Project",
+      "records": "Records",
+      "trend": "Last 14 days",
+      "access": "Access",
+      "lastChange": "Last change"
+    }
+  },
+  "activity": {
+    "title": "Recent activity",
+    "recentChanges": "Recent changes",
+    "recentChangesTo": "Recent changes to {{resource}}",
+    "teamActivity": "Team activity",
+    "empty": "Nothing has changed yet.",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "what": "What",
+    "who": "Who",
+    "when": "When",
+    "you": "You",
+    "system": "System",
+    "someone": "Someone",
+    "embedded": "{{name}} (embedded)",
+    "recordRef": "{{resource}} #{{id}}",
+    "actions": {
+      "records_create": "{{target}} created",
+      "records_update": "{{target}} updated",
+      "records_delete": "{{target}} deleted",
+      "records_bulk_delete": "{{count}} records deleted in {{target}}",
+      "records_export": "{{target}} exported",
+      "auth_login": "Signed in",
+      "resource_create": "Resource {{target}} configured",
+      "resource_update": "Resource {{target}} changed",
+      "resource_delete": "Resource {{target}} removed",
+      "connection_create": "Database connected",
+      "connection_update": "Connection updated",
+      "ai_ask": "AI question about {{target}}",
+      "embed_key_create": "Embed key created",
+      "embed_key_revoke": "Embed key revoked",
+      "embed_session": "Embedded panel opened",
+      "organization_member_add": "Member added",
+      "organization_member_remove": "Member removed",
+      "organization_member_role_change": "Member role changed",
+      "organization_create": "Organization created",
+      "project_create": "Project created",
+      "project_update": "Project updated",
+      "connection_test": "Connection tested",
+      "connection_delete": "Connection removed",
+      "auth_logout": "Signed out",
+      "monitoring_check_connections": "Connections checked"
+    }
+  },
+  "ai": {
+    "pageTitle": "Ask AI",
+    "pageDescription": "Pick a table, then ask in plain language. Answers come from your data, inside your permissions.",
+    "boundaries": "The assistant only sees the table you are in and the columns your role may use. It never sees database passwords, hidden or masked columns, and it cannot change data: it fills in a form for you to confirm.",
+    "online": "AI ready · {{model}}",
+    "offline": "AI model offline",
+    "askAbout": "Ask about {{resource}}",
+    "placeholder": "e.g. how many {{resource}} per country this year?",
+    "ask": "Ask",
+    "privacy": "Ctrl+Enter to send. Your question is not stored; what it was interpreted as is audited.",
+    "thinking": "Thinking…",
+    "understood": "Understood as",
+    "matching": "{{total}} matching records (showing {{shown}})",
+    "applyToTable": "Apply to table",
+    "applied": "Filters applied to the table",
+    "countBy": "Records per {{field}}",
+    "refused": "Not allowed",
+    "unsupported": "I can't answer that here",
+    "neverExecuted": "Nothing has been changed. Review and confirm it yourself.",
+    "reviewCreate": "Review in form",
+    "reviewEdit": "Open prefilled edit",
+    "reviewHint": "Suggested by the AI. Check the values, then save — nothing is changed until you do.",
+    "chip": {
+      "groupBy": "per {{field}}",
+      "limit": "up to {{count}} rows",
+      "sortAsc": "{{field}} ascending",
+      "sortDesc": "{{field}} descending"
+    },
+    "metric": {
+      "sum": "Total {{field}}",
+      "avg": "Average {{field}}",
+      "min": "Lowest {{field}}",
+      "max": "Highest {{field}}"
+    },
+    "proposal": {
+      "POST": "Proposed: create a record",
+      "PUT": "Proposed: update {{count}} matching record(s)",
+      "DELETE": "Proposed: delete {{count}} matching record(s)"
+    },
+    "suggest": {
+      "latest": "Show the latest 10 {{resource}}",
+      "perField": "How many {{resource}} per {{field}}?",
+      "overTime": "{{resource}} per month",
+      "howMany": "How many {{resource}} are there?"
+    }
+  },
+  "analytics": {
+    "title": "Analytics",
+    "description": "Live numbers across your resources, and an explorer to slice any table.",
+    "explore": "Explore",
+    "resource": "Resource",
+    "groupBy": "Group by",
+    "bucket": "Per",
+    "measure": "Measure",
+    "of": "Of",
+    "openTable": "Open table",
+    "chartTitle": "{{measure}} by {{field}}",
+    "notChartable": "No column of this table can be grouped with your role.",
+    "metrics": {
+      "count": "Count",
+      "sum": "Sum",
+      "avg": "Average",
+      "min": "Minimum",
+      "max": "Maximum"
+    },
+    "kpi": {
+      "records": "Records",
+      "acrossResources": "across {{count}} resources",
+      "newThisWeek": "New this week",
+      "vsLastWeek": "vs last week",
+      "needsAttention": "Needs attention",
+      "attentionHint": "pending, failed, refunded…",
+      "resources": "Resources",
+      "projects": "in {{count}} projects"
+    }
+  },
+  "inbox": {
+    "nav": "Inbox",
+    "title": "Inbox",
+    "description": "Messages from the public contact form. Replies are emailed to the sender.",
+    "received": "Messages received",
+    "byTopic": "By topic",
+    "search": "Search name, email, message…",
+    "statusFilter": "Status",
+    "topicFilter": "Topic",
+    "allStatuses": "All statuses",
+    "allTopics": "All topics",
+    "count": "{{count}} messages",
+    "empty": "No messages yet",
+    "emptyHint": "Messages sent from the Contact page appear here.",
+    "unread": "Unread",
+    "status": {
+      "new": "Open",
+      "replied": "Replied",
+      "archived": "Archived"
+    },
+    "copyEmail": "Copy email",
+    "archive": "Archive",
+    "reopen": "Reopen",
+    "repliedBy": "{{name}} · {{time}}",
+    "replyTo": "Reply to {{email}}…",
+    "replyHint": "Sent by email with their original message quoted. Ctrl+Enter to send.",
+    "sendReply": "Send reply",
+    "sent": "Reply emailed to {{email}}",
+    "notDelivered": "The reply was saved but the email could not be delivered.",
+    "notDeliveredShort": "not delivered",
+    "kpi": {
+      "unread": "Unread",
+      "open": "Open",
+      "openHint": "waiting for a reply",
+      "replied": "Replied",
+      "responseTime": "First reply",
+      "responseHint": "average time to first reply",
+      "hours": "{{count}} h"
+    }
+  },
+  "embed": {
+    "connecting": "Connecting securely…",
+    "standaloneTitle": "This page is shown inside your application",
+    "standalone": "Open it through your app's embedded panel. It needs a one-time token from your server.",
+    "failedTitle": "The panel could not open",
+    "failed": "The embedded session could not be started.",
+    "expiredTitle": "Session ended",
+    "expired": "For your security the embedded session expired. Reload the page to continue.",
+    "resources": "Resources",
+    "signedInAs": "Signed in as {{name}}",
+    "poweredBy": "Powered by"
+  },
+  "embedKeys": {
+    "title": "Embed in your app",
+    "description": "Show your AAP tables inside your own application, for your own users, with the same permissions and audit.",
+    "howItWorks": "Your server exchanges a secret embed key for a one-time token per visitor. Your page loads AAP in a frame and hands it that token. AAP checks the page's address against the key, opens a short session limited to the key's role and tables, and records every action as that visitor.",
+    "newKey": "New embed key",
+    "newKeyHint": "Choose what embedded visitors may do, which tables they see, and which sites may show them.",
+    "name": "Name",
+    "namePlaceholder": "e.g. Customer portal",
+    "role": "Role",
+    "roleHint": "Embedded visitors act with this role (masking and limits included). Never higher than yours.",
+    "resources": "Tables",
+    "origins": "Allowed sites",
+    "originsHint": "Scheme and host of the pages allowed to show the panel, one per line (https://app.example.com).",
+    "create": "Create key",
+    "lastUsed": "Last used",
+    "never": "Never",
+    "revoked": "Revoked",
+    "preview": "Preview",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke “{{name}}”?",
+    "revokeHint": "Embedded panels using this key stop working immediately. This cannot be undone.",
+    "revokedToast": "Embed key revoked",
+    "secretTitle": "Copy your embed key",
+    "secretHint": "Store it on your server (for example as AAP_EMBED_KEY).",
+    "secretWarning": "This is the only time it is shown. Never put it in browser code.",
+    "savedIt": "I have saved it",
+    "integrate": "Integrate in three steps",
+    "step1": "1. Your server mints a one-time token for the signed-in user",
+    "step2": "2. Your page mounts the panel",
+    "curl": "Test the key from a terminal",
+    "previewTitle": "Preview: {{name}}",
+    "previewHint": "Exactly what an embedded visitor sees with this key — role, tables and masking included.",
+    "empty": "No embed keys yet",
+    "emptyHint": "Create a key to show AAP inside your own application.",
+    "noAccess": "Only owners and admins can manage embedding."
   }
 }

@@ -22,7 +22,10 @@
     "plannedFor": "Prévu pour la {{phase}}.",
     "notFound": "Page introuvable",
     "notFoundDescription": "La page demandée n'existe pas ou vous n'y avez pas accès.",
-    "goHome": "Aller à l'aperçu"
+    "goHome": "Aller à l'aperçu",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyFailed": "Copie impossible"
   },
   "roles": {
     "owner": "Propriétaire",
@@ -85,7 +88,8 @@
     "expand": "Déplier la barre latérale",
     "monitoring": "Supervision",
     "backOffice": "Back-office",
-    "messages": "Messages"
+    "messages": "Messages",
+    "embed": "Intégrer dans votre app"
   },
   "theme": {
     "label": "Thème",
@@ -107,7 +111,8 @@
     "newProject": "Créer un projet",
     "newOrganization": "Créer une organisation",
     "open": "Rechercher ou demander",
-    "shortcut": "{{key}} K"
+    "shortcut": "{{key}} K",
+    "askPick": "Choisir une table"
   },
   "orgs": {
     "organization": "Organisation",
@@ -161,6 +166,17 @@
     "stepsLive": {
       "panel": "Ouvrir le panneau d'administration généré",
       "panelDescription": "Tableaux, formulaires, filtres et actions groupées générés depuis votre configuration."
+    },
+    "filter": "Filtrer les projets…",
+    "count": "{{count}} projets",
+    "resourceCount": "{{count}} ressources",
+    "needAttention": "à traiter",
+    "noResourcesYet": "Aucune ressource lisible pour l'instant",
+    "newRecords": "Nouveaux enregistrements dans {{project}}, 14 derniers jours",
+    "connectionProblem": "Une connexion rencontre un problème",
+    "col": {
+      "name": "Projet",
+      "data": "Données"
     }
   },
   "dashboard": {
@@ -172,7 +188,11 @@
     "recentProjects": "Projets récents",
     "viewAll": "Tout voir",
     "principleTitle": "Vous définissez les limites",
-    "principle": "L'IA d'AAP ne peut lire ou modifier que ce que votre configuration autorise. Le moteur de permissions du serveur a toujours le dernier mot."
+    "principle": "L'IA d'AAP ne peut lire ou modifier que ce que votre configuration autorise. Le moteur de permissions du serveur a toujours le dernier mot.",
+    "team": "Membres de l'équipe",
+    "manageTeam": "Gérer l'équipe",
+    "newRecords": "Nouveaux enregistrements par jour",
+    "newRecordsCaption": "ressources les plus actives, 14 derniers jours"
   },
   "audit": {
     "title": "Journal d'audit",
@@ -343,7 +363,10 @@
       "in": "fait partie de",
       "is_null": "est vide",
       "not_null": "n'est pas vide"
-    }
+    },
+    "exportXlsx": "Excel (.xlsx)",
+    "exportCsv": "CSV",
+    "exported": "Export téléchargé"
   },
   "monitoring": {
     "title": "Supervision",
@@ -444,7 +467,19 @@
     "model": "Modèle",
     "rateLimits": "Limites de débit",
     "statementTimeout": "Délai des requêtes clients",
-    "maxPageSize": "Taille de page max."
+    "maxPageSize": "Taille de page max.",
+    "dayUsers": {
+      "hint": "{{days}} derniers jours · cliquez sur un jour pour voir qui",
+      "signupsTitle": "Inscriptions du {{date}}",
+      "signinsTitle": "Connexions du {{date}}",
+      "count": "{{count}} personnes",
+      "none": "Personne ce jour-là.",
+      "copyEmail": "Copier l'e-mail",
+      "noOrganization": "Pas encore d'organisation",
+      "signedUpAt": "Inscrit le {{time}}",
+      "lastSignIn": "Dernière connexion {{time}} · {{count}} ce jour-là",
+      "open": "Voir le détail"
+    }
   },
   "configuration": {
     "title": "Configuration",
@@ -499,7 +534,10 @@
     "hideChart": "Masquer le graphique",
     "showInsights": "Afficher le graphique",
     "totals": "{{orgs}} organisations · {{users}} utilisateurs · {{projects}} projets · {{resources}} ressources",
-    "matching": "enregistrements correspondants"
+    "matching": "enregistrements correspondants",
+    "chartType": "Type de graphique",
+    "bars": "Barres",
+    "lines": "Lignes"
   },
   "history": {
     "title": "Historique",
@@ -752,7 +790,7 @@
           },
           {
             "q": "Puis-je intégrer le panneau dans ma propre application ?",
-            "a": "Pas encore. Aujourd'hui, votre équipe utilise AAP à sa propre adresse. L'intégration et la marque blanche sont prévues — dites-nous si vous en avez besoin."
+            "a": "Oui. Créez une clé d'intégration dans Paramètres → Intégrer dans votre app, générez un jeton à usage unique sur votre serveur et affichez le panneau avec une seule balise script. Les visiteurs intégrés ont le rôle, les tables et l'audit que vous choisissez."
           },
           {
             "q": "De quoi AAP a-t-il besoin sur ma base ?",
@@ -955,7 +993,7 @@
         "body": "AAP est en accès anticipé. Nous préférons vous dire exactement ce qui est fait et ce qui ne l'est pas.",
         "items": [
           "Nous ne détenons pas encore de certifications de sécurité (comme SOC 2 ou ISO 27001).",
-          "L'assistant IA est en développement et pas encore disponible pour tous.",
+          "L'assistant IA est en accès anticipé : il répond aux questions sur une table à la fois et propose des modifications que vous confirmez — il ne modifie jamais les données lui-même.",
           "PostgreSQL est la seule base de données prise en charge aujourd'hui."
         ]
       },
@@ -1100,5 +1138,254 @@
         ]
       }
     }
+  },
+  "access": {
+    "tooltip": "Vous pouvez : {{ops}}",
+    "level": {
+      "full": "Accès complet",
+      "read_write": "Lecture et écriture",
+      "read_only": "Lecture seule"
+    },
+    "ops": {
+      "GET": "consulter",
+      "POST": "créer",
+      "PUT": "modifier",
+      "DELETE": "supprimer"
+    }
+  },
+  "toolbar": {
+    "view": "Affichage",
+    "cards": "Cartes",
+    "table": "Tableau"
+  },
+  "browser": {
+    "filter": "Filtrer les ressources…",
+    "count": "{{count}} ressources",
+    "records": "enregistrements",
+    "thisWeek": "{{count}} cette semaine",
+    "trendLabel": "Nouveaux {{resource}} par jour, 14 derniers jours",
+    "trendHint": "Cette semaine comparée à la précédente",
+    "noChanges": "Aucune modification",
+    "updated": "Modifié {{when}} par {{who}}",
+    "new": "Nouveau",
+    "export": "Exporter",
+    "exportFailed": "L'export a échoué. Veuillez réessayer.",
+    "askAI": "Demander à l'IA",
+    "col": {
+      "resource": "Ressource",
+      "project": "Projet",
+      "records": "Enregistrements",
+      "trend": "14 derniers jours",
+      "access": "Accès",
+      "lastChange": "Dernière modification"
+    }
+  },
+  "activity": {
+    "title": "Activité récente",
+    "recentChanges": "Modifications récentes",
+    "recentChangesTo": "Modifications récentes de {{resource}}",
+    "teamActivity": "Activité de l'équipe",
+    "empty": "Rien n'a encore changé.",
+    "showMore": "Afficher plus",
+    "showLess": "Afficher moins",
+    "what": "Quoi",
+    "who": "Qui",
+    "when": "Quand",
+    "you": "Vous",
+    "system": "Système",
+    "someone": "Quelqu'un",
+    "embedded": "{{name}} (intégré)",
+    "recordRef": "{{resource}} n°{{id}}",
+    "actions": {
+      "records_create": "{{target}} créé",
+      "records_update": "{{target}} modifié",
+      "records_delete": "{{target}} supprimé",
+      "records_bulk_delete": "{{count}} enregistrements supprimés dans {{target}}",
+      "records_export": "{{target}} exporté",
+      "auth_login": "Connexion",
+      "resource_create": "Ressource {{target}} configurée",
+      "resource_update": "Ressource {{target}} modifiée",
+      "resource_delete": "Ressource {{target}} retirée",
+      "connection_create": "Base de données connectée",
+      "connection_update": "Connexion mise à jour",
+      "ai_ask": "Question IA sur {{target}}",
+      "embed_key_create": "Clé d'intégration créée",
+      "embed_key_revoke": "Clé d'intégration révoquée",
+      "embed_session": "Panneau intégré ouvert",
+      "organization_member_add": "Membre ajouté",
+      "organization_member_remove": "Membre retiré",
+      "organization_member_role_change": "Rôle d'un membre modifié",
+      "organization_create": "Organisation créée",
+      "project_create": "Projet créé",
+      "project_update": "Projet modifié",
+      "connection_test": "Connexion testée",
+      "connection_delete": "Connexion supprimée",
+      "auth_logout": "Déconnexion",
+      "monitoring_check_connections": "Connexions vérifiées"
+    }
+  },
+  "ai": {
+    "pageTitle": "Demander à l'IA",
+    "pageDescription": "Choisissez une table, puis posez votre question en langage courant. Les réponses viennent de vos données, dans vos permissions.",
+    "boundaries": "L'assistant ne voit que la table où vous êtes et les colonnes autorisées pour votre rôle. Il ne voit jamais les mots de passe, ni les colonnes masquées ou cachées, et il ne peut pas modifier les données : il remplit un formulaire que vous confirmez.",
+    "online": "IA prête · {{model}}",
+    "offline": "Modèle IA hors ligne",
+    "askAbout": "Question sur {{resource}}",
+    "placeholder": "ex. combien de {{resource}} par pays cette année ?",
+    "ask": "Demander",
+    "privacy": "Ctrl+Entrée pour envoyer. Votre question n'est pas conservée ; son interprétation est auditée.",
+    "thinking": "Réflexion…",
+    "understood": "Compris comme",
+    "matching": "{{total}} enregistrements correspondants ({{shown}} affichés)",
+    "applyToTable": "Appliquer au tableau",
+    "applied": "Filtres appliqués au tableau",
+    "countBy": "Enregistrements par {{field}}",
+    "refused": "Non autorisé",
+    "unsupported": "Je ne peux pas répondre à cela ici",
+    "neverExecuted": "Rien n'a été modifié. Vérifiez et confirmez vous-même.",
+    "reviewCreate": "Vérifier dans le formulaire",
+    "reviewEdit": "Ouvrir la modification préremplie",
+    "reviewHint": "Suggéré par l'IA. Vérifiez les valeurs, puis enregistrez — rien ne change avant.",
+    "chip": {
+      "groupBy": "par {{field}}",
+      "limit": "jusqu'à {{count}} lignes",
+      "sortAsc": "{{field}} croissant",
+      "sortDesc": "{{field}} décroissant"
+    },
+    "metric": {
+      "sum": "Total {{field}}",
+      "avg": "Moyenne {{field}}",
+      "min": "Minimum {{field}}",
+      "max": "Maximum {{field}}"
+    },
+    "proposal": {
+      "POST": "Proposition : créer un enregistrement",
+      "PUT": "Proposition : modifier {{count}} enregistrement(s)",
+      "DELETE": "Proposition : supprimer {{count}} enregistrement(s)"
+    },
+    "suggest": {
+      "latest": "Afficher les 10 derniers {{resource}}",
+      "perField": "Combien de {{resource}} par {{field}} ?",
+      "overTime": "{{resource}} par mois",
+      "howMany": "Combien de {{resource}} y a-t-il ?"
+    }
+  },
+  "analytics": {
+    "title": "Analyses",
+    "description": "Des chiffres en direct sur vos ressources, et un explorateur pour analyser n'importe quelle table.",
+    "explore": "Explorer",
+    "resource": "Ressource",
+    "groupBy": "Regrouper par",
+    "bucket": "Par",
+    "measure": "Mesure",
+    "of": "De",
+    "openTable": "Ouvrir la table",
+    "chartTitle": "{{measure}} par {{field}}",
+    "notChartable": "Aucune colonne de cette table ne peut être regroupée avec votre rôle.",
+    "metrics": {
+      "count": "Nombre",
+      "sum": "Somme",
+      "avg": "Moyenne",
+      "min": "Minimum",
+      "max": "Maximum"
+    },
+    "kpi": {
+      "records": "Enregistrements",
+      "acrossResources": "sur {{count}} ressources",
+      "newThisWeek": "Nouveaux cette semaine",
+      "vsLastWeek": "vs semaine dernière",
+      "needsAttention": "À traiter",
+      "attentionHint": "en attente, échoués, remboursés…",
+      "resources": "Ressources",
+      "projects": "dans {{count}} projets"
+    }
+  },
+  "inbox": {
+    "nav": "Boîte de réception",
+    "title": "Boîte de réception",
+    "description": "Messages du formulaire de contact public. Les réponses sont envoyées par e-mail.",
+    "received": "Messages reçus",
+    "byTopic": "Par sujet",
+    "search": "Rechercher nom, e-mail, message…",
+    "statusFilter": "Statut",
+    "topicFilter": "Sujet",
+    "allStatuses": "Tous les statuts",
+    "allTopics": "Tous les sujets",
+    "count": "{{count}} messages",
+    "empty": "Aucun message pour l'instant",
+    "emptyHint": "Les messages envoyés depuis la page Contact apparaissent ici.",
+    "unread": "Non lu",
+    "status": {
+      "new": "Ouvert",
+      "replied": "Répondu",
+      "archived": "Archivé"
+    },
+    "copyEmail": "Copier l'e-mail",
+    "archive": "Archiver",
+    "reopen": "Rouvrir",
+    "repliedBy": "{{name}} · {{time}}",
+    "replyTo": "Répondre à {{email}}…",
+    "replyHint": "Envoyé par e-mail avec son message d'origine cité. Ctrl+Entrée pour envoyer.",
+    "sendReply": "Envoyer la réponse",
+    "sent": "Réponse envoyée à {{email}}",
+    "notDelivered": "La réponse est enregistrée mais l'e-mail n'a pas pu être envoyé.",
+    "notDeliveredShort": "non envoyé",
+    "kpi": {
+      "unread": "Non lus",
+      "open": "Ouverts",
+      "openHint": "en attente de réponse",
+      "replied": "Répondus",
+      "responseTime": "Première réponse",
+      "responseHint": "délai moyen de première réponse",
+      "hours": "{{count}} h"
+    }
+  },
+  "embed": {
+    "connecting": "Connexion sécurisée…",
+    "standaloneTitle": "Cette page s'affiche dans votre application",
+    "standalone": "Ouvrez-la via le panneau intégré de votre application. Elle nécessite un jeton à usage unique fourni par votre serveur.",
+    "failedTitle": "Le panneau n'a pas pu s'ouvrir",
+    "failed": "La session intégrée n'a pas pu démarrer.",
+    "expiredTitle": "Session terminée",
+    "expired": "Pour votre sécurité, la session intégrée a expiré. Rechargez la page pour continuer.",
+    "resources": "Ressources",
+    "signedInAs": "Connecté en tant que {{name}}",
+    "poweredBy": "Propulsé par"
+  },
+  "embedKeys": {
+    "title": "Intégrer dans votre app",
+    "description": "Affichez vos tables AAP dans votre propre application, pour vos utilisateurs, avec les mêmes permissions et le même audit.",
+    "howItWorks": "Votre serveur échange une clé d'intégration secrète contre un jeton à usage unique par visiteur. Votre page charge AAP dans un cadre et lui transmet ce jeton. AAP vérifie l'adresse de la page avec la clé, ouvre une courte session limitée au rôle et aux tables de la clé, et enregistre chaque action au nom de ce visiteur.",
+    "newKey": "Nouvelle clé d'intégration",
+    "newKeyHint": "Choisissez ce que les visiteurs intégrés peuvent faire, les tables visibles et les sites autorisés.",
+    "name": "Nom",
+    "namePlaceholder": "ex. Portail client",
+    "role": "Rôle",
+    "roleHint": "Les visiteurs intégrés agissent avec ce rôle (masquage et limites inclus). Jamais supérieur au vôtre.",
+    "resources": "Tables",
+    "origins": "Sites autorisés",
+    "originsHint": "Schéma et hôte des pages autorisées à afficher le panneau, un par ligne (https://app.example.com).",
+    "create": "Créer la clé",
+    "lastUsed": "Dernière utilisation",
+    "never": "Jamais",
+    "revoked": "Révoquée",
+    "preview": "Aperçu",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer « {{name}} » ?",
+    "revokeHint": "Les panneaux intégrés utilisant cette clé cessent immédiatement de fonctionner. Action irréversible.",
+    "revokedToast": "Clé d'intégration révoquée",
+    "secretTitle": "Copiez votre clé d'intégration",
+    "secretHint": "Conservez-la sur votre serveur (par exemple AAP_EMBED_KEY).",
+    "secretWarning": "Elle n'est affichée qu'une seule fois. Ne la mettez jamais dans du code navigateur.",
+    "savedIt": "Je l'ai enregistrée",
+    "integrate": "Intégration en trois étapes",
+    "step1": "1. Votre serveur génère un jeton à usage unique pour l'utilisateur connecté",
+    "step2": "2. Votre page affiche le panneau",
+    "curl": "Tester la clé depuis un terminal",
+    "previewTitle": "Aperçu : {{name}}",
+    "previewHint": "Exactement ce qu'un visiteur intégré voit avec cette clé — rôle, tables et masquage inclus.",
+    "empty": "Aucune clé d'intégration",
+    "emptyHint": "Créez une clé pour afficher AAP dans votre propre application.",
+    "noAccess": "Seuls les propriétaires et administrateurs gèrent l'intégration."
   }
 }

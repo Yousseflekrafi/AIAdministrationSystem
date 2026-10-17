@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
+import { isEmbedPage } from '@/lib/embed-mode'
 import type { Member, Organization, OrgRole } from '@/lib/types'
 import { useUiStore } from '@/stores/ui-store'
 
@@ -8,6 +9,8 @@ export function useOrganizations() {
   return useQuery({
     queryKey: ['organizations'],
     queryFn: ({ signal }) => api<Organization[]>('/organizations', { signal }),
+    // An embedded panel has no member session and no organization switcher.
+    enabled: !isEmbedPage(),
   })
 }
 

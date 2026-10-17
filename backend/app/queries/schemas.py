@@ -83,11 +83,15 @@ class BulkDeleteResult(BaseModel):
 class AggregateBucket(BaseModel):
     key: Any
     count: int
+    # The measure for sum/avg/min/max (None for plain counts or empty groups).
+    value: float | None = None
 
 
 class AggregateResult(BaseModel):
     field: str
     kind: Literal["category", "time"]
     bucket: str | None
+    metric: Literal["count", "sum", "avg", "min", "max"] = "count"
+    value_field: str | None = None
     buckets: list[AggregateBucket]
     total: int

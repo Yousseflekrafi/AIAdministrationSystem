@@ -1,8 +1,9 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { rankedBars, type SeriesSpec, timeBars, timeLine } from '@/components/charts/builders'
+import { rankedBars, type SeriesSpec, timeSeries } from '@/components/charts/builders'
 import { ChartCard } from '@/components/charts/chart-card'
+import { useChartKind } from '@/components/charts/use-chart-kind'
 import { EChart } from '@/components/charts/echart'
 import type { ChartTokens } from '@/components/charts/tokens'
 import { useChartContext } from '@/components/charts/use-chart-context'
@@ -27,10 +28,12 @@ export function ActivityChart({
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
+  const [kind, setKind] = useChartKind('activity')
   const rows = data ?? NONE
   const build = useCallback(
     (tk: ChartTokens) =>
-      timeBars(
+      timeSeries(
+        kind,
         tk,
         rows.map((r) => r.date),
         [
@@ -39,7 +42,7 @@ export function ActivityChart({
         ],
         ctx,
       ),
-    [rows, t, ctx],
+    [rows, t, ctx, kind],
   )
   const total = sum(rows.map((r) => r.succeeded + r.problems))
   return (
@@ -49,6 +52,8 @@ export function ActivityChart({
       headline={total}
       caption={t('charts.activityCaption', { days: rows.length })}
       loading={loading}
+      kind={kind}
+      onKindChange={setKind}
       empty={!loading && total === 0}
       table={{
         columns: [t('charts.date'), t('charts.succeeded'), t('charts.problems')],
@@ -70,9 +75,11 @@ export function OperationsChart({
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
+  const [kind, setKind] = useChartKind('operations')
   const build = useCallback(
     (tk: ChartTokens) =>
-      timeBars(
+      timeSeries(
+        kind,
         tk,
         data.map((r) => r.date),
         [
@@ -82,7 +89,7 @@ export function OperationsChart({
         ],
         ctx,
       ),
-    [data, t, ctx],
+    [data, t, ctx, kind],
   )
   const total = sum(data.map((r) => r.create + r.update + r.delete))
   return (
@@ -92,6 +99,8 @@ export function OperationsChart({
       headline={total}
       caption={t('charts.operationsCaption', { days: data.length })}
       empty={total === 0}
+      kind={kind}
+      onKindChange={setKind}
       table={{
         columns: [t('charts.date'), t('charts.created'), t('charts.updated'), t('charts.deleted')],
         rows: data.map((r) => [formatDate(r.date), r.create, r.update, r.delete]),
@@ -164,6 +173,8 @@ export function DailyLineChart({
   colorKey = 0,
   loading,
   className,
+  chartId,
+  onDayClick,
 }: {
   title: string
   data: DailyCount[] | undefined
@@ -171,19 +182,25 @@ export function DailyLineChart({
   colorKey?: 0 | 1 | 2
   loading?: boolean
   className?: string
+  /** Remembers the bar/line choice under this id. */
+  chartId?: string
+  /** Drill-down: called with the ISO date of the clicked day (chart or table row). */
+  onDayClick?: (date: string) => void
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
+  const [kind, setKind] = useChartKind(chartId ?? `daily-${title}`, 'line')
   const rows = data ?? NONE
   const build = useCallback(
     (tk: ChartTokens) =>
-      timeLine(
+      timeSeries(
+        kind,
         tk,
         rows.map((r) => r.date),
-        { name: title, values: rows.map((r) => r.count), color: tk.series[colorKey] },
+        [{ name: title, values: rows.map((r) => r.count), color: tk.series[colorKey] }],
         ctx,
       ),
-    [rows, title, colorKey, ctx],
+    [rows, title, colorKey, ctx, kind],
   )
   return (
     <ChartCard
@@ -192,12 +209,20 @@ export function DailyLineChart({
       headline={sum(rows.map((r) => r.count))}
       caption={caption}
       loading={loading}
+      kind={kind}
+      onKindChange={setKind}
       table={{
         columns: [t('charts.date'), title],
         rows: rows.map((r) => [formatDate(r.date), r.count]),
+        onRowClick: onDayClick ? (i) => rows[i] && onDayClick(rows[i].date) : undefined,
       }}
     >
-      <EChart build={build} label={title} height={200} />
+      <EChart
+        build={build}
+        label={title}
+        height={200}
+        onPointClick={onDayClick ? (i) => rows[i] && onDayClick(rows[i].date) : undefined}
+      />
     </ChartCard>
   )
 }
@@ -220,9 +245,10 @@ export function StackedDailyChart({
 }) {
   const { t } = useTranslation()
   const ctx = useChartContext()
+  const [kind, setKind] = useChartKind(`stacked-${title}`)
   const build = useCallback(
-    (tk: ChartTokens) => timeBars(tk, dates, series(tk), ctx),
-    [dates, series, ctx],
+    (tk: ChartTokens) => timeSeries(kind, tk, dates, series(tk), ctx),
+    [dates, series, ctx, kind],
   )
   // Table and totals use the light tokens only for names/values (colors are irrelevant there).
   const specs = series({ series: ['', '', ''] } as unknown as ChartTokens)
@@ -234,6 +260,8 @@ export function StackedDailyChart({
       headline={total}
       caption={caption}
       loading={loading}
+      kind={kind}
+      onKindChange={setKind}
       table={{
         columns: [t('charts.date'), ...specs.map((s) => s.name)],
         rows: dates.map((d, i) => [formatDate(d), ...specs.map((s) => s.values[i] ?? 0)]),

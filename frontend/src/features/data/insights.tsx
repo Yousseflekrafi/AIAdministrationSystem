@@ -1,30 +1,20 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { rankedBars, timeBars } from '@/components/charts/builders'
+import { rankedBars, timeSeries } from '@/components/charts/builders'
 import { ChartCard } from '@/components/charts/chart-card'
+import { useChartKind } from '@/components/charts/use-chart-kind'
 import { EChart } from '@/components/charts/echart'
 import type { ChartTokens } from '@/components/charts/tokens'
 import { useChartContext } from '@/components/charts/use-chart-context'
 import { NativeSelect } from '@/components/ui/input'
 import { useAggregate } from '@/features/analytics/api'
 import { formatDate } from '@/lib/format'
-import type { FieldView, QueryFilter, ResourceView } from '@/lib/types'
+import type { QueryFilter, ResourceView } from '@/lib/types'
 
-import { CATEGORY, chartableFields, TIME } from './chartable'
+import { chartableFields, defaultGroupField, TIME } from './chartable'
 
-const PREFERRED = /^(status|state|plan|country|category|type|kind|level|role|currency|method)$/i
 const OTHER = '__other__'
-
-function defaultField(fields: FieldView[], pk: string | null): string | null {
-  const categorical = fields.filter((f) => CATEGORY.has(f.category) && f.name !== pk)
-  return (
-    categorical.find((f) => PREFERRED.test(f.name))?.name ??
-    fields.find((f) => TIME.has(f.category))?.name ??
-    categorical[0]?.name ??
-    null
-  )
-}
 
 export function ResourceInsights({
   resource,
@@ -39,7 +29,7 @@ export function ResourceInsights({
   const ctx = useChartContext()
   const fields = useMemo(() => chartableFields(resource), [resource])
   const [field, setField] = useState<string | null>(() =>
-    defaultField(fields, resource.primary_key),
+    defaultGroupField(fields, resource.primary_key),
   )
   const [bucket, setBucket] = useState<'day' | 'week' | 'month'>('month')
   const { data, isLoading, isFetching, error } = useAggregate(resource.id, {
@@ -49,6 +39,7 @@ export function ResourceInsights({
     filters,
   })
   const fieldView = fields.find((f) => f.name === field)
+  const [kind, setKind] = useChartKind('insights-time')
 
   const items = useMemo(() => {
     if (!data || data.kind !== 'category') return []
@@ -72,7 +63,8 @@ export function ResourceInsights({
   const build = useCallback(
     (tk: ChartTokens) => {
       if (data?.kind === 'time') {
-        return timeBars(
+        return timeSeries(
+          kind,
           tk,
           data.buckets.map((b) => String(b.key)),
           [{ name: resource.label, values: data.buckets.map((b) => b.count), color: tk.series[0] }],
@@ -90,7 +82,7 @@ export function ResourceInsights({
         { color: tk.series[0], rtl: ctx.rtl, name: resource.label },
       )
     },
-    [data, items, resource.label, ctx, bucket],
+    [data, items, resource.label, ctx, bucket, kind],
   )
 
   if (fields.length === 0) return null
@@ -124,6 +116,8 @@ export function ResourceInsights({
       loading={isLoading}
       empty={!isLoading && Boolean(error || (data && data.buckets.length === 0))}
       table={table}
+      kind={data?.kind === 'time' ? kind : undefined}
+      onKindChange={setKind}
       actions={
         <div className="flex gap-2">
           <NativeSelect

@@ -193,3 +193,123 @@ export function useAdminAction() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
   })
 }
+
+// --- Drill-down: who signed up / signed in on a day --------------------------------
+
+export interface DayUser {
+  id: string
+  email: string
+  full_name: string
+  platform_role: PlatformRole | null
+  deleted_at: string | null
+  created_at: string
+  at: string
+  sign_ins: number
+  organizations: { id: string; name: string; role: string }[]
+}
+
+export function useUsersByDay(kind: 'signup' | 'signin', day: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'users-by-day', kind, day],
+    queryFn: ({ signal }) =>
+      api<DayUser[]>('/admin/users/by-day', { query: { kind, day }, signal }),
+    enabled: Boolean(day),
+  })
+}
+
+// --- Contact inbox (super admin) ----------------------------------------------------
+
+export type ContactStatus = 'new' | 'replied' | 'archived'
+
+export interface ContactMessage {
+  id: string
+  created_at: string
+  name: string
+  email: string
+  company: string
+  topic: string
+  message: string
+  status: ContactStatus
+  read_at: string | null
+  replied_at: string | null
+  reply_count: number
+}
+
+export interface ContactMessageDetail extends ContactMessage {
+  replies: {
+    id: string
+    created_at: string
+    body: string
+    author_name: string | null
+    delivered: boolean
+  }[]
+}
+
+export interface InboxStats {
+  days: number
+  received: { date: string; count: number }[]
+  by_topic: { name: string; count: number }[]
+  by_status: { name: string; count: number }[]
+  unread: number
+  open: number
+  avg_first_reply_hours: number | null
+}
+
+export function useInboxStats(enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'inbox', 'stats'],
+    queryFn: ({ signal }) => api<InboxStats>('/admin/contact-messages/stats', { signal }),
+    enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useInboxMessages(filters: { status?: string; topic?: string; search?: string }) {
+  return useQuery({
+    queryKey: ['admin', 'inbox', 'list', filters],
+    queryFn: ({ signal }) =>
+      api<{ items: ContactMessage[]; total: number }>('/admin/contact-messages', {
+        query: { ...filters, page_size: 100 },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useInboxMessage(id: string | null) {
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: ['admin', 'inbox', 'message', id],
+    queryFn: async ({ signal }) => {
+      const message = await api<ContactMessageDetail>(`/admin/contact-messages/${id ?? ''}`, {
+        signal,
+      })
+      // Opening marks it read: refresh the counters and the list dots.
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'inbox', 'stats'] })
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'inbox', 'list'] })
+      return message
+    },
+    enabled: Boolean(id),
+  })
+}
+
+export function useInboxAction(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (action: { reply: string } | { status: 'new' | 'archived' }) =>
+      'reply' in action
+        ? api<ContactMessageDetail>(`/admin/contact-messages/${id}/reply`, {
+            method: 'POST',
+            body: { body: action.reply },
+          })
+        : api<ContactMessageDetail>(`/admin/contact-messages/${id}`, {
+            method: 'PATCH',
+            body: { status: action.status },
+          }),
+    onSuccess: (message) => {
+      queryClient.setQueryData(['admin', 'inbox', 'message', id], message)
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'inbox'] })
+    },
+  })
+}

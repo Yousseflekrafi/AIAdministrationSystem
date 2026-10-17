@@ -9,6 +9,9 @@
 - `docs/ROLES.md` is the confirmed role matrix (customer roles and platform staff).
   Customer data access always goes through `app/permissions/engine.py` →
   `app/queries/planner.py` → `app/queries/validator.py` → `app/queries/executor.py`.
+- Records, export and Ask AI endpoints are router factories over a `DataContext`
+  (`app/records/context.py`): members and embedded visitors (`app/embed/`) share one
+  code path. Add data features there, never as a separate path for embeds.
 
 ## Commands
 

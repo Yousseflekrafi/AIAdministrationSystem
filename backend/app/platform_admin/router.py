@@ -8,11 +8,12 @@ records/query layer at all.
 
 import asyncio
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.provider import get_llm_provider
@@ -564,6 +565,99 @@ async def check_connection(
     )
     await db.commit()
     return _connection_row(connection)
+
+
+class DayUserOrganization(BaseModel):
+    id: uuid.UUID
+    name: str
+    role: OrgRole
+
+
+class DayUser(BaseModel):
+    id: uuid.UUID
+    email: str
+    full_name: str
+    platform_role: PlatformRole | None
+    deleted_at: datetime | None
+    created_at: datetime
+    # Sign-up time, or the latest sign-in of that day.
+    at: datetime
+    sign_ins: int
+    organizations: list[DayUserOrganization]
+
+
+@router.get("/users/by-day", response_model=list[DayUser])
+async def users_by_day(
+    kind: Literal["signup", "signin"],
+    day: date,
+    _: CurrentUser = Depends(require_platform(P.VIEW_USERS)),
+    db: AsyncSession = Depends(get_db),
+) -> list[DayUser]:
+    """Who signed up / signed in on one UTC day (drill-down from the overview charts)."""
+    start = datetime.combine(day, datetime.min.time()).replace(tzinfo=UTC)
+    end = start + timedelta(days=1)
+    if kind == "signup":
+        rows = (
+            await db.execute(
+                select(User, User.created_at, literal(0))
+                .where(User.created_at >= start, User.created_at < end)
+                .order_by(User.created_at.desc())
+                .limit(200)
+            )
+        ).all()
+    else:
+        logins = (
+            select(
+                AuditLog.actor_user_id.label("user_id"),
+                func.max(AuditLog.created_at).label("at"),
+                func.count().label("n"),
+            )
+            .where(
+                AuditLog.action == "auth.login",
+                AuditLog.status == AuditStatus.SUCCESS,
+                AuditLog.created_at >= start,
+                AuditLog.created_at < end,
+                AuditLog.actor_user_id.is_not(None),
+            )
+            .group_by(AuditLog.actor_user_id)
+            .subquery()
+        )
+        rows = (
+            await db.execute(
+                select(User, logins.c.at, logins.c.n)
+                .join(logins, logins.c.user_id == User.id)
+                .order_by(logins.c.at.desc())
+                .limit(200)
+            )
+        ).all()
+    user_ids = [u.id for u, _, _ in rows]
+    memberships: dict[uuid.UUID, list[DayUserOrganization]] = {}
+    if user_ids:
+        for member, org in (
+            await db.execute(
+                select(OrganizationMember, Organization)
+                .join(Organization, Organization.id == OrganizationMember.organization_id)
+                .where(OrganizationMember.user_id.in_(user_ids))
+                .order_by(Organization.name)
+            )
+        ).all():
+            memberships.setdefault(member.user_id, []).append(
+                DayUserOrganization(id=org.id, name=org.name, role=member.role)
+            )
+    return [
+        DayUser(
+            id=u.id,
+            email=u.email,
+            full_name=u.full_name,
+            platform_role=u.platform_role,
+            deleted_at=u.deleted_at,
+            created_at=u.created_at,
+            at=at,
+            sign_ins=int(n),
+            organizations=memberships.get(u.id, []),
+        )
+        for u, at, n in rows
+    ]
 
 
 @router.get("/users", response_model=UserPage)

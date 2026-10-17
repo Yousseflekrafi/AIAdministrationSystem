@@ -11,6 +11,7 @@ security authority.
 - Specification (source of truth): [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md)
 - Status and roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - Limitations, production checklist and open decisions: [`docs/FUTURE.md`](docs/FUTURE.md)
+- Embedding AAP in your own application: [`docs/EMBEDDING.md`](docs/EMBEDDING.md)
 - Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Security model: [`docs/SECURITY.md`](docs/SECURITY.md)
 - Development guide: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)

@@ -24,6 +24,8 @@ customer organization. The back office lives at `/admin`.
 | Soft delete / restore a user (hidden and signed out, history kept; blocked for a company's only owner) | ✓ | — |
 | Global audit & security log | ✓ | ✓ |
 | System: environment, services, AI model, rate limits | ✓ | ✓ |
+| Sign-ups / sign-ins drill-down: click a day → who, their companies and roles, link to details | ✓ | ✓ |
+| Inbox: public contact-form messages, dashboard, reply by email, archive | ✓ | — |
 
 What platform staff **never** see: database usernames or passwords (encrypted or not),
 and customer data rows. The back-office module does not import the records layer at
@@ -62,6 +64,9 @@ by polling (every 4 s in an open chat) for now.
 | Configure tables, columns, operations | ✓ | ✓ | ✓ | — | — |
 | Monitoring: connection health, failures, security events (own company only) | ✓ | ✓ | ✓ | — | — |
 | Audit logs (own company only) | ✓ | ✓ | ✓ | — | — |
+| Team activity feed (all company events) | ✓ | ✓ | ✓ | — | — |
+| Recent data changes on readable tables, live table cards, analytics | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Embed keys: create (role ≤ own), preview, revoke | ✓ | ✓ | — | — | — |
 
 ## 3. Customer roles — data in the generated tables
 
@@ -78,9 +83,13 @@ GET and PUT, nobody can delete users, not even the owner.
 | Sensitive columns | shown | shown | shown | masked (`j***@example.com`) | masked |
 | Filter / sort / search on sensitive columns | ✓ | ✓ | ✓ | — | — |
 | Hidden columns | never sent to anyone | | | | |
-| Export (Phase 6) | ✓ | ✓ | ✓ | ✓ | — |
-| Ask AI (Phase 5) | same rights as above — the AI never gets more than the user | | | | |
+| Export (CSV / Excel, current filters) | ✓ | ✓ | ✓ | ✓ | — |
+| Ask AI | reads with the same rights as above; changes come back as a prefilled form to confirm, only if the role may make them | | | | |
+| Sum / average / min / max in Analytics | ✓ | ✓ | ✓ | ✓ (not on masked columns) | ✓ (not on masked columns) |
 | Row-level restrictions (ABAC, e.g. `country = Morocco`) | coming soon | | | | |
+
+Embedded visitors (see [`EMBEDDING.md`](EMBEDDING.md)) get exactly the rights of the role
+chosen on the embed key (its column above), limited to that key's tables.
 
 ### Demo database (seeded)
 

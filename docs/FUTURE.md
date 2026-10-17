@@ -33,11 +33,11 @@ How to connect a real database safely:
 | PostgreSQL only | MySQL, MariaDB, SQL Server, MongoDB unsupported | Adapters behind `DatabaseEngine` (extension point exists) |
 | Composite primary keys | Such tables are read-only | Multi-column record addressing |
 | `verify-ca` / `verify-full` | Use the system CA store; no custom CA upload | Per-connection CA certificate (encrypted) |
-| AI ("Ask AI") | Not wired (Phase 5) | Ollama call → `StructuredIntent` → same pipeline, eval dataset |
+| AI ("Ask AI") | Built and tested with a fake model; not yet evaluated against the real `qwen2.5:7b` | Run the §47 evaluation dataset on a machine with Ollama and the model pulled |
 | ABAC row rules | e.g. "analyst only sees country = Morocco" impossible | Row predicates in the permission engine ("coming soon") |
 | Custom roles | Only the five built-in roles | Roles stored in the database |
-| Exports | Only user-history export; no record export, no PDF | Excel/CSV record export through the permission engine, PDF |
-| API keys / webhooks | None | Scoped API keys, signed webhooks |
+| Exports | Records (CSV/Excel) and user history; no PDF | PDF reports |
+| API keys / webhooks | Embed keys only | General scoped API keys, signed webhooks |
 | Messenger | Polling, not real-time | WebSocket / SSE push |
 | Plan limits | Pricing page lists limits (projects, members, audit retention) that are **not enforced** in code | Plans + limits + billing (Phase 7) |
 | Audit retention | Kept forever | Retention per plan, scheduled purge |
@@ -77,24 +77,19 @@ How to connect a real database safely:
 
 ## 5. Embedding the admin panel in a customer's own application
 
-**Today: not possible.** The panel runs at AAP's own address; every API response sends
-`X-Frame-Options: DENY` (anti-clickjacking), and every user needs an AAP account.
+**Available.** Settings → *Embed in your app*: embed keys (role, tables, allowed sites),
+one-time tokens minted by the customer's server, an origin-checked iframe session,
+preview inside AAP, and `embed.js` to mount the panel. Full guide and security model:
+[`EMBEDDING.md`](EMBEDDING.md).
 
-Options, from simplest to most integrated:
+Still to do:
 
-1. **Link / custom domain** — customer links to AAP from their app; later a white-label
-   subdomain (`admin.customer.com`) with their logo and colors.
-2. **Embedded iframe** — per-organization allow-list of parent origins
-   (`Content-Security-Policy: frame-ancestors`), short-lived signed embed tokens or SSO
-   (OIDC/SAML) so their users don't log in twice, cookies compatible with third-party
-   contexts.
-3. **SDK / web components** — `<aap-table resource="...">` components or a React SDK
-   calling the AAP API with scoped API keys; the permission engine still decides.
-4. **Self-hosted deployment** — the whole stack in the customer's infrastructure
-   (Enterprise).
-
-All options keep the golden rule: the backend permission engine is the final
-authority; embedding must never widen what a user can see or do.
+- Production web server must send the frame headers (nginx example in the guide).
+- Single sign-on (OIDC/SAML) as an alternative to minted tokens.
+- White-label theming (logo, colors) beyond light/dark; custom domain
+  (`admin.customer.com`).
+- React SDK / web components on top of the embed API.
+- Self-hosted deployment for Enterprise.
 
 ## 6. Open product decisions
 
@@ -102,4 +97,4 @@ authority; embedding must never widen what a user can see or do.
 - Messenger real-time push vs. polling.
 - Which database adapter comes after PostgreSQL.
 - Pricing, currency and plan limits (section 4).
-- Which embedding option to offer first (section 5).
+- Embedding: SSO or white-label first (section 5).

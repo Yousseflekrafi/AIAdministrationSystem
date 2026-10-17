@@ -96,3 +96,34 @@ describe('ChartCard', () => {
     expect(screen.queryByText('chart')).not.toBeInTheDocument()
   })
 })
+
+describe('bar/line switch', () => {
+  it('builds lines for the same series and lets the reader switch', async () => {
+    const { timeSeries } = await import('./builders')
+    const option = timeSeries(
+      'line',
+      LIGHT,
+      ['2026-10-01', '2026-10-02'],
+      [
+        { name: 'a', values: [1, 2], color: LIGHT.series[0] },
+        { name: 'b', values: [2, 1], color: LIGHT.series[1] },
+      ],
+      { locale: 'en', rtl: false },
+    )
+    const series = option.series as { type: string }[]
+    expect(series.map((s) => s.type)).toEqual(['line', 'line'])
+    expect((option.legend as { show?: boolean }).show).not.toBe(false)
+
+    const { render, screen } = await import('@testing-library/react')
+    const userEvent = (await import('@testing-library/user-event')).default
+    const { ChartCard } = await import('./chart-card')
+    const onKindChange = vi.fn()
+    render(
+      <ChartCard title="Activity" kind="bar" onKindChange={onKindChange}>
+        <div />
+      </ChartCard>,
+    )
+    await userEvent.click(screen.getByRole('radio', { name: 'Lines' }))
+    expect(onKindChange).toHaveBeenCalledWith('line')
+  })
+})

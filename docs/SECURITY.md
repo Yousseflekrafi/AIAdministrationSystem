@@ -50,6 +50,17 @@ far and the ones planned, so reviewers can see exactly what is enforced today.
 - A shape-valid intent grants nothing: authorization is the permission engine's job.
 - The demo database contains adversarial rows (prompt-injection text, SQL-injection
   names) for the Phase 5 injection tests.
+- **Ask AI** (`POST /resources/{id}/ai/ask`): the caller must be able to read the
+  resource. The model receives only that resource, the columns this caller may use
+  (masked and hidden columns are left out entirely), allowed operators and up to eight
+  existing values of a few categorical columns — never credentials, other resources or
+  other tenants. Reads run through the permission engine → planner → validator →
+  executor; anything out of bounds comes back as a refusal and is audited as denied.
+  Mutations are never executed: they return a proposal that the user reviews in the
+  normal form (which goes through the normal checks). One retry on invalid output, then
+  `AI_INVALID_OUTPUT`; model down → `AI_UNAVAILABLE` (503). Rate limited per user
+  (`RATE_LIMIT_AI_PER_MINUTE`). The question text is not stored; the audit records the
+  interpreted intent (fields, operation, result kind, model, latency).
 
 ### Customer data path (Phases 2–3)
 - **Permission engine** (`app/permissions/engine.py`): effective access = resource
@@ -91,13 +102,37 @@ far and the ones planned, so reviewers can see exactly what is enforced today.
   and messenger contacts, and keep their audit history. A company's only owner cannot be
   deleted.
 - Chart aggregates go through the same permission engine, planner and validator as the
-  records API; hidden and masked columns cannot be charted.
+  records API; hidden and masked columns cannot be charted, and sum/avg/min/max are
+  refused on masked numeric columns.
+- Record exports (`POST /resources/{id}/records/export`, CSV/Excel): viewers cannot
+  export; masked columns stay masked; at most `MAX_EXPORT_ROWS` rows; rate limited per
+  hour; formula-injection safe; audited with format, field names and row count.
+- Live overview and activity feed: card numbers are computed through the permission
+  engine (the "needs attention" counts only use filterable status columns); the feed
+  shows data changes on resources the role can read, and all events only to roles that
+  may read the audit log.
+
+### Embedding
+See [`EMBEDDING.md`](EMBEDDING.md): hashed, revocable server-side keys; one-time,
+short-lived init tokens (separate signing key, single use via Redis, fail closed);
+parent-origin allow-list checked with the browser-reported `postMessage` origin;
+role- and resource-capped access through the same records/AI code; audit as
+`api_key` actor with the external user; only `/embed` is frameable.
+
+### Public contact form and inbox
+- `POST /contact`: rate limited per IP, honeypot, control characters refused (no header
+  injection). Messages are stored for the super admin's inbox; the sender receives a
+  fixed-text acknowledgment (nothing they typed is echoed, so the form cannot relay
+  spam). Only the topic is logged.
+- Inbox (`/admin/contact-messages`): super admin only (platform developers and customers
+  get 403). Replies are emailed to the sender with their message quoted and audited
+  without their text.
 
 ## Planned (tracked in ROADMAP.md)
 
 - ABAC row predicates merged into every query.
-- API keys (hashed, scoped, revocable), MFA, SSO.
-- AI and export rate limits once those features exist.
+- General-purpose API keys (embed keys exist), MFA, SSO.
+- AI evaluation dataset run against the real local model.
 
 ## Reporting
 

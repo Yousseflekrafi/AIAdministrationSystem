@@ -37,6 +37,8 @@ class Permission(enum.StrEnum):
     AUDIT_READ = "audit.read"
     # Connection health, failures and security events of this organization only.
     MONITORING_READ = "monitoring.read"
+    # Embed keys: let the company show resources inside its own application.
+    EMBED_MANAGE = "embed.manage"
 
 
 _ALL = frozenset(Permission)
@@ -73,6 +75,11 @@ ROLE_DATA_OPERATIONS: dict[OrgRole, frozenset[Operation]] = {
 # Roles that see sensitive column values unmasked.
 ROLES_SEEING_SENSITIVE: frozenset[OrgRole] = frozenset(
     {OrgRole.OWNER, OrgRole.ADMIN, OrgRole.DEVELOPER}
+)
+
+# Roles that may export records to files (viewers read on screen only).
+ROLES_EXPORTING: frozenset[OrgRole] = frozenset(
+    {OrgRole.OWNER, OrgRole.ADMIN, OrgRole.DEVELOPER, OrgRole.ANALYST}
 )
 
 # Higher rank may manage lower rank. Used to prevent privilege escalation when

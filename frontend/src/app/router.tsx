@@ -2,7 +2,6 @@ import type { ComponentType } from 'react'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { AppLayout } from '@/components/layout/app-layout'
-import { ComingSoon } from '@/components/layout/coming-soon'
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
 import { LoginPage } from '@/features/auth/login-page'
 import { RegisterPage } from '@/features/auth/register-page'
@@ -38,6 +37,8 @@ export const routes: RouteObject[] = [
       { path: 'privacy', lazy: page(() => import('@/features/site/legal-page'), 'PrivacyPage') },
     ],
   },
+  // Rendered inside a customer's iframe; authenticates with an embed token, not a member session.
+  { path: '/embed', lazy: page(() => import('@/features/embed/embed-page'), 'EmbedPage') },
   {
     path: '/auth',
     children: [
@@ -99,8 +100,11 @@ export const routes: RouteObject[] = [
         path: 'data/:resourceId',
         lazy: page(() => import('@/features/data/data-table-page'), 'DataTablePage'),
       },
-      { path: 'analytics', element: <ComingSoon titleKey="nav.analytics" phase="Phase 6" /> },
-      { path: 'ai', element: <ComingSoon titleKey="nav.ask" phase="Phase 5" /> },
+      {
+        path: 'analytics',
+        lazy: page(() => import('@/features/analytics/analytics-page'), 'AnalyticsPage'),
+      },
+      { path: 'ai', lazy: page(() => import('@/features/ai/ai-page'), 'AIPage') },
       {
         path: 'configuration',
         lazy: page(() => import('@/features/projects/configuration-page'), 'ConfigurationPage'),
@@ -119,6 +123,10 @@ export const routes: RouteObject[] = [
       },
       { path: 'settings/team', element: <TeamPage /> },
       { path: 'settings/account', element: <AccountPage /> },
+      {
+        path: 'settings/embed',
+        lazy: page(() => import('@/features/embed/embed-settings-page'), 'EmbedSettingsPage'),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -151,6 +159,7 @@ export const routes: RouteObject[] = [
         path: 'messages',
         lazy: page(() => import('@/features/messages/messenger-page'), 'MessengerPage'),
       },
+      { path: 'inbox', lazy: page(() => import('@/features/admin/inbox-page'), 'InboxPage') },
       { path: 'audit', lazy: page(() => import('@/features/admin/admin-pages'), 'AdminAuditPage') },
       {
         path: 'system',

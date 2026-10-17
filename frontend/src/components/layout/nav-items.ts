@@ -1,5 +1,6 @@
 import {
   Activity,
+  AppWindow,
   BarChart3,
   Database,
   FolderKanban,
@@ -36,8 +37,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/app/projects', labelKey: 'nav.projects', icon: FolderKanban },
       { to: '/app/messages', labelKey: 'nav.messages', icon: MessagesSquare, unreadBadge: true },
       { to: '/app/data', labelKey: 'nav.data', icon: Database },
-      { to: '/app/analytics', labelKey: 'nav.analytics', icon: BarChart3, plannedPhase: 'Phase 6' },
-      { to: '/app/ai', labelKey: 'nav.ask', icon: Sparkles, plannedPhase: 'Phase 5' },
+      { to: '/app/analytics', labelKey: 'nav.analytics', icon: BarChart3 },
+      { to: '/app/ai', labelKey: 'nav.ask', icon: Sparkles },
       {
         to: '/app/configuration',
         labelKey: 'nav.configuration',
@@ -68,6 +69,12 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/app/settings/team', labelKey: 'nav.team', icon: Users },
       { to: '/app/settings/account', labelKey: 'nav.account', icon: UserCircle },
+      {
+        to: '/app/settings/embed',
+        labelKey: 'nav.embed',
+        icon: AppWindow,
+        permission: 'embed.manage',
+      },
     ],
   },
 ]

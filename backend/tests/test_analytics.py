@@ -117,7 +117,7 @@ async def test_aggregate_by_category_respects_filters(
         await client.get(agg(tenant, "users"), params={"group_by": "country"}, headers=h)
     ).json()
     assert body["kind"] == "category" and body["total"] == 7
-    assert body["buckets"][0] == {"key": "Morocco", "count": 3}
+    assert body["buckets"][0] == {"key": "Morocco", "count": 3, "value": None}
     f = json.dumps([{"field": "plan", "operator": "eq", "value": "pro"}])
     body = (
         await client.get(
@@ -184,3 +184,80 @@ async def test_aggregate_refuses_masked_and_unknown_fields(
     assert (
         await client.get(agg(tenant, "users"), params={"group_by": "country"}, headers=outsider)
     ).status_code == 404
+
+
+async def test_aggregate_metrics_on_numeric_fields(
+    client: httpx.AsyncClient, tenant: Tenant
+) -> None:
+    from tests.conftest import customer_fetchval
+
+    r = await client.get(
+        agg(tenant, "products"),
+        params={"group_by": "category", "metric": "sum", "value_field": "stock"},
+        headers=tenant.headers["viewer"],
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["metric"] == "sum" and body["value_field"] == "stock"
+    by_key = {b["key"]: b["value"] for b in body["buckets"]}
+    expected = await customer_fetchval(
+        "SELECT sum(stock) FROM products WHERE category = 'Electronics'"
+    )
+    assert by_key["Electronics"] == float(expected)  # type: ignore[arg-type]
+
+    avg = await client.get(
+        agg(tenant, "orders"),
+        params={"group_by": "status", "metric": "avg", "value_field": "total_amount"},
+        headers=tenant.headers["analyst"],
+    )
+    assert avg.status_code == 200
+    assert all(b["value"] is not None for b in avg.json()["buckets"])
+
+
+@pytest.mark.parametrize(
+    ("params", "status", "code"),
+    [
+        ({"metric": "sum"}, 422, "INVALID_VALUE"),  # no value field
+        ({"metric": "sum", "value_field": "category"}, 422, "INVALID_VALUE"),  # not numeric
+        ({"metric": "sum", "value_field": "secret"}, 403, "FIELD_NOT_ALLOWED"),
+        ({"metric": "median", "value_field": "stock"}, 422, None),
+    ],
+)
+async def test_aggregate_metric_validation(
+    client: httpx.AsyncClient, tenant: Tenant, params: dict[str, str], status: int, code: str | None
+) -> None:
+    r = await client.get(
+        agg(tenant, "products"),
+        params={"group_by": "category", **params},
+        headers=tenant.headers["owner"],
+    )
+    assert r.status_code == status, r.text
+    if code:
+        assert r.json()["error"]["code"] == code
+
+
+async def test_masked_numeric_fields_cannot_be_measured(
+    client: httpx.AsyncClient, tenant: Tenant
+) -> None:
+    owner = tenant.headers["owner"]
+    r = await client.patch(
+        f"/api/v1/resources/{tenant.resources['products']}",
+        json={
+            "allowed_operations": ["GET"],
+            "fields": [
+                {"column_name": "id", "sortable": True},
+                {"column_name": "category", "filterable": True},
+                {"column_name": "price", "sensitive": True, "filterable": True},
+            ],
+        },
+        headers=owner,
+    )
+    assert r.status_code == 200, r.text
+    params = {"group_by": "category", "metric": "avg", "value_field": "price"}
+    analyst = await client.get(
+        agg(tenant, "products"), params=params, headers=tenant.headers["analyst"]
+    )
+    assert analyst.status_code == 403
+    assert (
+        await client.get(agg(tenant, "products"), params=params, headers=owner)
+    ).status_code == 200

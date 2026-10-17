@@ -76,12 +76,19 @@ Known gaps carried forward:
 - ⬜ Per-feature rate limits for AI and exports (settings exist; features do not yet).
 - ⬜ Custom roles stored in the database.
 
-## Phase 5 — AI ⬜
+## Phase 5 — AI 🟡
 
-Intent pipeline: context builder from *permitted* resources → provider → parser (done)
-→ permission engine (done) → planner (done) → SQL validator (done) → executor (done)
-→ audit. What remains is wiring the model call and the AI evaluation dataset (§47),
-run against a real local model.
+- ✅ Ask AI inside any table (`POST /resources/{id}/ai/ask`) and from the sidebar
+  (pick a table as cards or a list, then ask): context built only from what the caller
+  may use → Ollama → validated `StructuredIntent` (now with group by / bucket /
+  sum·avg·min·max) → permission engine → planner → validator → executor → audit.
+- ✅ Answers: matching records (apply to the table), charts (bar/line), refusals with
+  the reason, and change proposals opened as a prefilled form — never executed by AI.
+- ✅ One retry on invalid output, `AI_UNAVAILABLE` when the model is down, per-user rate
+  limit, questions not stored. Tested with a fake model (prompt contents, refusals,
+  proposals not executed, failures, isolation) and in the browser against a stand-in.
+- ⬜ AI evaluation dataset (§47) run against the real `qwen2.5:7b` (needs Ollama with
+  the model pulled; not reachable from the build environment).
 
 Model: `qwen2.5:7b` via Ollama (Apache-2.0: free, commercial use allowed; ~5–6 GB RAM).
 The model only produces a `StructuredIntent`; it never writes SQL that is executed.
@@ -97,12 +104,25 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   spreadsheet formula-injection protection and a rate limit.
 - ✅ Messenger: platform team, support (super admin ↔ owners) and company chats.
 - ✅ Soft delete / restore of users.
-- ⬜ Excel export of resource records, PDF export, API keys, webhooks.
+- ✅ Live table cards (record count, 14-day sparkline and weekly change, "needs
+  attention" status counts, last change and who), single access label with icon
+  tooltip, role-gated quick actions (new, export, Ask AI), filter and cards/table toggle,
+  recent-changes feed; live KPI tiles and activity on the dashboard and projects for
+  every role; full-width layouts.
+- ✅ Bar/line switch on every time-series chart (remembered per chart).
+- ✅ Analytics page: KPI tiles and an explorer (group by, count/sum/avg/min/max, filters).
+- ✅ Record export (CSV/Excel) with the current search, filters and sort.
+- ✅ Embedding in the customer's own application (embed keys, one-time tokens, origin
+  allow-list, preview, `embed.js`) — see [`EMBEDDING.md`](EMBEDDING.md).
+- ✅ Contact inbox for the super admin (dashboard, list, reply by email) and sign-up /
+  sign-in drill-down on the back-office overview.
+- ⬜ PDF export, general API keys, webhooks.
 - ⬜ Real-time push for the messenger (polling today).
 - ✅ Public website: home, how it works, pricing, why trust us, contact, terms and
   privacy (en/fr/ar, RTL-mirrored directional scroll animations, reduced-motion safe).
   The contact form posts to `POST /api/v1/contact` (rate limited per IP, honeypot,
-  header-injection-safe, emailed to `CONTACT_EMAIL`, nothing stored or logged).
+  header-injection-safe, stored for the super admin's inbox, notified to
+  `CONTACT_EMAIL`, fixed-text acknowledgment to the sender).
   Pricing figures and legal texts are drafts — see [`FUTURE.md`](FUTURE.md).
 
 ## Phase 7 — Production readiness ⬜

@@ -14,7 +14,14 @@ Rules:
 - Use only resources, fields and operations listed in the CONTEXT block. Never invent them.
 - If the request needs a resource, field or operation that is not listed, output
   {"intent": "unsupported", "reason": "<short explanation>"}.
-- Reading data: intent "query", operation "GET".
+- Reading data: intent "query", operation "GET". Use "fields" to pick useful columns,
+  "sort" for ordering ("latest" = sort by a date field desc) and "limit" for "top N".
+- Counting or summarizing ("how many", "per", "by", "total", "average"): intent "query"
+  with "group_by" set to the grouping field (a date field needs "bucket": day, week or
+  month). For totals/averages set "metric" (sum, avg, min, max) and "value_field".
+  A plain "how many ..." without a grouping is a normal query: the total is returned.
+- Use the operators listed for a field. When "values" are listed, use exactly one of
+  those spellings.
 - Creating/updating/deleting data: intent "mutation" with operation POST, PUT or DELETE.
   PUT and DELETE must include filters that identify the target rows.
 - Resolve relative dates against "Today" in the CONTEXT block and use ISO 8601 values.

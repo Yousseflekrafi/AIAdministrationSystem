@@ -76,6 +76,11 @@ class StructuredIntent(_Strict):
     limit: int = Field(default=100, ge=1, le=MAX_LIMIT)
     # Column values for POST/PUT.
     values: dict[Identifier, ScalarValue] = Field(default_factory=dict, max_length=MAX_FIELDS)
+    # Queries only: summarize instead of listing ("how many orders per status").
+    group_by: Identifier | None = None
+    bucket: Literal["day", "week", "month"] | None = None
+    metric: Literal["count", "sum", "avg", "min", "max"] = "count"
+    value_field: Identifier | None = None
     # Short, user-facing explanation when intent is "unsupported".
     reason: Annotated[str, Field(max_length=300)] | None = None
 
@@ -93,6 +98,10 @@ class StructuredIntent(_Strict):
             raise ValueError(f"{self.operation} requires values")
         if self.operation in (Operation.GET, Operation.DELETE) and self.values:
             raise ValueError(f"{self.operation} does not take values")
+        if self.intent is not IntentType.QUERY and (self.group_by or self.metric != "count"):
+            raise ValueError("only queries can be summarized")
+        if self.metric != "count" and (self.group_by is None or self.value_field is None):
+            raise ValueError(f"metric '{self.metric}' needs group_by and value_field")
         if self.operation in (Operation.PUT, Operation.DELETE) and not self.filters:
             # Refuse table-wide updates/deletes at the contract level.
             raise ValueError(f"{self.operation} requires at least one filter")

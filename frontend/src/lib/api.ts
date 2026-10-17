@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/auth-store'
+import { useEmbedStore } from '@/stores/embed-store'
 
 import type { TokenResponse } from './types'
 
@@ -97,9 +98,23 @@ interface RequestOptions {
   signal?: AbortSignal
 }
 
+/**
+ * Inside an embedded panel, data calls go to the embed API with the embed session
+ * (memory only). Nothing else is reachable from an embed: other paths keep the
+ * normal (absent) member session and are refused by the server.
+ */
+function route(path: string): { url: string; token: string | null; embedded: boolean } {
+  const embedToken = useEmbedStore.getState().token
+  if (embedToken && path.startsWith('/resources/')) {
+    return { url: `${API_BASE}/embed${path}`, token: embedToken, embedded: true }
+  }
+  return { url: `${API_BASE}${path}`, token: useAuthStore.getState().accessToken, embedded: false }
+}
+
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, auth = true, signal } = options
-  let url = `${API_BASE}${path}`
+  const target = route(path)
+  let url = target.url
   if (query) {
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(query)) {
@@ -112,7 +127,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const send = (): Promise<Response> => {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (body !== undefined) headers['Content-Type'] = 'application/json'
-    const token = useAuthStore.getState().accessToken
+    const token = target.embedded ? target.token : useAuthStore.getState().accessToken
     if (auth && token) headers.Authorization = `Bearer ${token}`
     return fetch(url, {
       method,
@@ -124,7 +139,9 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   let response = await send()
-  if (response.status === 401 && auth && (await refreshSession())) {
+  if (response.status === 401 && target.embedded) {
+    window.dispatchEvent(new Event('aap:embed-expired'))
+  } else if (response.status === 401 && auth && (await refreshSession())) {
     response = await send()
   }
   if (!response.ok) throw await toApiError(response)
@@ -137,9 +154,10 @@ export async function apiDownload(
   path: string,
   body: unknown,
 ): Promise<{ blob: Blob; filename: string }> {
+  const target = route(path)
   const send = () => {
-    const token = useAuthStore.getState().accessToken
-    return fetch(`${API_BASE}${path}`, {
+    const token = target.embedded ? target.token : useAuthStore.getState().accessToken
+    return fetch(target.url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -150,7 +168,9 @@ export async function apiDownload(
     })
   }
   let response = await send()
-  if (response.status === 401 && (await refreshSession())) response = await send()
+  if (response.status === 401 && !target.embedded && (await refreshSession())) {
+    response = await send()
+  }
   if (!response.ok) throw await toApiError(response)
   const disposition = response.headers.get('content-disposition') ?? ''
   const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'export'
