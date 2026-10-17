@@ -176,6 +176,7 @@ async def test_ollama_provider_sends_schema_and_returns_content() -> None:
     assert seen["stream"] is False
     assert isinstance(seen["format"], dict)
     assert seen["options"] == {"temperature": 0}
+    assert seen["keep_alive"] == "30m"  # the model stays loaded between questions
     assert isinstance(parse_intent(response.content), StructuredIntent)
 
 
@@ -198,8 +199,34 @@ async def test_ollama_provider_timeout() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("slow", request=request)
 
-    with pytest.raises(LLMError, match="timed out"):
+    with pytest.raises(LLMError, match="timed out") as exc:
         await _provider(httpx.MockTransport(handler)).generate_json(system="s", user="u")
+    assert exc.value.cause == "timeout"
+
+
+@pytest.mark.parametrize(
+    ("handler", "cause"),
+    [
+        (lambda r: httpx.Response(404, json={"error": "model 'x' not found"}), "model_not_found"),
+        (lambda r: httpx.Response(500, json={"error": "boom"}), "bad_response"),
+        (lambda r: httpx.Response(200, text="not json"), "bad_response"),
+    ],
+)
+async def test_ollama_failure_causes(handler: object, cause: str) -> None:
+    with pytest.raises(LLMError) as exc:
+        await _provider(httpx.MockTransport(handler)).generate_json(  # type: ignore[arg-type]
+            system="s", user="u"
+        )
+    assert exc.value.cause == cause
+
+
+async def test_ollama_unreachable_cause() -> None:
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    with pytest.raises(LLMError) as exc:
+        await _provider(httpx.MockTransport(down)).generate_json(system="s", user="u")
+    assert exc.value.cause == "unreachable"
 
 
 async def test_ollama_health() -> None:

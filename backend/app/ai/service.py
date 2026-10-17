@@ -54,6 +54,12 @@ class AIInvalidOutputError(AppError):
     code = "AI_INVALID_OUTPUT"
     message = "The assistant could not turn this into a request. Try rephrasing it."
 
+    def __init__(self, problem: str = "") -> None:
+        super().__init__()
+        # Which part of the model's answer failed validation (field paths only, never
+        # the raw output, which may echo customer values).
+        self.problem = problem[:200]
+
 
 class AIProposal(BaseModel):
     operation: Operation
@@ -156,7 +162,7 @@ async def interpret(
         try:
             return parse_intent(response.content), latency, response.model
         except IntentParseError as exc:
-            raise AIInvalidOutputError() from exc
+            raise AIInvalidOutputError(str(exc)) from exc
 
 
 def _matches_resource(intent: StructuredIntent, access: ResourceAccess) -> bool:

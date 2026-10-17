@@ -252,6 +252,18 @@ async def test_model_failures(client: httpx.AsyncClient, tenant: Tenant, llm: Fa
             ).all()
         ]
     assert statuses == [AuditStatus.FAILURE, AuditStatus.FAILURE, AuditStatus.SUCCESS]
+    async with get_sessionmaker()() as db:
+        failures = (
+            await db.scalars(
+                select(AuditLog)
+                .where(AuditLog.action == "ai.ask", AuditLog.status == AuditStatus.FAILURE)
+                .order_by(AuditLog.created_at)
+            )
+        ).all()
+    # The audit says why: which provider failure, and which part of the answer was invalid.
+    assert failures[0].details["cause"] == "unreachable"
+    assert failures[1].details["reason"] == "invalid_output"
+    assert "validation" in failures[1].details["cause"]
 
 
 async def test_questions_are_not_stored(

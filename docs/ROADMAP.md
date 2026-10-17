@@ -93,6 +93,9 @@ Known gaps carried forward:
   no model call and alerts the safety contact; super admin "AI conversations" page
   (KPIs, daily flagged chart, reasons, filters, thread, review with note). Tested with a fake model (prompt contents, refusals,
   proposals not executed, failures, isolation) and in the browser against a stand-in.
+- ✅ Failure causes recorded (timeout, unreachable, model not found, bad response, invalid
+  field) with a matching message for the user; 120 s timeout and the model kept loaded
+  for 30 minutes (`OLLAMA_TIMEOUT_SECONDS`, `OLLAMA_KEEP_ALIVE`).
 - ⬜ AI evaluation dataset (§47) run against the real `qwen2.5:7b` (needs Ollama with
   the model pulled; not reachable from the build environment).
 

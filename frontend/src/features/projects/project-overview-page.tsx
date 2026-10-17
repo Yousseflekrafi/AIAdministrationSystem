@@ -113,10 +113,9 @@ export function ProjectOverviewPage() {
             />
             <SetupStep
               index={4}
-              done={false}
+              done={hasResources}
               title={t('projects.steps.ask')}
               description={t('projects.steps.askDescription')}
-              badge={t('common.plannedFor', { phase: 'Phase 5' })}
             />
           </ol>
         </CardContent>

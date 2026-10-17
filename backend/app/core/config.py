@@ -63,7 +63,9 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     # Apache-2.0 licensed (free for commercial use). Note: qwen2.5:3b uses a research license.
     ollama_model: str = "qwen2.5:7b"
-    ollama_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    # CPU-only machines need time for a 7B model's first answer.
+    ollama_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
+    ollama_keep_alive: str = "30m"
 
     # Customer database connections
     customer_connect_timeout_seconds: float = Field(default=5.0, gt=0, le=60)

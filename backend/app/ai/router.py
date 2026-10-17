@@ -85,6 +85,20 @@ class AIUnavailableError(ServiceUnavailableError):
     message = "The AI assistant is not available right now. Please try again later."
 
 
+# What the person asking sees, by provider failure (operators get the cause in the audit).
+UNAVAILABLE_MESSAGES = {
+    "timeout": (
+        "The AI model took too long to answer. The first question after a restart loads "
+        "the model into memory; please try again in a minute."
+    ),
+    "model_not_found": (
+        "The AI model is not installed on the server yet. Ask your administrator to pull it "
+        "(docker compose up ollama-init)."
+    ),
+    "unreachable": "The AI server cannot be reached right now. Please try again later.",
+}
+
+
 def _details(
     ctx: DataContext, question: str, intent: StructuredIntent | None, extra: dict[str, Any]
 ) -> dict[str, Any]:
@@ -167,6 +181,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
             intent, latency_ms, model = await interpret(get_llm_provider(), context, body.question)
         except (LLMError, AIInvalidOutputError) as exc:
             reason = "model_unavailable" if isinstance(exc, LLMError) else "invalid_output"
+            cause = exc.cause if isinstance(exc, LLMError) else exc.problem
             interaction = store_interaction(
                 db,
                 ctx,
@@ -181,12 +196,14 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 db,
                 action="ai.ask",
                 status=AuditStatus.FAILURE,
-                details=_details(ctx, body.question, None, {"reason": reason, "flags": flags}),
+                details=_details(
+                    ctx, body.question, None, {"reason": reason, "cause": cause, "flags": flags}
+                ),
                 **audit,
             )
             await alert_critical(db, interaction)
             if isinstance(exc, LLMError):
-                raise AIUnavailableError() from exc
+                raise AIUnavailableError(UNAVAILABLE_MESSAGES.get(exc.cause)) from exc
             raise
 
         status = AuditStatus.SUCCESS

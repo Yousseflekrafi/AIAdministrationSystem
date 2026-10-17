@@ -22,9 +22,11 @@ class OllamaProvider:
         model: str,
         timeout_seconds: float,
         transport: httpx.AsyncBaseTransport | None = None,
+        keep_alive: str = "30m",
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.keep_alive = keep_alive
         self._timeout = httpx.Timeout(timeout_seconds, connect=5.0)
         self._transport = transport
 
@@ -42,6 +44,9 @@ class OllamaProvider:
             # Structured outputs: Ollama constrains decoding to the JSON schema.
             "format": json_schema or "json",
             "options": {"temperature": 0},
+            # Keep the model in memory between questions: loading a 7B model on CPU can
+            # take longer than answering, and would time out the first question.
+            "keep_alive": self.keep_alive,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -51,19 +56,25 @@ class OllamaProvider:
         try:
             async with self._client() as client:
                 response = await client.post("/api/chat", json=payload)
+                if response.status_code == 404:
+                    raise LLMError(f"Model {self.model} is not installed.", "model_not_found")
                 response.raise_for_status()
                 data = response.json()
         except httpx.TimeoutException as exc:
-            raise LLMError("The AI model timed out.") from exc
-        except (httpx.HTTPError, ValueError) as exc:
-            raise LLMError("The AI model is unavailable.") from exc
+            raise LLMError("The AI model timed out.", "timeout") from exc
+        except httpx.HTTPStatusError as exc:
+            raise LLMError("The AI model returned an error.", "bad_response") from exc
+        except httpx.HTTPError as exc:
+            raise LLMError("The AI model is unavailable.", "unreachable") from exc
+        except ValueError as exc:
+            raise LLMError("The AI model returned invalid JSON.", "bad_response") from exc
         latency_ms = round((time.perf_counter() - start) * 1000, 1)
 
         content = (data.get("message") or {}).get("content")
         if not isinstance(content, str):
-            raise LLMError("The AI model returned an unexpected response.")
+            raise LLMError("The AI model returned an unexpected response.", "bad_response")
         if len(content) > MAX_RESPONSE_CHARS:
-            raise LLMError("The AI model response was too large.")
+            raise LLMError("The AI model response was too large.", "bad_response")
         # Latency and size only: prompts and completions may contain customer data.
         logger.info(
             "llm_call",

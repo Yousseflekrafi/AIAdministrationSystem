@@ -10,6 +10,9 @@ def get_llm_provider() -> LLMProvider:
     settings = get_settings()
     if settings.llm_provider == "ollama":
         return OllamaProvider(
-            settings.ollama_base_url, settings.ollama_model, settings.ollama_timeout_seconds
+            settings.ollama_base_url,
+            settings.ollama_model,
+            settings.ollama_timeout_seconds,
+            keep_alive=settings.ollama_keep_alive,
         )
     raise RuntimeError(f"Unsupported LLM provider: {settings.llm_provider}")

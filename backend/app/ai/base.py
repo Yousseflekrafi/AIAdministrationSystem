@@ -11,7 +11,17 @@ from typing import Any, Protocol
 
 
 class LLMError(Exception):
-    """The provider failed (unreachable, timeout, malformed response)."""
+    """The provider failed (unreachable, timeout, malformed response).
+
+    ``cause`` says which, so operators get an actionable reason in the audit log:
+    ``unreachable`` (server down / wrong URL), ``model_not_found`` (model not pulled),
+    ``timeout`` (too slow, often the first answer while the model loads on CPU),
+    ``bad_response`` (malformed or oversized reply).
+    """
+
+    def __init__(self, message: str, cause: str = "unreachable") -> None:
+        super().__init__(message)
+        self.cause = cause
 
 
 @dataclass(frozen=True)
