@@ -175,7 +175,10 @@ async def test_ollama_provider_sends_schema_and_returns_content() -> None:
     assert seen["model"] == "test-model"
     assert seen["stream"] is False
     assert isinstance(seen["format"], dict)
-    assert seen["options"] == {"temperature": 0}
+    assert seen["options"] == {"temperature": 0, "num_ctx": 8192}
+    # The grammar schema keeps the shape but drops limits the parser enforces anyway.
+    assert "pattern" not in json.dumps(seen["format"])
+    assert "patternProperties" not in json.dumps(seen["format"])
     assert seen["keep_alive"] == "30m"  # the model stays loaded between questions
     assert isinstance(parse_intent(response.content), StructuredIntent)
 

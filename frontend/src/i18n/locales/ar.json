@@ -1584,5 +1584,46 @@
   "orgAlerts": {
     "contactSupport": "تواصل مع الدعم",
     "hide": "إخفاء هذا التنبيه"
+  },
+  "aiModel": {
+    "title": "نموذج الذكاء الاصطناعي",
+    "description": "لماذا يجيب الذكاء الاصطناعي أو لا يجيب: خادم Ollama والنموذج وسؤال اختبار حقيقي على جدول وهمي (دون بيانات العملاء).",
+    "test": "تشغيل سؤال اختبار",
+    "download": "تنزيل {{model}}",
+    "reachable": "خادم Ollama متاح (الإصدار {{version}})",
+    "unreachable": "تعذّر الوصول إلى خادم Ollama",
+    "unreachableHint": "لا يستطيع AAP الاتصال بـ {{url}}. شغّله بالأمر: docker compose up -d ollama",
+    "installed": "النموذج {{model}} مثبّت",
+    "notInstalled": "النموذج {{model}} غير مثبّت",
+    "notInstalledHint": "استخدم «تنزيل» أعلاه، أو شغّل: docker compose up ollama-init",
+    "loaded": "النموذج محمّل في الذاكرة (إجابات سريعة)",
+    "notLoaded": "النموذج غير محمّل بعد: سيكون السؤال التالي أبطأ أثناء التحميل",
+    "keepAlive": "يبقى محمّلًا {{value}} بعد آخر سؤال",
+    "settings": "المهلة {{timeout}} ث · نافذة السياق {{ctx}} رمز",
+    "seconds": "{{value}} ث",
+    "pull": {
+      "running": "جارٍ تنزيل {{model}}…",
+      "done": "تم تنزيل {{model}}",
+      "failed": "فشل تنزيل {{model}}"
+    },
+    "result": {
+      "ok": "أجاب النموذج بشكل صحيح",
+      "unexpected": "أجاب النموذج، لكن ليس بما هو متوقع"
+    },
+    "cause": {
+      "unreachable": "لا إجابة: تعذّر الوصول إلى خادم Ollama",
+      "model_not_found": "لا إجابة: النموذج غير مثبّت",
+      "timeout": "لا إجابة في الوقت المحدد: النموذج بطيء جدًا على هذا الجهاز",
+      "bad_response": "أعاد Ollama خطأ",
+      "invalid_output": "أجاب النموذج بتنسيق خاطئ"
+    },
+    "advice": {
+      "start_ollama": "شغّل Ollama: docker compose up -d ollama، ثم تحقّق بالأمر docker compose ps.",
+      "download_model": "نزّل النموذج بالزر أعلاه (حوالي 5 غيغابايت لـ {{model}}).",
+      "smaller_model": "استخدم نموذجًا أصغر في ملف .env، مثل OLLAMA_MODEL=qwen2.5:3b (أو qwen2.5:1.5b)، ثم أعد تشغيل الخادم الخلفي.",
+      "gpu": "إن كانت لديك بطاقة NVIDIA، فعّل قسم GPU لخدمة ollama في docker-compose.yml.",
+      "raise_timeout": "أو امنحه وقتًا أطول: OLLAMA_TIMEOUT_SECONDS=300.",
+      "smaller_or_better_model": "أعد المحاولة؛ وإن استمر الفشل، جرّب نموذجًا آخر (مثل qwen2.5:7b-instruct أو llama3.1:8b)."
+    }
   }
 }

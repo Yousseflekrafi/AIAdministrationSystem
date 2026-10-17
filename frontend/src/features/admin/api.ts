@@ -599,3 +599,63 @@ export function useResolveAlert() {
     },
   })
 }
+
+// --- AI model diagnostics ------------------------------------------------------------
+
+export interface AIModelPull {
+  state: 'idle' | 'running' | 'done' | 'failed'
+  status: string | null
+  completed: number | null
+  total: number | null
+  error: string | null
+}
+
+export interface AIModelStatus {
+  provider: string
+  base_url: string
+  model: string
+  timeout_seconds: number
+  keep_alive: string
+  num_ctx: number
+  reachable: boolean
+  version: string | null
+  installed: { name: string; size: number | null }[]
+  model_installed: boolean
+  model_loaded: boolean
+  pull: AIModelPull
+}
+
+export interface AIModelTest {
+  ok: boolean
+  cause: string | null
+  detail: string | null
+  latency_ms: number | null
+  expected: boolean
+  intent: Record<string, unknown> | null
+  advice: string[]
+}
+
+export function useAIModelStatus() {
+  return useQuery({
+    queryKey: ['admin', 'ai-model'],
+    queryFn: ({ signal }) => api<AIModelStatus>('/admin/ai/model', { signal }),
+    // Poll faster while a download runs.
+    refetchInterval: (q) => (q.state.data?.pull.state === 'running' ? 2_000 : 30_000),
+  })
+}
+
+export function useTestAIModel() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<AIModelTest>('/admin/ai/model/test', { method: 'POST' }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'ai-model'] }),
+  })
+}
+
+export function usePullAIModel() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<AIModelPull>('/admin/ai/model/pull', { method: 'POST' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'ai-model'] }),
+  })
+}

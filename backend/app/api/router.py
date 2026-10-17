@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.ai.admin_router import router as ai_review_router
+from app.ai.model_admin import router as ai_model_router
 from app.ai.router import router as ai_router
 from app.ai.router import status_router as ai_status_router
 from app.alerts.router import router as alerts_router
@@ -39,6 +40,7 @@ api_router.include_router(resources_router)
 api_router.include_router(records_router)
 api_router.include_router(ai_router)
 api_router.include_router(ai_status_router)
+api_router.include_router(ai_model_router)
 api_router.include_router(ai_review_router)
 api_router.include_router(monitoring_router)
 api_router.include_router(analytics_router)

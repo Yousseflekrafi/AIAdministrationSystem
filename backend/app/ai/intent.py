@@ -110,6 +110,42 @@ class StructuredIntent(_Strict):
         return self
 
 
+# Constraints the parser enforces anyway. Left in the decoding grammar they make it huge
+# (every ``{0,62}`` repetition is expanded by llama.cpp), which makes local models crawl
+# on CPU; ``patternProperties`` is not understood by the grammar converter at all.
+_GRAMMAR_ONLY_STRICTNESS = {
+    "pattern",
+    "maxItems",
+    "maxLength",
+    "maxProperties",
+    "minimum",
+    "maximum",
+    "title",
+    "default",
+}
+_SCALAR = {"anyOf": [{"type": t} for t in ("string", "integer", "number", "boolean", "null")]}
+
+
+def _loosen(node: Any) -> Any:
+    if isinstance(node, list):
+        return [_loosen(n) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out: dict[str, Any] = {}
+    for key, value in node.items():
+        if key in _GRAMMAR_ONLY_STRICTNESS:
+            continue
+        if key == "patternProperties":
+            out["additionalProperties"] = _SCALAR
+            continue
+        out[key] = _loosen(value)
+    return out
+
+
 def intent_json_schema() -> dict[str, Any]:
-    """JSON schema handed to the provider for constrained decoding."""
-    return StructuredIntent.model_json_schema()
+    """JSON schema handed to the provider for constrained decoding.
+
+    Deliberately looser than the contract: it fixes the shape (keys, enums, types) so
+    decoding stays fast, and ``parse_intent`` then validates every limit and pattern.
+    """
+    return _loosen(StructuredIntent.model_json_schema())  # type: ignore[no-any-return]

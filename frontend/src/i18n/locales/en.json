@@ -1584,5 +1584,46 @@
   "orgAlerts": {
     "contactSupport": "Contact support",
     "hide": "Hide this notice"
+  },
+  "aiModel": {
+    "title": "AI model",
+    "description": "Why the AI does or doesn't answer: the Ollama server, the model, and a real test question on a made-up table (no customer data).",
+    "test": "Run a test question",
+    "download": "Download {{model}}",
+    "reachable": "Ollama server reachable (version {{version}})",
+    "unreachable": "Ollama server not reachable",
+    "unreachableHint": "AAP cannot connect to {{url}}. Start it with: docker compose up -d ollama",
+    "installed": "Model {{model}} installed",
+    "notInstalled": "Model {{model}} is not installed",
+    "notInstalledHint": "Use “Download” above, or run: docker compose up ollama-init",
+    "loaded": "Model loaded in memory (fast answers)",
+    "notLoaded": "Model not loaded yet: the next question will be slower while it loads",
+    "keepAlive": "Stays loaded {{value}} after the last question",
+    "settings": "Timeout {{timeout}} s · context window {{ctx}} tokens",
+    "seconds": "{{value}} s",
+    "pull": {
+      "running": "Downloading {{model}}…",
+      "done": "{{model}} downloaded",
+      "failed": "Download of {{model}} failed"
+    },
+    "result": {
+      "ok": "The model answered correctly",
+      "unexpected": "The model answered, but not what was expected"
+    },
+    "cause": {
+      "unreachable": "No answer: the Ollama server cannot be reached",
+      "model_not_found": "No answer: the model is not installed",
+      "timeout": "No answer in time: the model is too slow on this machine",
+      "bad_response": "Ollama returned an error",
+      "invalid_output": "The model answered in the wrong format"
+    },
+    "advice": {
+      "start_ollama": "Start Ollama: docker compose up -d ollama, then check docker compose ps.",
+      "download_model": "Download the model with the button above (about 5 GB for {{model}}).",
+      "smaller_model": "Use a smaller model in .env, e.g. OLLAMA_MODEL=qwen2.5:3b (or qwen2.5:1.5b), then restart the backend.",
+      "gpu": "With an NVIDIA GPU, enable the GPU block of the ollama service in docker-compose.yml.",
+      "raise_timeout": "Or give it more time: OLLAMA_TIMEOUT_SECONDS=300.",
+      "smaller_or_better_model": "Try again; if it keeps failing, try another model (e.g. qwen2.5:7b-instruct or llama3.1:8b)."
+    }
   }
 }

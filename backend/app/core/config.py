@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     # CPU-only machines need time for a 7B model's first answer.
     ollama_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
     ollama_keep_alive: str = "30m"
+    ollama_num_ctx: int = Field(default=8192, ge=2048, le=131072)
 
     # Customer database connections
     customer_connect_timeout_seconds: float = Field(default=5.0, gt=0, le=60)

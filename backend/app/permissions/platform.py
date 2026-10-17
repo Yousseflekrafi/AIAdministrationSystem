@@ -31,6 +31,8 @@ class PlatformPermission(enum.StrEnum):
     VIEW_BILLING = "platform.billing.read"
     # Alert a company's members (email + in-app banner) about a problem. Super admin only.
     MANAGE_ALERTS = "platform.alerts.manage"
+    # Test the AI model and download it into Ollama. Super admin only.
+    MANAGE_SYSTEM = "platform.system.manage"
 
 
 _READ = frozenset(
