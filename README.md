@@ -39,7 +39,7 @@ passwords, hidden columns or forbidden tables.
 | **Generated admin panel** | For every table you enable: paging, sorting, search, typed filters, create, edit, delete, bulk delete with a preview, and CSV / Excel export. |
 | **Column control** | Each column can be visible, hidden, editable, filterable or **masked** (e.g. `j***@mail.com`), per role. |
 | **Alive dashboards** | Record counts, 14-day trends, items needing attention, an activity feed and an Analytics page (group by, count / sum / avg / min / max). Every chart is clickable and shows the events behind it. |
-| **Ask AI** | Free-text questions, from the sidebar or inside any table. Answers arrive as a coloured summary in words, a table or a chart. Changes are only *proposed*: they open the normal form for a person to confirm. Runs on a local model (Ollama, `qwen2.5:7b`), so no data leaves your servers. |
+| **Ask AI** | Free-text questions, from the sidebar or inside any table. Answers arrive as a coloured summary in words, a table or a chart. Changes are only *proposed*: they open the normal form for a person to confirm. Runs on a hosted AI provider (**Groq**, **Anthropic** or any OpenAI-compatible API) with just an API key, or on a local model (Ollama) in private mode. The model never receives data rows or credentials. |
 | **AI safety** | Questions are checked for self-harm, violence, prompt injection, password requests, SQL injection and abuse in 3 languages. Flagged questions go to the super admin for review. |
 | **Documents (GED)** | Each user's AI conversations, plus shared files with folders, tags and search. |
 | **Security** | Monitoring, a full audit log (field names only, never values), denials recorded, sessions per device, rate limits. |
@@ -80,7 +80,7 @@ only see metadata: names, counts, health and audit events.
 ```
  Browser (React)  ──HTTPS──▶  nginx  ──/api──▶  FastAPI backend ──▶ AAP database (PostgreSQL)
                                                      │  │  └──────▶ Redis (rate limits, cache)
-                                                     │  └─────────▶ Ollama (local AI model)
+                                                     │  └─────────▶ AI provider (Groq / Anthropic / OpenAI, or local Ollama)
                                                      ▼
                      Customer database (PostgreSQL / MySQL), through:
         permission engine → query planner → SQL validator → executor
@@ -104,16 +104,21 @@ usual.
 ## 4. Run it on your computer
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker
-Engine and Compose) and about **8 GB of free RAM** for the AI model.
+Engine and Compose) and about 4 GB of free RAM.
+
+For Ask AI, get a free API key at https://console.groq.com (or use Anthropic or
+OpenAI) and put it in a `.env` file at the root of the project:
 
 ```bash
 git clone <this repository> aap
 cd aap
+cp .env.example .env
+# edit .env:  LLM_PROVIDER=groq   and   LLM_API_KEY=<your key>
 docker compose up
 ```
 
-The first start takes several minutes: images build and the AI model (~4.7 GB) is
-downloaded. Then open:
+Everything else works without a key; only Ask AI needs it. The first start takes a few
+minutes while the images build. Then open:
 
 | URL | What |
 |---|---|
@@ -134,9 +139,12 @@ downloaded. Then open:
 Acme is already connected to a demo customer database with about 12,000 users, orders
 and products.
 
-> **AI slow or not answering?** Go to **Back office → System → AI model** and press
-> "Run a test question". On a computer without a GPU, a 7B model can take a minute or
-> more. Set `OLLAMA_MODEL=qwen2.5:3b` in `.env` and restart for faster answers.
+> **AI not answering?** Go to **Back office → System → AI model** and press "Run a
+> test question". It says exactly what's wrong (missing or rejected key, unknown model,
+> rate limit…) and what to do.
+>
+> **Private mode (AI on your own machine, ~6 GB RAM):** set `LLM_PROVIDER=ollama` in
+> `.env`, then run `docker compose --profile ollama up`.
 
 ---
 
@@ -232,7 +240,8 @@ health. Click a day or a bar to see who, which company, what happened and the re
 ID.
 
 **System:** the status of the database, Redis and the AI.
-- **AI model:** whether Ollama answers, whether the model is installed and loaded,
+- **AI model:** the active provider, whether the API key is accepted (or, for Ollama,
+    whether the model is installed and loaded),
   **Run a test question** (shows the time taken and the exact cause of any failure),
   and **Download model**.
 
@@ -281,7 +290,8 @@ Radix / shadcn-style components, ECharts, i18next (en / fr / ar, RTL).
 **Backend:** FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, PostgreSQL 16 (AAP's
 own data, including documents), Redis 7, asyncpg / aiomysql for customer databases.
 
-**AI:** Ollama with `qwen2.5:7b` (Apache-2.0), behind a provider abstraction.
+**AI:** a provider abstraction with Groq / OpenAI-compatible APIs, Anthropic, or Ollama
+(`qwen2.5:7b`, Apache-2.0) for private mode.
 
 **Tooling:** Docker Compose, uv, ruff, mypy, pytest, Vitest, Playwright, GitHub
 Actions.
@@ -325,7 +335,7 @@ npx playwright test
 
 [`beforeDeploy.md`](beforeDeploy.md) is a beginner-friendly, step-by-step guide with
 commands for **Railway**, a **VPS**, **AWS**, **Docker Swarm** and **Kubernetes**. It
-covers secrets, HTTPS, migrations, the first super admin, Ollama sizing, backups and
+covers secrets, HTTPS, migrations, the first super admin, the AI API key, backups and
 updates.
 
 ---

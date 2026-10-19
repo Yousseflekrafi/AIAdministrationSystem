@@ -1045,8 +1045,8 @@
           "body": "Lectures, écritures, exports, connexions et refus sont audités avec l'heure, l'adresse IP et un identifiant de requête traçable."
         },
         {
-          "title": "Une IA sur notre propre infrastructure",
-          "body": "Le modèle de langage tourne sur des serveurs que nous opérons, pas via une API d'IA tierce. Il ne voit que ce que l'utilisateur a le droit de voir, jamais vos identifiants."
+          "title": "Une IA qui voit les règles, jamais vos données",
+          "body": "L'IA reçoit la question et les noms des tables et colonnes que l'utilisateur peut utiliser, jamais les lignes de données, les identifiants ni les colonnes masquées. Elle tourne chez un fournisseur d'IA de confiance ou, pour les déploiements privés, sur des serveurs que nous opérons."
         },
         {
           "title": "Une sécurité de compte moderne",
@@ -1174,7 +1174,7 @@
           },
           {
             "title": "Traitement par l'IA",
-            "body": "Les fonctions d'IA s'appuient sur un modèle de langage hébergé sur une infrastructure que nous exploitons. Le modèle reçoit uniquement la question et le schéma que l'utilisateur a le droit de voir — jamais les identifiants de base de données ni les colonnes masquées. Les questions sont enregistrées dans l'historique de leur auteur avec un bref résumé du résultat (jamais les lignes renvoyées) pendant 90 jours. Elles sont vérifiées automatiquement pour détecter des signaux de sécurité comme l'automutilation, les menaces ou les tentatives de contourner les permissions ; les questions signalées peuvent être lues par notre équipe sécurité, qui peut contacter l'entreprise si quelqu'un semble en danger."
+            "body": "Les fonctions d'IA utilisent un modèle de langage fourni par un fournisseur d'IA de confiance dans le cadre d'un accord de traitement des données ou, pour les déploiements privés, hébergé sur une infrastructure que nous exploitons. Le modèle reçoit uniquement la question, les noms des tables et colonnes que l'utilisateur a le droit de voir et quelques valeurs de catégories qu'il peut déjà lire — jamais les lignes de données, les identifiants de base de données ni les colonnes masquées ; les fournisseurs que nous utilisons n'entraînent pas leurs modèles sur ces données. Les questions sont enregistrées dans l'historique de leur auteur avec un bref résumé du résultat (jamais les lignes renvoyées) pendant 90 jours. Elles sont vérifiées automatiquement pour détecter des signaux de sécurité comme l'automutilation, les menaces ou les tentatives de contourner les permissions ; les questions signalées peuvent être lues par notre équipe sécurité, qui peut contacter l'entreprise si quelqu'un semble en danger."
           },
           {
             "title": "Partage",
@@ -1649,7 +1649,7 @@
   },
   "aiModel": {
     "title": "Modèle d'IA",
-    "description": "Pourquoi l'IA répond ou non : le serveur Ollama, le modèle et une vraie question de test sur une table fictive (aucune donnée client).",
+    "description": "Pourquoi l'IA répond ou non : le fournisseur d'IA (API hébergée ou Ollama), le modèle, et une vraie question de test sur une table fictive (aucune donnée client).",
     "test": "Lancer une question de test",
     "download": "Télécharger {{model}}",
     "reachable": "Serveur Ollama joignable (version {{version}})",
@@ -1676,8 +1676,10 @@
       "unreachable": "Pas de réponse : le serveur Ollama est injoignable",
       "model_not_found": "Pas de réponse : le modèle n'est pas installé",
       "timeout": "Pas de réponse à temps : le modèle est trop lent sur cette machine",
-      "bad_response": "Ollama a renvoyé une erreur",
-      "invalid_output": "Le modèle a répondu dans un mauvais format"
+      "bad_response": "Le serveur d'IA a renvoyé une erreur",
+      "invalid_output": "Le modèle a répondu dans un mauvais format",
+      "auth_failed": "Pas de réponse : la clé API est absente ou refusée",
+      "rate_limited": "Pas de réponse : la limite ou le quota du fournisseur est atteint"
     },
     "advice": {
       "start_ollama": "Démarrez Ollama : docker compose up -d ollama, puis vérifiez docker compose ps.",
@@ -1685,7 +1687,26 @@
       "smaller_model": "Utilisez un modèle plus petit dans .env, par ex. OLLAMA_MODEL=qwen2.5:3b (ou qwen2.5:1.5b), puis redémarrez le backend.",
       "gpu": "Avec une carte NVIDIA, activez le bloc GPU du service ollama dans docker-compose.yml.",
       "raise_timeout": "Ou donnez-lui plus de temps : OLLAMA_TIMEOUT_SECONDS=300.",
-      "smaller_or_better_model": "Réessayez ; si l'échec persiste, essayez un autre modèle (par ex. qwen2.5:7b-instruct ou llama3.1:8b)."
+      "smaller_or_better_model": "Réessayez ; si l'échec persiste, essayez un autre modèle (par ex. qwen2.5:7b-instruct ou llama3.1:8b).",
+      "check_api_key": "Vérifiez LLM_API_KEY dans .env (créez une nouvelle clé sur le site du fournisseur si besoin), puis redémarrez le backend.",
+      "rate_limited": "Patientez une minute, ou vérifiez votre offre et votre plafond de dépenses chez le fournisseur.",
+      "provider_down": "Le fournisseur semble en panne : consultez sa page de statut, puis réessayez.",
+      "check_model": "Choisissez dans LLM_MODEL un modèle de la liste du fournisseur, puis redémarrez le backend.",
+      "raise_timeout_hosted": "Donnez-lui plus de temps : LLM_TIMEOUT_SECONDS=60.",
+      "other_hosted_model": "Réessayez ; si l'échec persiste, choisissez un modèle plus puissant dans LLM_MODEL."
+    },
+    "hosted": {
+      "key": {
+        "ok": "Connecté à {{provider}} : clé API acceptée",
+        "missing": "Aucune clé API pour {{provider}}",
+        "rejected": "{{provider}} a refusé la clé API",
+        "unknown": "{{provider}} est injoignable"
+      },
+      "keyHint": "Renseignez LLM_API_KEY dans le fichier .env du serveur, puis redémarrez le backend. La clé n'est jamais affichée ici.",
+      "model": "Modèle {{model}} disponible",
+      "noModel": "Modèle {{model}} introuvable",
+      "noModelHint": "Vérifiez LLM_MODEL dans la liste des modèles du fournisseur.",
+      "settings": "Délai {{timeout}} s"
     }
   },
   "drill": {
@@ -1739,8 +1760,8 @@
       "fix": "Redemandez dans une minute. Le super admin peut vérifier Système → Modèle d'IA et choisir un modèle plus petit."
     },
     "ai_unreachable": {
-      "what": "Le serveur d'IA (Ollama) est injoignable.",
-      "fix": "Le super admin doit démarrer Ollama et vérifier Système → Modèle d'IA."
+      "what": "Le serveur d'IA est injoignable.",
+      "fix": "Réessayez dans une minute. Le super admin doit vérifier Système → Modèle d'IA."
     },
     "ai_model_not_found": {
       "what": "Le modèle d'IA n'est pas installé sur le serveur.",
@@ -1748,7 +1769,7 @@
     },
     "ai_bad_response": {
       "what": "Le serveur d'IA a renvoyé une erreur.",
-      "fix": "Vérifiez Système → Modèle d'IA ; redémarrer Ollama aide souvent."
+      "fix": "Vérifiez Système → Modèle d'IA et lancez une question de test."
     },
     "ai_model_unavailable": {
       "what": "Le modèle d'IA n'a donné aucune réponse.",
@@ -1793,6 +1814,14 @@
     "rate_limited": {
       "what": "Trop de requêtes en peu de temps.",
       "fix": "Attendez une minute et réessayez."
+    },
+    "ai_auth_failed": {
+      "what": "Le service d'IA a refusé la clé API de la plateforme (absente, erronée ou révoquée).",
+      "fix": "Le super admin doit vérifier LLM_API_KEY sur le serveur et Système → Modèle d'IA."
+    },
+    "ai_rate_limited": {
+      "what": "Le service d'IA était saturé ou sa limite d'utilisation est atteinte.",
+      "fix": "Réessayez dans une minute. Le super admin peut vérifier l'offre et le plafond de dépenses du fournisseur."
     }
   },
   "archive": {

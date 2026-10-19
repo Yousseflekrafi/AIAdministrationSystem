@@ -58,8 +58,9 @@ AAP is made of these pieces (look at `docker-compose.yml`):
 | **backend** | built from `backend/Dockerfile` (stage `production`) | ✅ | FastAPI on port **8000**, 2 workers. Does **not** run migrations by itself. |
 | **postgres** | `postgres:16-alpine` | ✅ | AAP's own database: users, companies, settings, audit log, **and the uploaded documents**. Needs a volume and backups. |
 | **redis** | `redis:7-alpine` | ✅ | Rate limits and cache. Small. |
-| **ollama** | `ollama/ollama` | ✅ (for Ask AI) | The AI model server. The heaviest part: about **6–8 GB RAM** for `qwen2.5:7b`, ideally a GPU. Needs a volume (~5 GB per model). |
-| ollama-init | `ollama/ollama` | one-off | Only downloads the model (`ollama pull`). You can do this by hand instead. |
+| **AI provider** | none: an **API key** (Groq, Anthropic or OpenAI) | ✅ (for Ask AI) | **The recommended setup.** The AI runs at the provider. Nothing to install and no RAM used on your server; you only set `LLM_PROVIDER` and `LLM_API_KEY`. |
+| ollama | `ollama/ollama` | ❌ optional | Only for a "private mode" where the AI must run on your own server (`LLM_PROVIDER=ollama`). About **6–8 GB RAM** for `qwen2.5:7b`, ideally a GPU. |
+| ollama-init | `ollama/ollama` | ❌ optional | Only downloads the Ollama model. |
 | demo-db | `infra/demo-db` | ❌ | The fake customer database for demos. Don't deploy it. Real companies connect **their own** databases. |
 | mailpit | `axllent/mailpit` | ❌ | A fake mailbox for development. In production you use a real email provider (SMTP). |
 
@@ -71,7 +72,8 @@ Two facts that matter everywhere:
    change described in [Path B](#5-path-b-railway).
 2. **The backend refuses to start in production with unsafe settings.** If
    `ENVIRONMENT=production` and `SECRET_KEY` or `CREDENTIALS_ENCRYPTION_KEYS` are the
-   development defaults, or `COOKIE_SECURE` is not `true`, it stops with a clear error.
+   development defaults, `COOKIE_SECURE` is not `true`, or a hosted AI provider has no
+   `LLM_API_KEY`, it stops with a clear error.
    This is on purpose.
 
 Also good to know:
@@ -89,18 +91,20 @@ Also good to know:
 |---|---|---|---|---|---|
 | Difficulty | ⭐ easiest UI | ⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
 | You manage the server | No | Yes | Partly | Yes | Yes (or EKS) |
-| Good for Ollama | ❌ no GPU, RAM is expensive | ✅ with 16 GB RAM or a GPU server | ✅ GPU instances (expensive) | ✅ | ✅ |
+| With a hosted AI key (recommended) | ✅ | ✅ 4 GB RAM is enough | ✅ | ✅ | ✅ |
+| With Ollama (private mode) | ❌ no GPU, RAM is expensive | ✅ with 16 GB RAM or a GPU server | ✅ GPU instances (expensive) | ✅ | ✅ |
 | Rough monthly cost* | $20–$100+ (AI makes it climb) | €15–€40 CPU only; GPU servers from about €100–€200 | $70–$500+ | the cost of its servers | the cost of its servers + more |
 | When | quick demo without AI, or AI hosted elsewhere | **your first real deployment** | when a client requires AWS, or to scale | 2–5 servers, simple scaling | many services, big teams, auto-scaling |
 
 \* Rough orders of magnitude in late 2026; always check the current prices.
 
 **My recommendation for a first deployment:**
-1. **One VPS with 16 GB RAM** (for example Hetzner CX/CPX with 16 GB, about €15–€30 a
-   month) running **Docker Compose plus Caddy**. Everything on one machine, cheap, and
-   you learn the real thing. Use `qwen2.5:3b` if answers are too slow on CPU.
-2. Later, when you have customers: managed PostgreSQL (backups done for you), a GPU
-   server for Ollama, then Swarm or Kubernetes if you need several servers.
+1. **One VPS with 4–8 GB RAM** (in Morocco, for example; or Hetzner, OVH…) running
+   **Docker Compose plus Caddy**, with the AI from **Groq or Anthropic** through an API
+   key. Everything on one machine, cheap, and you learn the real thing.
+2. Later, when you have customers: managed PostgreSQL (backups done for you), then
+   Swarm or Kubernetes if you need several servers. Ollama only if a client demands
+   that the AI runs on your own servers.
 
 Kubernetes is powerful but it is not where to start. Learn Path A first: Paths D and E
 reuse everything from it.
@@ -137,6 +141,25 @@ SMTP_HOST=smtp-relay.brevo.com   SMTP_PORT=587   SMTP_USERNAME=...   SMTP_PASSWO
 
 Also verify your domain in their dashboard (they give you DNS records: SPF, DKIM).
 Otherwise your emails go to spam.
+
+### Step 2b: Get an AI API key
+
+Pick **one** provider (you can switch later by changing two lines):
+
+| Provider | Where | Why | `LLM_PROVIDER` |
+|---|---|---|---|
+| **Groq** | https://console.groq.com → API Keys | Free tier, very fast. Best to start. | `groq` |
+| **Anthropic (Claude)** | https://console.anthropic.com → API Keys | Very reliable answers, pay as you go | `anthropic` |
+| **OpenAI** | https://platform.openai.com → API keys | Pay as you go | `openai` |
+
+1. Create the account and an API key. Copy it once: it is shown only once.
+2. **Set a monthly spending limit** in the provider's billing settings (for example $10).
+   Over the limit, the AI stops instead of charging you more.
+3. Keep the key in your password manager. You will paste it into `.env.prod` (step 4).
+   Never put it in Git, in frontend code or in a chat.
+
+If a key ever leaks: delete it on the provider's site, create a new one, update
+`.env.prod` and restart the backend (`dc up -d backend`).
 
 ### Step 3: Generate the secrets
 
@@ -202,11 +225,13 @@ SAFETY_ALERT_EMAIL=safety@aap.example.com
 BILLING_EMAIL=billing@aap.example.com
 
 # ---------- AI ----------
-OLLAMA_BASE_URL=http://ollama:11434
-OLLAMA_MODEL=qwen2.5:7b          # use qwen2.5:3b on a small CPU-only server
-OLLAMA_TIMEOUT_SECONDS=120
-OLLAMA_KEEP_ALIVE=30m
-OLLAMA_NUM_CTX=8192
+LLM_PROVIDER=groq                # or anthropic, or openai
+LLM_API_KEY=<your API key from step 2b>
+LLM_MODEL=                       # empty = the provider's default model
+LLM_TIMEOUT_SECONDS=30
+# Private mode only (LLM_PROVIDER=ollama, plus an ollama service):
+# OLLAMA_BASE_URL=http://ollama:11434
+# OLLAMA_MODEL=qwen2.5:7b
 
 # ---------- Data ----------
 AI_HISTORY_RETENTION_DAYS=90
@@ -275,14 +300,17 @@ WHERE email = 'you@yourcompany.com';
 3. Sign out, sign in again, then open `/admin`. For a read-only operator, use
    `'platform_developer'` instead.
 
-### Step 8: Download the AI model
+### Step 8: Check the AI
 
-```bash
-ollama pull qwen2.5:7b      # inside the ollama container (each section shows how)
-```
+Once you are super admin: **Back office → System → AI model**. You should see
+"Connected to Groq: API key accepted" and "Model … available". Press **Run a test
+question**: it asks the AI a question about a made-up table (no customer data) and shows
+the answer and how long it took. If something is wrong, it says exactly what (missing or
+rejected key, unknown model, rate limit…) and what to do.
 
-Or, once you are super admin: **Back office → System → AI model → Download model**,
-then **Run a test question**.
+(Private mode with Ollama only: download the model first, with
+`ollama pull qwen2.5:7b` inside the ollama container, or the **Download** button on the
+same page.)
 
 ### Step 9: Health checks
 
@@ -299,14 +327,14 @@ curl -s https://aap.example.com/api/v1/health/ready
 
 ## 4. Path A: a VPS with Docker Compose (recommended first)
 
-Target: one Ubuntu 24.04 server with **4 vCPU / 16 GB RAM / 80+ GB disk**. With 8 GB,
-use `OLLAMA_MODEL=qwen2.5:3b`.
+Target: one Ubuntu 24.04 server with **2–4 vCPU / 4–8 GB RAM / 40+ GB disk**. With a
+hosted AI provider, AAP itself uses about 1.5–2 GB of RAM.
 
 ```
 Internet ──443──▶ Caddy (HTTPS) ──▶ frontend (nginx :80) ──/api──▶ backend :8000
                                                                     ├──▶ postgres
                                                                     ├──▶ redis
-                                                                    └──▶ ollama
+                                                                    └──▶ AI provider API (HTTPS, outbound)
 ```
 
 ### A1. Rent the server and connect
@@ -468,30 +496,23 @@ services:
       interval: 10s
       retries: 10
 
-  ollama:
-    image: ollama/ollama:latest   # pin a version once it works, e.g. ollama/ollama:0.x.y
-    restart: unless-stopped
-    volumes:
-      - ollama-data:/root/.ollama
-    # With an NVIDIA GPU (after installing the NVIDIA Container Toolkit), uncomment:
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all
-    #           capabilities: [gpu]
+  # Private mode only (LLM_PROVIDER=ollama): uncomment, and add "ollama-data:" below.
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   restart: unless-stopped
+  #   volumes:
+  #     - ollama-data:/root/.ollama
 
 volumes:
   caddy-data:
   caddy-config:
   postgres-data:
   redis-data:
-  ollama-data:
 ```
 
-Note what is missing on purpose: no `ports:` on postgres, redis, ollama or backend
-(they are only reachable inside Docker), no demo-db and no Mailpit.
+Note what is missing on purpose: no `ports:` on postgres, redis or backend (they are
+only reachable inside Docker), no demo-db, no Mailpit and no Ollama (the AI comes from
+the provider's API).
 
 **`Caddyfile`**
 
@@ -510,7 +531,7 @@ automatically.
 ```bash
 cd /opt/aap/app
 docker compose -f docker-compose.prod.yml build
-docker compose -f docker-compose.prod.yml up -d postgres redis ollama
+docker compose -f docker-compose.prod.yml up -d postgres redis
 docker compose -f docker-compose.prod.yml ps        # wait until postgres and redis are "healthy"
 
 # Create the tables (preparation step 6)
@@ -530,12 +551,14 @@ source ~/.bashrc
 dc ps
 ```
 
-### A8. Download the AI model
+### A8. Check that the backend sees the AI key
 
 ```bash
-dc exec ollama ollama pull qwen2.5:7b
-dc exec ollama ollama list
+dc exec backend python -c "from app.core.config import get_settings as g; s=g(); print(s.llm_provider, s.ai_model, 'key set:', bool(s.llm_api_key))"
 ```
+
+It prints the provider, the model and `key set: True` (never the key itself). The full
+check comes after the super admin exists: **System → AI model → Run a test question**.
 
 ### A9. Check, then create the super admin
 
@@ -554,7 +577,10 @@ Sign in again, then go to `/admin` → **System** → **AI model** → **Run a t
 
 🎉 You have deployed AAP. Now set up backups ([section 9](#9-after-the-first-deploy-updates-backups-monitoring)).
 
-### A10. (Optional) A GPU server for faster AI
+### A10. (Optional) Private mode: run the AI on your own GPU server
+
+Only if a client requires that nothing leaves your servers. Set `LLM_PROVIDER=ollama`,
+then:
 
 On a server with an NVIDIA GPU:
 
@@ -579,6 +605,10 @@ firewall rule that only allows the AAP server's IP.
 ---
 
 ## 5. Path B: Railway
+
+> **With a hosted AI key (recommended), skip every Ollama part below**: no ollama
+> service, volume, GPU or model download. Just set `LLM_PROVIDER` and `LLM_API_KEY`
+> like the other backend variables. The Ollama parts are for private mode only.
 
 Railway builds and runs containers from your GitHub repository, with a nice dashboard.
 It's the fastest way to get the **web app** online. Its weak point is the AI: no GPUs,
@@ -692,6 +722,10 @@ the CNAME record Railway shows at your DNS provider, then update `FRONTEND_URL` 
 ---
 
 ## 6. Path C: AWS
+
+> **With a hosted AI key (recommended), skip every Ollama part below**: no ollama
+> service, volume, GPU or model download. Just set `LLM_PROVIDER` and `LLM_API_KEY`
+> like the other backend variables. The Ollama parts are for private mode only.
 
 AWS is powerful, but billing surprises are common. **Before anything else:**
 
@@ -815,6 +849,10 @@ Start with C1 unless you need it.
 
 ## 7. Path D: Docker Swarm
 
+> **With a hosted AI key (recommended), skip every Ollama part below**: no ollama
+> service, volume, GPU or model download. Just set `LLM_PROVIDER` and `LLM_API_KEY`
+> like the other backend variables. The Ollama parts are for private mode only.
+
 Swarm is Docker's built-in way to run the same Compose-style file on **several servers**.
 It's much simpler than Kubernetes. Use it when one server is no longer enough.
 
@@ -915,7 +953,6 @@ volumes:
   caddy-data:
   postgres-data:
   redis-data:
-  ollama-data:
 ```
 
 > **About secrets:** Swarm has `docker secret create`, but secrets arrive as **files** in
@@ -956,6 +993,10 @@ docker service rollback aap_backend
 ---
 
 ## 8. Path E: Kubernetes
+
+> **With a hosted AI key (recommended), skip every Ollama part below**: no ollama
+> service, volume, GPU or model download. Just set `LLM_PROVIDER` and `LLM_API_KEY`
+> like the other backend variables. The Ollama parts are for private mode only.
 
 Kubernetes (k8s) is the industry standard for running many containers on many servers.
 It's also the most complex. To **learn** it cheaply, install **k3s** (a light
@@ -1306,7 +1347,7 @@ included: just set the retention.
 - [ ] SSH accepts keys only, and root login is disabled.
 - [ ] `.env.prod` has `chmod 600` and is not in Git.
 - [ ] `ENVIRONMENT=production`, `COOKIE_SECURE=true`, unique secrets.
-- [ ] Ollama (11434), PostgreSQL (5432) and Redis (6379) are **not** reachable from the
+- [ ] PostgreSQL (5432), Redis (6379) and Ollama (11434, if used) are **not** reachable from the
   internet. Test from your own computer: `nc -zv <server-ip> 5432` should fail.
 - [ ] Backups run every night, are copied off the server, and a restore was tested.
 - [ ] Email domain verified (SPF/DKIM), and a test email doesn't land in spam.
@@ -1318,16 +1359,18 @@ included: just set the retention.
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| Backend exits at once with "Insecure production configuration" | dev default secrets, or `COOKIE_SECURE` is not `true` | Fix `.env.prod` (step 3–4), then `dc up -d backend` |
+| Backend exits at once with "Insecure production configuration" | dev default secrets, `COOKIE_SECURE` is not `true`, or no `LLM_API_KEY` | Fix `.env.prod` (step 3–4), then `dc up -d backend` |
 | `relation "users" does not exist` | migrations not run | `dc run --rm backend alembic upgrade head` |
 | Website loads but every action fails with **502** | nginx can't reach `backend:8000` | `dc ps` (is the backend healthy?), `dc logs backend`; on Railway or ECS see [B0](#b0-the-one-change-you-will-need-nginxs-backend-address) |
 | Sign-in works, then you're logged out at once | cookies need HTTPS when `COOKIE_SECURE=true`, or `FRONTEND_URL`/`CORS_ORIGINS` don't match the address you use | Use `https://`, and check both variables match the domain exactly (no trailing slash) |
 | Caddy: "certificate obtain failed" | DNS doesn't point to the server yet, or port 80 is closed | `dig +short <domain>`, `sudo ufw status`, then `dc restart caddy` |
 | No emails | wrong SMTP settings, or domain not verified | `dc logs backend | grep -i smtp`; check the provider's dashboard |
-| Ask AI: "Ollama server not reachable" | ollama not running, or wrong `OLLAMA_BASE_URL` | `dc ps ollama`, `dc logs ollama` |
-| Ask AI: "Model is not installed" | model not downloaded | `dc exec ollama ollama pull qwen2.5:7b` |
-| Ask AI: "No answer in time" | CPU too slow for 7B | `OLLAMA_MODEL=qwen2.5:3b`, a GPU, or a higher `OLLAMA_TIMEOUT_SECONDS` |
-| Ollama container killed (OOM) | not enough RAM | a bigger server, or a smaller model |
+| Backend exits with "LLM_API_KEY is required" | hosted provider without a key | add `LLM_API_KEY` to `.env.prod`, then `dc up -d backend` |
+| Ask AI: "API key missing or rejected" | wrong, revoked or missing key | create a new key at the provider, update `.env.prod`, `dc up -d backend` |
+| Ask AI: "rate limit or quota reached" | free-tier limit or spending limit hit | wait a minute, or raise the plan or limit on the provider's dashboard |
+| Ask AI: "model not found" | the provider renamed or retired the model | set `LLM_MODEL` to a model from the provider's list |
+| Ask AI: "cannot be reached" | the server can't reach the internet, or the provider is down | `dc exec backend python -c "import urllib.request; print(urllib.request.urlopen('https://api.groq.com').status)"`, then check the provider's status page |
+| (Private mode) Ollama killed or too slow | not enough RAM, or CPU too slow | a bigger server or GPU, or `OLLAMA_MODEL=qwen2.5:3b` |
 | A company can't connect its database | their firewall blocks the AAP server, or they used `localhost` | they must allow your server's public IP and use a public hostname |
 | Disk full | Docker images and logs | `docker system df`, `docker image prune -a`, log limits above |
 | Audit logs show the proxy's IP instead of the user's | proxy headers not trusted | `FORWARDED_ALLOW_IPS=*` (only if port 8000 is private) |
@@ -1337,7 +1380,7 @@ included: just set the retention.
 ## 11. Final checklist
 
 1. [ ] Domain bought, DNS A record pointing to the server
-2. [ ] SMTP provider ready, domain verified
+2. [ ] SMTP provider ready, domain verified; AI API key created (step 2b)
 3. [ ] Secrets generated and saved in a password manager
 4. [ ] `.env.prod` written (`ENVIRONMENT=production`, `COOKIE_SECURE=true`, `postgresql+asyncpg://`)
 5. [ ] Server secured (user, SSH keys, firewall, updates)
@@ -1345,7 +1388,7 @@ included: just set the retention.
 7. [ ] `docker-compose.prod.yml` and `Caddyfile` created (or the platform's equivalent)
 8. [ ] Images built, database started, `alembic upgrade head` done
 9. [ ] Everything started, `/api/v1/health/ready` returns OK over HTTPS
-10. [ ] AI model downloaded, test question OK in Back office → System
+10. [ ] AI API key set (with a spending limit), test question OK in Back office → System
 11. [ ] First account registered and promoted to `super_admin`
 12. [ ] Nightly backups copied off the server, restore tested
 13. [ ] Uptime monitor on the health URL

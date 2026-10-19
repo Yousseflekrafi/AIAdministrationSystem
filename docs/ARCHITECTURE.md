@@ -8,7 +8,7 @@
 | `backend` | FastAPI. The only component that holds secrets or touches any database. Final security authority. |
 | `postgres` | AAP's **metadata** database: users, tenants, projects, connections, resource configuration, audit. |
 | `redis` | Rate limiting today; caching and background jobs later. |
-| `ollama` | Local LLM runtime. Reached only by the backend through the provider abstraction. |
+| `ollama` | Optional local LLM runtime (`--profile ollama`). The default is a hosted API (Groq, Anthropic, OpenAI-compatible). Either way it is reached only by the backend through the provider abstraction. |
 | `demo-db` | A realistic **customer** database used for development and tests. AAP reaches it only through a configured connection, exactly like a real customer database. |
 | `mailpit` | Development SMTP inbox for verification and reset emails. |
 
@@ -18,7 +18,7 @@ share an engine or connection pool.
 ## Request pipeline (target, spec §6/§12)
 
 ```
-User → Ollama → Structured intent → Pydantic validation → Permission engine (RBAC+ABAC,
+User → LLM (hosted API or Ollama) → Structured intent → Pydantic validation → Permission engine (RBAC+ABAC,
 resource/column/operation) → Query planner → SQL validator → Executor → Audit
 ```
 
@@ -46,7 +46,7 @@ backend/app/
 ├── database_connections/   customer connection model (encrypted credentials)
 ├── resources/              resource + field configuration model
 ├── audit/                  audit model, service, read API
-├── ai/                     provider protocol, Ollama provider, intent, parser, context, prompts
+├── ai/                     provider protocol, hosted + Ollama providers, intent, parser, context, prompts
 ├── health/                 liveness/readiness
 └── api/router.py           /api/v1 router
 ```

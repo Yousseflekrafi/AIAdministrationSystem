@@ -92,10 +92,15 @@ UNAVAILABLE_MESSAGES = {
         "the model into memory; please try again in a minute."
     ),
     "model_not_found": (
-        "The AI model is not installed on the server yet. Ask your administrator to pull it "
-        "(docker compose up ollama-init)."
+        "The AI model is not available on the server yet. Ask your administrator to check "
+        "it in the back office (System, AI model)."
     ),
     "unreachable": "The AI server cannot be reached right now. Please try again later.",
+    "auth_failed": (
+        "The AI service is not configured correctly. Ask your administrator to check the "
+        "AI API key in the back office (System, AI model)."
+    ),
+    "rate_limited": "The AI service is busy right now. Please try again in a minute.",
 }
 
 
@@ -296,6 +301,6 @@ async def ai_status(_: CurrentUser = Depends(get_current_user)) -> AIStatus:
     provider = get_llm_provider()
     return AIStatus(
         provider=provider.name,
-        model=get_settings().ollama_model,
+        model=get_settings().ai_model,
         available=await provider.health(),
     )

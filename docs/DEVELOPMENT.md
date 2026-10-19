@@ -21,9 +21,14 @@ docker compose up      # or: make up
 | localhost:5433 | Demo customer database (`demo_admin` / see `.env.example`) |
 
 The first start seeds the demo database (≈12k users, ≈96k orders; set `DEMO_USERS` for
-more — `DEMO_USERS=100000` gives ≈800k orders) and the `ollama-init` service downloads
-`OLLAMA_MODEL` (default `qwen2.5:7b`, Apache-2.0, ~4.7 GB download, ~5–6 GB RAM). The app works without the model; only natural-language features need it.
-Enable GPU acceleration by uncommenting the `deploy` block of the `ollama` service.
+more — `DEMO_USERS=100000` gives ≈800k orders).
+
+Ask AI uses a hosted provider by default: set `LLM_PROVIDER=groq` (free tier) or
+`anthropic`/`openai` and `LLM_API_KEY` in `.env`. The app works without a key; only
+natural-language features need it. For a local model instead, set `LLM_PROVIDER=ollama`
+and run `docker compose --profile ollama up`: the `ollama-init` service downloads
+`OLLAMA_MODEL` (default `qwen2.5:7b`, Apache-2.0, ~4.7 GB download, ~5–6 GB RAM). Enable
+GPU acceleration by uncommenting the `deploy` block of the `ollama` service.
 
 `docker compose up` also runs the development seed: platform staff, one account per
 customer role and a configured demo tenant. Accounts and the shared password are listed

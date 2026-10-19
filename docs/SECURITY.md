@@ -188,16 +188,29 @@ role- and resource-capped access through the same records/AI code; audit as
   chose and the company name only if they allowed it — never emails or IDs. The home
   page section is hidden while there is no approved review.
 
+### Hosted AI providers
+- `LLM_PROVIDER` = `groq`, `openai` (any OpenAI-compatible API), `anthropic` or `ollama`.
+  The API key (`LLM_API_KEY`) is a `SecretStr`: it lives only in the backend's
+  environment, is sent only in the provider's request header, and is never logged,
+  returned by the API or shown in the back office. Production refuses to start with a
+  hosted provider and no key.
+- What leaves the server: the question, the names of the tables and columns the asker
+  may use, and a few category values they can already read. Never data rows, database
+  credentials or hidden columns. Summaries are computed by AAP from the real results.
+- Provider failures are classified (`auth_failed`, `rate_limited`, `model_not_found`,
+  `timeout`, `unreachable`, `bad_response`) for the audit log and the diagnostics page.
+
 ### AI model diagnostics
-- `/admin/ai/model` (platform staff) reports Ollama reachability, version, installed
-  and loaded models. The test question (super admin) uses a fixed, made-up table — no
+- `/admin/ai/model` (platform staff) reports the provider: for hosted APIs whether the
+  key is accepted (`ok`/`missing`/`rejected`, never the key) and the model is listed;
+  for Ollama its reachability, version, installed and loaded models. The test question (super admin) uses a fixed, made-up table — no
   customer schema or data — and is audited; so is a model download.
 
 ## Planned (tracked in ROADMAP.md)
 
 - ABAC row predicates merged into every query.
 - General-purpose API keys (embed keys exist), MFA, SSO.
-- AI evaluation dataset run against the real local model.
+- AI evaluation dataset run against the real models (hosted and local).
 
 ## Reporting
 

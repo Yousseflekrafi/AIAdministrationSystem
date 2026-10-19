@@ -1045,8 +1045,8 @@
           "body": "Reads, writes, exports, logins and refusals are audited with time, IP address and a request ID you can trace."
         },
         {
-          "title": "AI on our own infrastructure",
-          "body": "The language model runs on servers we operate, not a third-party AI API. It only sees what the user is allowed to see, and never your credentials."
+          "title": "AI that only sees the rules, never your data",
+          "body": "The AI receives the question and the names of the tables and columns the user may use, never data rows, credentials or hidden columns. It runs on a trusted AI provider or, for private deployments, on servers we operate."
         },
         {
           "title": "Modern account security",
@@ -1174,7 +1174,7 @@
           },
           {
             "title": "AI processing",
-            "body": "AI features run on a language model hosted on infrastructure we operate. The model receives only the question and the schema the user is allowed to see — never database credentials or hidden columns. Questions are saved to the asker's history with a short summary of the outcome (never the returned rows) for 90 days. They are checked automatically for safety signals such as self-harm, threats or attempts to bypass permissions; flagged questions may be read by our safety team, who may contact the company if someone could be at risk."
+            "body": "AI features use a language model run by a trusted AI provider under a data processing agreement, or, for private deployments, hosted on infrastructure we operate. The model receives only the question, the names of the tables and columns the user is allowed to see, and a few category values they can already read — never data rows, database credentials or hidden columns; providers we use do not train on this data. Questions are saved to the asker's history with a short summary of the outcome (never the returned rows) for 90 days. They are checked automatically for safety signals such as self-harm, threats or attempts to bypass permissions; flagged questions may be read by our safety team, who may contact the company if someone could be at risk."
           },
           {
             "title": "Sharing",
@@ -1649,7 +1649,7 @@
   },
   "aiModel": {
     "title": "AI model",
-    "description": "Why the AI does or doesn't answer: the Ollama server, the model, and a real test question on a made-up table (no customer data).",
+    "description": "Why the AI does or doesn't answer: the AI provider (a hosted API or Ollama), the model, and a real test question on a made-up table (no customer data).",
     "test": "Run a test question",
     "download": "Download {{model}}",
     "reachable": "Ollama server reachable (version {{version}})",
@@ -1676,8 +1676,10 @@
       "unreachable": "No answer: the Ollama server cannot be reached",
       "model_not_found": "No answer: the model is not installed",
       "timeout": "No answer in time: the model is too slow on this machine",
-      "bad_response": "Ollama returned an error",
-      "invalid_output": "The model answered in the wrong format"
+      "bad_response": "The AI server returned an error",
+      "invalid_output": "The model answered in the wrong format",
+      "auth_failed": "No answer: the API key is missing or was rejected",
+      "rate_limited": "No answer: the provider's rate limit or quota was reached"
     },
     "advice": {
       "start_ollama": "Start Ollama: docker compose up -d ollama, then check docker compose ps.",
@@ -1685,7 +1687,26 @@
       "smaller_model": "Use a smaller model in .env, e.g. OLLAMA_MODEL=qwen2.5:3b (or qwen2.5:1.5b), then restart the backend.",
       "gpu": "With an NVIDIA GPU, enable the GPU block of the ollama service in docker-compose.yml.",
       "raise_timeout": "Or give it more time: OLLAMA_TIMEOUT_SECONDS=300.",
-      "smaller_or_better_model": "Try again; if it keeps failing, try another model (e.g. qwen2.5:7b-instruct or llama3.1:8b)."
+      "smaller_or_better_model": "Try again; if it keeps failing, try another model (e.g. qwen2.5:7b-instruct or llama3.1:8b).",
+      "check_api_key": "Check LLM_API_KEY in .env (create a new key on the provider's website if needed), then restart the backend.",
+      "rate_limited": "Wait a minute, or check your plan and spending limit on the provider's dashboard.",
+      "provider_down": "The provider seems down: check its status page, then try again.",
+      "check_model": "Set LLM_MODEL to a model from the provider's list, then restart the backend.",
+      "raise_timeout_hosted": "Give it more time: LLM_TIMEOUT_SECONDS=60.",
+      "other_hosted_model": "Try again; if it keeps failing, set a stronger model in LLM_MODEL."
+    },
+    "hosted": {
+      "key": {
+        "ok": "Connected to {{provider}}: API key accepted",
+        "missing": "No API key for {{provider}}",
+        "rejected": "{{provider}} rejected the API key",
+        "unknown": "{{provider}} cannot be reached"
+      },
+      "keyHint": "Set LLM_API_KEY in the server's .env file, then restart the backend. The key is never shown here.",
+      "model": "Model {{model}} available",
+      "noModel": "Model {{model}} not found",
+      "noModelHint": "Check LLM_MODEL against the provider's list of models.",
+      "settings": "Timeout {{timeout}} s"
     }
   },
   "drill": {
@@ -1739,8 +1760,8 @@
       "fix": "Ask again in a minute. The super admin can check System → AI model and pick a smaller model."
     },
     "ai_unreachable": {
-      "what": "The AI server (Ollama) could not be reached.",
-      "fix": "The super admin should start Ollama and check System → AI model."
+      "what": "The AI server could not be reached.",
+      "fix": "Ask again in a minute. The super admin should check System → AI model."
     },
     "ai_model_not_found": {
       "what": "The AI model is not installed on the server.",
@@ -1748,7 +1769,7 @@
     },
     "ai_bad_response": {
       "what": "The AI server returned an error.",
-      "fix": "Check System → AI model; restarting Ollama often helps."
+      "fix": "Check System → AI model and run a test question."
     },
     "ai_model_unavailable": {
       "what": "The AI model gave no answer.",
@@ -1793,6 +1814,14 @@
     "rate_limited": {
       "what": "Too many requests in a short time.",
       "fix": "Wait a minute and try again."
+    },
+    "ai_auth_failed": {
+      "what": "The AI service refused the platform's API key (missing, wrong or revoked).",
+      "fix": "The super admin should check LLM_API_KEY on the server and System → AI model."
+    },
+    "ai_rate_limited": {
+      "what": "The AI service was busy or its usage limit was reached.",
+      "fix": "Ask again in a minute. The super admin can check the provider's plan and spending limit."
     }
   },
   "archive": {

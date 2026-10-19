@@ -26,6 +26,14 @@ function Check({ ok, label, hint }: { ok: boolean; label: string; hint?: string 
   )
 }
 
+const PROVIDERS: Record<string, string> = {
+  groq: 'Groq',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  ollama: 'Ollama',
+}
+const providerName = (id: string) => PROVIDERS[id] ?? id
+
 const gb = (bytes: number | null) => (bytes ? `${formatNumber(bytes / 1e9)} GB` : '')
 
 /** "Why doesn't the AI answer?" — status, a real test question, and model download. */
@@ -49,7 +57,7 @@ export function AIModelCard() {
         </div>
         {canManage && (
           <div className="flex flex-wrap gap-2">
-            {s && s.reachable && !s.model_installed && (
+            {s && !s.hosted && s.reachable && !s.model_installed && (
               <Button
                 variant="outline"
                 loading={pull.isPending || pulling}
@@ -70,42 +78,66 @@ export function AIModelCard() {
           <Skeleton className="h-24" />
         ) : (
           <>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              <Check
-                ok={s.reachable}
-                label={
-                  s.reachable
-                    ? t('aiModel.reachable', { version: s.version ?? '?' })
-                    : t('aiModel.unreachable')
-                }
-                hint={s.reachable ? s.base_url : t('aiModel.unreachableHint', { url: s.base_url })}
-              />
-              <Check
-                ok={s.model_installed}
-                label={
-                  s.model_installed
-                    ? t('aiModel.installed', { model: s.model })
-                    : t('aiModel.notInstalled', { model: s.model })
-                }
-                hint={
-                  s.model_installed
-                    ? gb(s.installed.find((m) => m.name.startsWith(s.model))?.size ?? null)
-                    : t('aiModel.notInstalledHint')
-                }
-              />
-              <Check
-                ok={s.model_loaded}
-                label={s.model_loaded ? t('aiModel.loaded') : t('aiModel.notLoaded')}
-                hint={t('aiModel.keepAlive', { value: s.keep_alive })}
-              />
-              <Check
-                ok
-                label={t('aiModel.settings', {
-                  timeout: s.timeout_seconds,
-                  ctx: formatNumber(s.num_ctx),
-                })}
-              />
-            </ul>
+            {s.hosted ? (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                <Check
+                  ok={s.key_status === 'ok'}
+                  label={t(`aiModel.hosted.key.${s.key_status ?? 'unknown'}`, {
+                    provider: providerName(s.provider),
+                  })}
+                  hint={s.key_status === 'ok' ? s.base_url : t('aiModel.hosted.keyHint')}
+                />
+                <Check
+                  ok={s.model_installed}
+                  label={
+                    s.model_installed
+                      ? t('aiModel.hosted.model', { model: s.model })
+                      : t('aiModel.hosted.noModel', { model: s.model })
+                  }
+                  hint={s.model_installed ? undefined : t('aiModel.hosted.noModelHint')}
+                />
+                <Check ok label={t('aiModel.hosted.settings', { timeout: s.timeout_seconds })} />
+              </ul>
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                <Check
+                  ok={s.reachable}
+                  label={
+                    s.reachable
+                      ? t('aiModel.reachable', { version: s.version ?? '?' })
+                      : t('aiModel.unreachable')
+                  }
+                  hint={
+                    s.reachable ? s.base_url : t('aiModel.unreachableHint', { url: s.base_url })
+                  }
+                />
+                <Check
+                  ok={s.model_installed}
+                  label={
+                    s.model_installed
+                      ? t('aiModel.installed', { model: s.model })
+                      : t('aiModel.notInstalled', { model: s.model })
+                  }
+                  hint={
+                    s.model_installed
+                      ? gb(s.installed.find((m) => m.name.startsWith(s.model))?.size ?? null)
+                      : t('aiModel.notInstalledHint')
+                  }
+                />
+                <Check
+                  ok={s.model_loaded}
+                  label={s.model_loaded ? t('aiModel.loaded') : t('aiModel.notLoaded')}
+                  hint={t('aiModel.keepAlive', { value: s.keep_alive })}
+                />
+                <Check
+                  ok
+                  label={t('aiModel.settings', {
+                    timeout: s.timeout_seconds,
+                    ctx: formatNumber(s.num_ctx),
+                  })}
+                />
+              </ul>
+            )}
             {s.pull.state !== 'idle' && (
               <div className="rounded-lg border p-3 text-sm">
                 <p className="font-medium">
