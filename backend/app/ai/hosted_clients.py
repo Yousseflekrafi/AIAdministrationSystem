@@ -83,10 +83,6 @@ class _HostedProvider:
         self._transport = transport
         self._health: tuple[float, bool] | None = None
 
-    @property
-    def has_api_key(self) -> bool:
-        return self._api_key is not None
-
     def _headers(self) -> dict[str, str]:
         raise NotImplementedError
 
