@@ -2066,5 +2066,26 @@
       "360": "every 6 hours",
       "1440": "every day"
     }
+  },
+  "views": {
+    "button": "Views",
+    "saved": "Saved views",
+    "saveNew": "Save current view…",
+    "saveHint": "Saves the filters, sort, search and visible columns of this table under a name.",
+    "name": "View name",
+    "shareWithTeam": "Share with the team (everyone who can read this table)",
+    "pinToOverview": "Pin to the Overview, with a live count",
+    "save": "Save view",
+    "created": "View saved",
+    "updated": "“{{name}}” updated",
+    "updateActive": "Update “{{name}}” with the current setup",
+    "pin": "Pin to the Overview",
+    "unpin": "Unpin from the Overview",
+    "delete": "Delete “{{name}}”",
+    "deleted": "View deleted",
+    "shared": "Shared with the team",
+    "pinned": "Pinned to the Overview",
+    "pinnedTitle": "Pinned views",
+    "unavailable": "Not available with your role"
   }
 }

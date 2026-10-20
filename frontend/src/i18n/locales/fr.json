@@ -2066,5 +2066,26 @@
       "360": "toutes les 6 heures",
       "1440": "chaque jour"
     }
+  },
+  "views": {
+    "button": "Vues",
+    "saved": "Vues enregistrées",
+    "saveNew": "Enregistrer la vue actuelle…",
+    "saveHint": "Enregistre les filtres, le tri, la recherche et les colonnes visibles de ce tableau sous un nom.",
+    "name": "Nom de la vue",
+    "shareWithTeam": "Partager avec l’équipe (toute personne pouvant lire ce tableau)",
+    "pinToOverview": "Épingler à l’Aperçu, avec un compteur en direct",
+    "save": "Enregistrer la vue",
+    "created": "Vue enregistrée",
+    "updated": "« {{name}} » mise à jour",
+    "updateActive": "Mettre à jour « {{name}} » avec la configuration actuelle",
+    "pin": "Épingler à l’Aperçu",
+    "unpin": "Retirer de l’Aperçu",
+    "delete": "Supprimer « {{name}} »",
+    "deleted": "Vue supprimée",
+    "shared": "Partagée avec l’équipe",
+    "pinned": "Épinglée à l’Aperçu",
+    "pinnedTitle": "Vues épinglées",
+    "unavailable": "Indisponible avec votre rôle"
   }
 }

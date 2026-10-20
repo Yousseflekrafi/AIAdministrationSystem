@@ -76,7 +76,7 @@ function route(resource: ResourceView) {
           field: 'name',
           kind: 'category',
           bucket: null,
-          buckets: [{ key: 'John Smith', count: 1 }],
+          buckets: [{ key: 'Group A', count: 1 }],
           total: 2,
         }),
       )

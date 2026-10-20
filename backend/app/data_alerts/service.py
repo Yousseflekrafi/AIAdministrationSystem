@@ -75,10 +75,15 @@ def parse_filters(raw: list[dict[str, object]]) -> list[QueryFilter]:
 
 
 async def count_matching(
-    db: AsyncSession, resource: Resource, access: ResourceAccess, filters: list[QueryFilter]
+    db: AsyncSession,
+    resource: Resource,
+    access: ResourceAccess,
+    filters: list[QueryFilter],
+    search: str | None = None,
 ) -> int:
+    """How many rows match, read through the planner and validator with ``access``."""
     count_stmt, rows_stmt = planner.build_select(
-        access, filters=filters, search=None, sort=[], page=1, page_size=1
+        access, filters=filters, search=search or None, sort=[], page=1, page_size=1
     )
     validate_statement(count_stmt, access, Operation.GET, max_rows=1)
     validate_statement(rows_stmt, access, Operation.GET, max_rows=1)

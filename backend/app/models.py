@@ -14,6 +14,7 @@ from app.organizations.models import Organization, OrganizationMember
 from app.projects.models import Project
 from app.resources.models import Resource, ResourceField
 from app.reviews.models import Review
+from app.saved_views.models import SavedView
 from app.users.models import User
 
 __all__ = [
@@ -39,5 +40,6 @@ __all__ = [
     "Resource",
     "ResourceField",
     "Review",
+    "SavedView",
     "User",
 ]

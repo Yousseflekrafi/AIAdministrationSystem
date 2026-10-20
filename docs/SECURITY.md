@@ -244,6 +244,13 @@ role- and resource-capped access through the same records/AI code; audit as
   reason. Alerts store counts only; the email contains the count, the threshold and a
   link, never row values. Members only (not embeds); 20 alerts per person.
 
+### Saved views
+- A view stores filters, sort, search and hidden columns (strict schema, validated
+  against the creator's access when saved). Personal, or shared with members who can
+  read the table; owners/admins can edit or delete shared ones. Applying a view never
+  widens access: the Overview's pinned counts are read with each viewer's own role,
+  and a view using a column the viewer can't filter on shows as unavailable to them.
+
 ### Plans and limits
 - Each company has a plan (`starter`, `team`, `enterprise`; `DEFAULT_PLAN` for new
   ones). Limits are checked by the server when something is added: members, projects,

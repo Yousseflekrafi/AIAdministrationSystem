@@ -7,6 +7,7 @@ import type { ChartTokens } from '@/components/charts/tokens'
 import { PageHeader } from '@/components/ui/misc'
 import { StatTile } from '@/components/ui/stat-tile'
 import { sumPoints } from '@/lib/series'
+import { PinnedViews } from '@/features/saved-views/pinned-views'
 import { ActivityFeed } from '@/features/activity/activity-feed'
 import { EventsDialog } from '@/features/activity/events-dialog'
 import { useOrganizationAnalytics } from '@/features/analytics/api'
@@ -98,6 +99,7 @@ export function DashboardPage() {
         title={t('dashboard.welcome', { name: firstName })}
         description={t('dashboard.subtitle', { org: organization?.name ?? '' })}
       />
+      {organization && <PinnedViews organizationId={organization.id} />}
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile

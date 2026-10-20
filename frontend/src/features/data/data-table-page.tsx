@@ -41,6 +41,8 @@ import {
 import { ErrorMessage } from '@/components/ui/error-message'
 import { Input } from '@/components/ui/input'
 import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
+import { type SavedView, useSavedViews } from '@/features/saved-views/api'
+import { ViewsMenu } from '@/features/saved-views/views-menu'
 import { AlertsDialog } from '@/features/data-alerts/alerts-dialog'
 import { ActivityFeed } from '@/features/activity/activity-feed'
 import { type AskReview, AskPanel } from '@/features/ai/ask-panel'
@@ -112,6 +114,28 @@ export function DataTable({ resource }: { resource: ResourceView }) {
   const [deleting, setDeleting] = useState<RecordItem | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [activeViewId, setActiveViewId] = useState<string | null>(() => params.get('view'))
+  const savedViews = useSavedViews(resource.id, showActivity && Boolean(params.get('view')))
+  const applyView = (view: SavedView) => {
+    setQuery((q) => ({
+      ...q,
+      filters: view.state.filters,
+      sort: view.state.sort,
+      search: view.state.search,
+      page: 1,
+    }))
+    setSearchInput(view.state.search)
+    setVisibility(Object.fromEntries(view.state.hidden_columns.map((c) => [c, false])))
+    setActiveViewId(view.id)
+    if (view.state.filters.length) setShowFilters(true)
+  }
+  // Deep link from the Overview: ?view=<id> applies that saved view once.
+  const [viewFromUrl, setViewFromUrl] = useState(() => params.get('view'))
+  if (viewFromUrl && savedViews.data) {
+    const view = savedViews.data.find((v) => v.id === viewFromUrl)
+    setViewFromUrl(null)
+    if (view) applyView(view)
+  }
 
   useEffect(() => {
     setQuery((q) => ({ ...q, search, page: 1 }))
@@ -308,6 +332,21 @@ export function DataTable({ resource }: { resource: ResourceView }) {
         >
           <Sparkles /> {t('browser.askAI')}
         </Button>
+        {showActivity && (
+          <ViewsMenu
+            resourceId={resource.id}
+            activeId={activeViewId}
+            onApply={applyView}
+            current={{
+              filters: query.filters,
+              sort: query.sort,
+              search: searchInput,
+              hidden_columns: Object.entries(visibility)
+                .filter(([, visible]) => !visible)
+                .map(([column]) => column),
+            }}
+          />
+        )}
         {showActivity && (
           <Button variant="outline" size="sm" onClick={() => setAlertsOpen(true)}>
             <BellRing /> {t('dataAlerts.button')}
