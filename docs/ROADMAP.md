@@ -159,6 +159,15 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   the home page.
 - ✅ Embeds & billing: email when a company creates an embed key, every company's keys
   with usage, monthly usage per company and CSV export for invoices.
+- ✅ Security: sign-out after 30 minutes without activity (server-enforced on refresh,
+  `SESSION_IDLE_TIMEOUT_MINUTES`) and two-factor authentication (TOTP, recovery codes,
+  companies can require it).
+- ✅ AI usage per company (questions, tokens, estimated cost) and plans with limits
+  (`starter` / `team` / `enterprise`).
+- ✅ Background worker (`python -m app.worker`) with data alerts ("email me when the
+  count crosses…"), saved views (personal or shared, pinned to the Overview) and
+  scheduled email reports (daily, weekly or monthly; each recipient's file is read with
+  their own access; every send audited).
 - ⬜ PDF export, general API keys, webhooks.
 - ⬜ Real-time push for the messenger (polling today).
 - ✅ Public website: home, how it works, pricing, why trust us, contact, terms and

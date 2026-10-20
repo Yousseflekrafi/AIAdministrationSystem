@@ -244,6 +244,20 @@ role- and resource-capped access through the same records/AI code; audit as
   reason. Alerts store counts only; the email contains the count, the threshold and a
   link, never row values. Members only (not embeds); 20 alerts per person.
 
+### Scheduled reports
+- A scheduled report emails a table export (CSV or Excel) daily, weekly or monthly at a
+  UTC hour. Only roles that may export can create one, and recipients must be members
+  of the company whose role may export (checked when saved and again at each send).
+- Each recipient's file is built with **their own** current access through the
+  planner and validator (masked columns stay masked, at most `MAX_EXPORT_ROWS` rows), so
+  adding someone to a report never shows them more than the export button would.
+  Someone who left, was disabled, lost export rights or lacks required 2FA is skipped
+  with a reason (`scheduled_report.skipped`); every delivery is audited
+  (`scheduled_report.sent`, with the recipient, fields and row count, never values).
+- The next run is moved before sending, so a crash never sends a report twice. "Send
+  now" counts against the export rate limit. Members only (not embeds); 20 reports per
+  person, 20 recipients per report.
+
 ### Saved views
 - A view stores filters, sort, search and hidden columns (strict schema, validated
   against the creator's access when saved). Personal, or shared with members who can

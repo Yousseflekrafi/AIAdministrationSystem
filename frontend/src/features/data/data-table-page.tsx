@@ -12,6 +12,7 @@ import {
   ArrowUpDown,
   BarChart3,
   BellRing,
+  CalendarClock,
   Columns3,
   Download,
   Filter,
@@ -44,6 +45,7 @@ import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
 import { type SavedView, useSavedViews } from '@/features/saved-views/api'
 import { ViewsMenu } from '@/features/saved-views/views-menu'
 import { AlertsDialog } from '@/features/data-alerts/alerts-dialog'
+import { ReportsDialog } from '@/features/scheduled-reports/reports-dialog'
 import { ActivityFeed } from '@/features/activity/activity-feed'
 import { type AskReview, AskPanel } from '@/features/ai/ask-panel'
 import { useResourceView } from '@/features/resources/api'
@@ -114,6 +116,7 @@ export function DataTable({ resource }: { resource: ResourceView }) {
   const [deleting, setDeleting] = useState<RecordItem | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [reportsOpen, setReportsOpen] = useState(false)
   const [activeViewId, setActiveViewId] = useState<string | null>(() => params.get('view'))
   const savedViews = useSavedViews(resource.id, showActivity && Boolean(params.get('view')))
   const applyView = (view: SavedView) => {
@@ -350,6 +353,11 @@ export function DataTable({ resource }: { resource: ResourceView }) {
         {showActivity && (
           <Button variant="outline" size="sm" onClick={() => setAlertsOpen(true)}>
             <BellRing /> {t('dataAlerts.button')}
+          </Button>
+        )}
+        {showActivity && canExport && (
+          <Button variant="outline" size="sm" onClick={() => setReportsOpen(true)}>
+            <CalendarClock /> {t('reports.button')}
           </Button>
         )}
         {canExport && (
@@ -590,6 +598,16 @@ export function DataTable({ resource }: { resource: ResourceView }) {
           filters={query.filters}
           open={alertsOpen}
           onOpenChange={setAlertsOpen}
+        />
+      )}
+      {showActivity && canExport && (
+        <ReportsDialog
+          resource={resource}
+          filters={query.filters}
+          sort={query.sort}
+          search={search}
+          open={reportsOpen}
+          onOpenChange={setReportsOpen}
         />
       )}
       <BulkDeleteDialog

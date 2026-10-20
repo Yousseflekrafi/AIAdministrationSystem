@@ -4,6 +4,7 @@ Development uses Mailpit (SMTP on port 1025, web UI on 8025) from Docker Compose
 verification and reset links are delivered to a real inbox and never written to logs.
 """
 
+from collections.abc import Sequence
 from email.message import EmailMessage
 
 import aiosmtplib
@@ -14,7 +15,13 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 
-async def send_email(to: str, subject: str, body: str) -> bool:
+async def send_email(
+    to: str,
+    subject: str,
+    body: str,
+    attachments: Sequence[tuple[str, bytes, str]] = (),
+) -> bool:
+    """Send a plain-text email; ``attachments`` are (filename, content, media type)."""
     settings = get_settings()
     if settings.email_backend == "disabled":
         logger.info("email_skipped", reason="backend_disabled", subject=subject)
@@ -24,6 +31,9 @@ async def send_email(to: str, subject: str, body: str) -> bool:
     message["To"] = to
     message["Subject"] = subject
     message.set_content(body)
+    for filename, content, media in attachments:
+        maintype, _, subtype = media.split(";")[0].partition("/")
+        message.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
     try:
         await aiosmtplib.send(
             message,

@@ -2087,5 +2087,43 @@
     "pinned": "Pinned to the Overview",
     "pinnedTitle": "Pinned views",
     "unavailable": "Not available with your role"
+  },
+  "reports": {
+    "button": "Reports",
+    "title": "Scheduled reports on {{resource}}",
+    "description": "Email this table as a file on a schedule. Each recipient gets a file read with their own access (hidden and masked columns stay hidden or masked). Every send is recorded in the audit log.",
+    "name": "Report name",
+    "namePlaceholder": "e.g. Weekly orders",
+    "format": "Format",
+    "usesFilters": "Uses the filters, search and sort applied to the table.",
+    "allRecords": "All records (no filters applied).",
+    "frequency": "Frequency",
+    "frequencies": {
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "weekday": "Day",
+    "dayOfMonth": "Day of the month",
+    "hour": "Time",
+    "recipients": "Recipients",
+    "recipientsHint": "Members whose role can export data.",
+    "cannotExport": "This role cannot export data",
+    "create": "Schedule report",
+    "created": "Report scheduled",
+    "empty": "No scheduled reports on this table yet.",
+    "paused": "Paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "sendNow": "Send now",
+    "sent_one": "Sent to {{count}} person",
+    "sent_other": "Sent to {{count}} people",
+    "everyDay": "Every day at {{time}}",
+    "everyWeek": "Every {{day}} at {{time}}",
+    "everyMonth": "On day {{day}} of each month at {{time}}",
+    "next": "next {{when}}",
+    "last_one": "last sent {{when}} to {{count}} person",
+    "last_other": "last sent {{when}} to {{count}} people",
+    "formerMember": "former member"
   }
 }

@@ -1,6 +1,7 @@
 """Evaluate data alerts through the permission pipeline, as their creator."""
 
 import operator
+import uuid
 from collections.abc import Callable
 from datetime import datetime
 
@@ -43,31 +44,45 @@ class AlertUnavailableError(AppError):
     code = "ALERT_UNAVAILABLE"
 
 
-async def creator_access(
-    db: AsyncSession, alert: DataAlert
+async def member_access(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+    resource_id: uuid.UUID,
 ) -> tuple[User, Resource, ResourceAccess]:
-    """The creator's current access to the table: lost access disables the alert."""
-    user = await db.get(User, alert.created_by)
-    resource = await get_resource(db, alert.resource_id)
-    org = await db.get(Organization, alert.organization_id)
+    """A member's current read access to a table, for work done on their behalf later.
+
+    Raises ``AlertUnavailableError`` when they can no longer sign in, left the company,
+    the company is suspended or requires 2FA they don't have, or the table is gone.
+    """
+    user = await db.get(User, user_id)
+    resource = await get_resource(db, resource_id)
+    org = await db.get(Organization, organization_id)
     if user is None or not user.is_active or user.deleted_at is not None:
-        raise AlertUnavailableError("The person who created this alert can no longer sign in.")
+        raise AlertUnavailableError("This person can no longer sign in.")
     if resource is None or not resource.enabled:
         raise AlertUnavailableError("The table is no longer available.")
     if org is None or org.status is OrganizationStatus.SUSPENDED:
         raise AlertUnavailableError("The organization is suspended.")
     if org.require_two_factor and not user.two_factor_enabled:
-        raise AlertUnavailableError("The creator needs two-factor authentication.")
+        raise AlertUnavailableError("This person needs two-factor authentication.")
     member = await db.scalar(
         select(OrganizationMember).where(
             OrganizationMember.organization_id == org.id, OrganizationMember.user_id == user.id
         )
     )
     if member is None:
-        raise AlertUnavailableError("The creator is no longer a member of the organization.")
+        raise AlertUnavailableError("This person is no longer a member of the organization.")
     access = resolve_access(member.role, resource)
     access.require(Operation.GET)
     return user, resource, access
+
+
+async def creator_access(
+    db: AsyncSession, alert: DataAlert
+) -> tuple[User, Resource, ResourceAccess]:
+    """The creator's current access to the table: lost access disables the alert."""
+    return await member_access(db, alert.organization_id, alert.created_by, alert.resource_id)
 
 
 def parse_filters(raw: list[dict[str, object]]) -> list[QueryFilter]:

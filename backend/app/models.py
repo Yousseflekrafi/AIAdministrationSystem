@@ -15,6 +15,7 @@ from app.projects.models import Project
 from app.resources.models import Resource, ResourceField
 from app.reviews.models import Review
 from app.saved_views.models import SavedView
+from app.scheduled_reports.models import ScheduledReport
 from app.users.models import User
 
 __all__ = [
@@ -41,5 +42,6 @@ __all__ = [
     "ResourceField",
     "Review",
     "SavedView",
+    "ScheduledReport",
     "User",
 ]

@@ -40,7 +40,7 @@ from app.queries.schemas import (
 from app.queries.types import mask_value, to_json_value
 from app.queries.validator import validate_statement
 from app.records.context import DataContext, get_data_context
-from app.records.export import to_csv, to_xlsx
+from app.records.export import build_export
 from app.resources.models import Operation
 
 DataContextDependency = Callable[..., Coroutine[Any, Any, DataContext]]
@@ -403,50 +403,38 @@ def build_records_router(prefix: str, dependency: DataContextDependency) -> APIR
         await enforce_rate_limit(
             "records_export", ctx.actor_key, settings.rate_limit_exports_per_hour, 3600
         )
-        limit = settings.max_export_rows
-        count_stmt, rows_stmt = planner.build_select(
+        file = await build_export(
+            await engine_for(ctx, db),
+            ctx.resource.label,
             access,
             filters=body.filters,
             search=body.search,
             sort=body.sort,
-            page=1,
-            page_size=limit,
+            fmt=body.format,
         )
-        validate_statement(count_stmt, access, Operation.GET, max_rows=limit)
-        validate_statement(rows_stmt, access, Operation.GET, max_rows=limit)
-        total, rows = await run_read(await engine_for(ctx, db), count_stmt, rows_stmt)
-        columns = list(access.fields)
-        records = [serialize(access, r) for r in rows]
-        matrix = [[record.values.get(c) for c in columns] for record in records]
-        header = [access.fields[c].field.label or c for c in columns]
-        if body.format == "csv":
-            content, media = to_csv(header, matrix), "text/csv; charset=utf-8"
-        else:
-            content = to_xlsx(ctx.resource.label, header, matrix)
-            media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         audit_success(
             db,
             ctx,
             request,
             Operation.GET,
             "records.export",
-            affected_count=len(records),
+            affected_count=file.exported,
             details={
                 "format": body.format,
-                "fields": columns,
+                "fields": file.columns,
                 "filter_fields": sorted({f.field for f in body.filters}),
-                "truncated": (total or 0) > len(records),
+                "truncated": file.total > file.exported,
             },
         )
         await db.commit()
         filename = f"{ctx.resource.slug}.{body.format}"
         return Response(
-            content=content,
-            media_type=media,
+            content=file.content,
+            media_type=file.media_type,
             headers={
                 "Content-Disposition": f'attachment; filename="{filename}"',
-                "X-Total-Count": str(total or 0),
-                "X-Exported-Count": str(len(records)),
+                "X-Total-Count": str(file.total),
+                "X-Exported-Count": str(file.exported),
             },
         )
 

@@ -2087,5 +2087,43 @@
     "pinned": "Épinglée à l’Aperçu",
     "pinnedTitle": "Vues épinglées",
     "unavailable": "Indisponible avec votre rôle"
+  },
+  "reports": {
+    "button": "Rapports",
+    "title": "Rapports planifiés sur {{resource}}",
+    "description": "Envoyez cette table par e-mail sous forme de fichier, selon un calendrier. Chaque destinataire reçoit un fichier lu avec ses propres droits (les colonnes masquées ou cachées le restent). Chaque envoi est enregistré dans le journal d'audit.",
+    "name": "Nom du rapport",
+    "namePlaceholder": "ex. Commandes de la semaine",
+    "format": "Format",
+    "usesFilters": "Utilise les filtres, la recherche et le tri appliqués à la table.",
+    "allRecords": "Tous les enregistrements (aucun filtre).",
+    "frequency": "Fréquence",
+    "frequencies": {
+      "daily": "Chaque jour",
+      "weekly": "Chaque semaine",
+      "monthly": "Chaque mois"
+    },
+    "weekday": "Jour",
+    "dayOfMonth": "Jour du mois",
+    "hour": "Heure",
+    "recipients": "Destinataires",
+    "recipientsHint": "Membres dont le rôle peut exporter des données.",
+    "cannotExport": "Ce rôle ne peut pas exporter de données",
+    "create": "Planifier le rapport",
+    "created": "Rapport planifié",
+    "empty": "Aucun rapport planifié sur cette table.",
+    "paused": "En pause",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "sendNow": "Envoyer maintenant",
+    "sent_one": "Envoyé à {{count}} personne",
+    "sent_other": "Envoyé à {{count}} personnes",
+    "everyDay": "Chaque jour à {{time}}",
+    "everyWeek": "Chaque {{day}} à {{time}}",
+    "everyMonth": "Le {{day}} de chaque mois à {{time}}",
+    "next": "prochain {{when}}",
+    "last_one": "dernier envoi {{when}} à {{count}} personne",
+    "last_other": "dernier envoi {{when}} à {{count}} personnes",
+    "formerMember": "ancien membre"
   }
 }

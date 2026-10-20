@@ -20,6 +20,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.redis import close_redis, get_redis
 from app.data_alerts.service import run_due_alerts
 from app.database_connections.engines import dispose_all_customer_engines
+from app.scheduled_reports.service import run_due_reports
 
 logger = get_logger(__name__)
 
@@ -32,7 +33,11 @@ async def _alerts(db: AsyncSession) -> int:
     return await run_due_alerts(db, utcnow())
 
 
-JOBS: dict[str, Job] = {"data_alerts": _alerts}
+async def _reports(db: AsyncSession) -> int:
+    return await run_due_reports(db, utcnow())
+
+
+JOBS: dict[str, Job] = {"data_alerts": _alerts, "scheduled_reports": _reports}
 
 
 async def tick() -> dict[str, int]:

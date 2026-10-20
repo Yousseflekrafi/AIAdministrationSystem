@@ -35,6 +35,7 @@ from app.resources.router import router as resources_router
 from app.reviews.router import router as reviews_router
 from app.saved_views.router import org_router as saved_views_org_router
 from app.saved_views.router import router as saved_views_router
+from app.scheduled_reports.router import router as scheduled_reports_router
 from app.user_history.router import router as user_history_router
 
 api_router = APIRouter(prefix="/api/v1")
@@ -52,6 +53,7 @@ api_router.include_router(records_router)
 api_router.include_router(data_alerts_router)
 api_router.include_router(saved_views_router)
 api_router.include_router(saved_views_org_router)
+api_router.include_router(scheduled_reports_router)
 api_router.include_router(ai_router)
 api_router.include_router(ai_status_router)
 api_router.include_router(ai_model_router)
