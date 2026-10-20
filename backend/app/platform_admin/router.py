@@ -963,7 +963,7 @@ async def system(_: CurrentUser = Depends(require_platform(P.VIEW_SYSTEM))) -> S
         version="0.2.0",
         services=await _services(),
         llm_provider=settings.llm_provider,
-        llm_model=settings.ollama_model,
+        llm_model=settings.ai_model,
         rate_limits={
             "login_per_minute": settings.rate_limit_login_per_minute,
             "api_per_minute": settings.rate_limit_api_per_minute,

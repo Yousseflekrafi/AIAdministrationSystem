@@ -103,8 +103,13 @@ Known gaps carried forward:
 - ✅ Failure causes recorded (timeout, unreachable, model not found, bad response, invalid
   field) with a matching message for the user; 120 s timeout and the model kept loaded
   for 30 minutes (`OLLAMA_TIMEOUT_SECONDS`, `OLLAMA_KEEP_ALIVE`).
-- ⬜ AI evaluation dataset (§47) run against the real `qwen2.5:7b` (needs Ollama with
-  the model pulled; not reachable from the build environment).
+- ✅ Hosted AI providers: Groq and any OpenAI-compatible API (JSON mode) and Anthropic
+  (forced tool call), chosen with `LLM_PROVIDER` / `LLM_API_KEY`; Ollama becomes optional
+  ("private mode", `--profile ollama`). Key never logged or returned; production refuses
+  to start without it; key/rate-limit/model failures explained on the System page.
+  Tested against mocked provider APIs (request shape, every failure cause, diagnostics).
+- ⬜ A real call to each hosted provider (needs an API key; none in the build environment).
+- ⬜ AI evaluation dataset (§47) run against the real models (needs an API key or Ollama).
 
 Model: `qwen2.5:7b` via Ollama (Apache-2.0: free, commercial use allowed; ~5–6 GB RAM).
 The model only produces a `StructuredIntent`; it never writes SQL that is executed.
@@ -144,6 +149,10 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   search) and the super admin Archive (archived inbox, resolved alerts, closed AI
   reviews, platform files, monthly billing reports).
 - ✅ AI model diagnostics on the System page (status, test question, download).
+- ✅ Responsive shell: one sidebar button in the top bar (panel icon) collapses the
+  sidebar to icons on desktop (remembered) and opens a slide-in drawer on phones, in the
+  company app and the back office; every page checked at 375, 768 and 1280 px with no
+  horizontal overflow (e2e `layout.spec.ts`).
 - ✅ AI answers in words: a highlighted summary card with an ordered list, with a
   Text / Table-or-Chart switch.
 - ✅ Customer reviews: owners/admins write, super admin moderates, approved reviews on

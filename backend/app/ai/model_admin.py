@@ -1,5 +1,6 @@
-"""AI model diagnostics for platform staff: is Ollama reachable, is the model
-installed and loaded, does a real question come back usable — and download it.
+"""AI model diagnostics for platform staff: is the provider reachable (Ollama, or a
+hosted API and its key), is the model available (and loaded, for Ollama), does a real
+question come back usable — and, for Ollama, download it.
 
 Answers "why doesn't the AI reply?" from inside the app. The test question uses a
 fixed, made-up table: no customer schema or data is ever sent from here.
@@ -15,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import LLMError
+from app.ai.hosted_clients import _HostedProvider
 from app.ai.intent import intent_json_schema
 from app.ai.ollama_client import OllamaProvider
 from app.ai.parser import IntentParseError, parse_intent
@@ -63,6 +65,10 @@ class PullState(BaseModel):
 
 class ModelStatus(BaseModel):
     provider: str
+    # True for hosted APIs (Groq, OpenAI, Anthropic): no download, no memory to manage.
+    hosted: bool = False
+    # Hosted only: "ok", "missing", "rejected" or "unknown" (never the key itself).
+    key_status: str | None = None
     base_url: str
     model: str
     timeout_seconds: float
@@ -106,6 +112,28 @@ def _same_model(installed: str, wanted: str) -> bool:
 @router.get("", response_model=ModelStatus)
 async def model_status(_: Reader) -> ModelStatus:
     settings = get_settings()
+    llm = get_llm_provider()
+    if isinstance(llm, _HostedProvider):
+        hosted = await llm.diagnose()
+        models: list[str] = hosted["models"]
+        # Some providers don't list every model: only a non-empty list can say "missing".
+        available = hosted["reachable"] and (not models or settings.ai_model in models)
+        return ModelStatus(
+            provider=settings.llm_provider,
+            hosted=True,
+            key_status=hosted["key_status"],
+            base_url=settings.ai_base_url,
+            model=settings.ai_model,
+            timeout_seconds=settings.ai_timeout_seconds,
+            keep_alive="",
+            num_ctx=0,
+            reachable=hosted["reachable"],
+            version=None,
+            installed=[],
+            model_installed=available,
+            model_loaded=available,
+            pull=_pull,
+        )
     provider = _provider()
     info: dict[str, Any] = await provider.diagnose() if provider else {"reachable": False}
     installed = info.get("installed", [])
@@ -127,16 +155,23 @@ async def model_status(_: Reader) -> ModelStatus:
     )
 
 
-def _advice(cause: str | None, latency_ms: float | None, expected: bool) -> list[str]:
+def _advice(
+    cause: str | None, latency_ms: float | None, expected: bool, hosted: bool = False
+) -> list[str]:
     advice: list[str] = []
-    if cause in ("unreachable",):
-        advice.append("start_ollama")
+    if cause == "auth_failed":
+        advice.append("check_api_key")
+    if cause == "rate_limited":
+        advice.append("rate_limited")
+    if cause == "unreachable":
+        advice.append("provider_down" if hosted else "start_ollama")
     if cause == "model_not_found":
-        advice.append("download_model")
+        advice.append("check_model" if hosted else "download_model")
     if cause == "timeout" or (latency_ms is not None and latency_ms > SLOW_SECONDS * 1000):
-        advice.extend(["smaller_model", "gpu", "raise_timeout"])
+        slow = ["raise_timeout_hosted"] if hosted else ["smaller_model", "gpu", "raise_timeout"]
+        advice.extend(slow)
     if cause == "invalid_output" or (cause is None and not expected):
-        advice.append("smaller_or_better_model")
+        advice.append("other_hosted_model" if hosted else "smaller_or_better_model")
     return advice
 
 
@@ -181,7 +216,7 @@ async def test_model(current: Manager, db: AsyncSession = Depends(get_db)) -> Mo
         latency_ms=latency,
         expected=expected,
         intent=intent,
-        advice=_advice(cause, latency, expected),
+        advice=_advice(cause, latency, expected, isinstance(provider, _HostedProvider)),
     )
 
 

@@ -7,13 +7,21 @@ a production deployment with the insecure development defaults.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Development-only placeholder values. They are safe to commit precisely because
 # production startup rejects them.
 INSECURE_DEV_SECRET_KEY = "dev-insecure-secret-key-change-me-0123456789abcdef"  # noqa: S105
 INSECURE_DEV_ENCRYPTION_KEY = "ZGV2LWluc2VjdXJlLWVuY3J5cHRpb24ta2V5LTEyMzQ="
+
+# Hosted AI providers: (API base URL, default model). Override with LLM_BASE_URL / LLM_MODEL;
+# model names change over time, so check the provider's model list.
+HOSTED_AI_DEFAULTS: dict[str, tuple[str, str]] = {
+    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
+    "anthropic": ("https://api.anthropic.com", "claude-haiku-5-5"),
+}
 
 
 class Settings(BaseSettings):
@@ -58,8 +66,14 @@ class Settings(BaseSettings):
     # Inbox that receives messages from the public contact form.
     contact_email: str = "contact@aap.example.com"
 
-    # AI
-    llm_provider: Literal["ollama"] = "ollama"
+    # AI. "ollama" runs a local model; the others are hosted APIs that need LLM_API_KEY.
+    # "openai" means any OpenAI-compatible API (OpenAI, Mistral, OpenRouter…) via LLM_BASE_URL.
+    llm_provider: Literal["ollama", "groq", "openai", "anthropic"] = "ollama"
+    llm_api_key: SecretStr | None = None
+    # Empty = the provider's default (see ``ai_base_url`` / ``ai_model``).
+    llm_base_url: str | None = None
+    llm_model: str | None = None
+    llm_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
     ollama_base_url: str = "http://localhost:11434"
     # Apache-2.0 licensed (free for commercial use). Note: qwen2.5:3b uses a research license.
     ollama_model: str = "qwen2.5:7b"
@@ -117,6 +131,26 @@ class Settings(BaseSettings):
         return self.environment == "production"
 
     @property
+    def ai_hosted(self) -> bool:
+        return self.llm_provider != "ollama"
+
+    @property
+    def ai_base_url(self) -> str:
+        if not self.ai_hosted:
+            return self.ollama_base_url
+        return self.llm_base_url or HOSTED_AI_DEFAULTS[self.llm_provider][0]
+
+    @property
+    def ai_model(self) -> str:
+        if not self.ai_hosted:
+            return self.ollama_model
+        return self.llm_model or HOSTED_AI_DEFAULTS[self.llm_provider][1]
+
+    @property
+    def ai_timeout_seconds(self) -> float:
+        return self.llm_timeout_seconds if self.ai_hosted else self.ollama_timeout_seconds
+
+    @property
     def loopback_connections_allowed(self) -> bool:
         if self.allow_loopback_connections is not None:
             return self.allow_loopback_connections
@@ -133,6 +167,8 @@ class Settings(BaseSettings):
             problems.append("CREDENTIALS_ENCRYPTION_KEYS uses the development default")
         if not self.cookie_secure:
             problems.append("COOKIE_SECURE must be true")
+        if self.ai_hosted and not self.llm_api_key:
+            problems.append(f"LLM_API_KEY is required for LLM_PROVIDER={self.llm_provider}")
         if problems:
             raise ValueError("Insecure production configuration: " + "; ".join(problems))
         return self

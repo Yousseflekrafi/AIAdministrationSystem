@@ -1,12 +1,12 @@
-import { Menu, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/misc'
 import { isMac } from '@/lib/utils'
 import { useUiStore } from '@/stores/ui-store'
 
 import { PreferencesMenu } from './preferences-menu'
+import { SidebarToggle } from './sidebar-toggle'
 import { UserMenu } from './user-menu'
 
 export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
@@ -14,20 +14,12 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const openPalette = useUiStore((s) => s.setCommandPaletteOpen)
 
   return (
-    <header className="bg-background/80 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="md:hidden"
-        onClick={onOpenMobileNav}
-        aria-label={t('nav.expand')}
-      >
-        <Menu />
-      </Button>
+    <header className="bg-background/80 sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-2 backdrop-blur sm:gap-3 sm:px-4">
+      <SidebarToggle onOpenMobile={onOpenMobileNav} />
       <button
         type="button"
         onClick={() => openPalette(true)}
-        className="text-muted-foreground hover:bg-accent/60 flex h-9 w-full max-w-md items-center gap-2 rounded-md border px-3 text-sm transition-colors"
+        className="text-muted-foreground hover:bg-accent/60 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 text-sm transition-colors sm:max-w-md"
       >
         <Search className="size-4" aria-hidden />
         <span className="flex-1 truncate text-start">{t('palette.placeholder')}</span>
@@ -35,7 +27,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           {t('palette.shortcut', { key: isMac ? '⌘' : 'Ctrl' })}
         </Kbd>
       </button>
-      <div className="ms-auto flex items-center gap-1">
+      <div className="ms-auto flex shrink-0 items-center gap-1">
         <PreferencesMenu />
         <UserMenu />
       </div>

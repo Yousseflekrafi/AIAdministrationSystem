@@ -44,7 +44,7 @@ const EMBED_ROLES: OrgRole[] = ['viewer', 'analyst', 'developer', 'admin']
 
 function CodeBlock({ code, label }: { code: string; label: string }) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <p className="text-muted-foreground mb-1 text-xs font-medium">{label}</p>
       <pre
         className="bg-muted overflow-x-auto rounded-lg border p-3 pe-10 text-xs leading-relaxed"
@@ -89,7 +89,7 @@ app.get('/your-backend/aap-token', requireLogin, async (req, res) => {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <CodeBlock label={t('embedKeys.step1')} code={server} />
-      <div className="grid gap-4">
+      <div className="grid min-w-0 gap-4">
         <CodeBlock label={t('embedKeys.step2')} code={page} />
         <CodeBlock label={t('embedKeys.curl')} code={curl} />
       </div>

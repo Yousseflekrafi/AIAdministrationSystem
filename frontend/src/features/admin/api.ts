@@ -639,6 +639,9 @@ export interface AIModelPull {
 
 export interface AIModelStatus {
   provider: string
+  /** Hosted API (Groq, OpenAI, Anthropic): no download and no memory to manage. */
+  hosted: boolean
+  key_status: 'ok' | 'missing' | 'rejected' | 'unknown' | null
   base_url: string
   model: string
   timeout_seconds: number

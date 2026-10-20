@@ -5,7 +5,9 @@ import { cn } from '@/lib/utils'
 export function Card({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
-      className={cn('bg-card text-card-foreground rounded-xl border shadow-xs', className)}
+      // min-w-0: inside grids and flex rows, a wide table scrolls within the card
+      // instead of stretching the card (and the page) past the screen.
+      className={cn('bg-card text-card-foreground min-w-0 rounded-xl border shadow-xs', className)}
       {...props}
     />
   )
