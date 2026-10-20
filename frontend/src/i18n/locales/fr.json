@@ -1935,5 +1935,12 @@
       "approved": "Avis publié sur la page d'accueil",
       "rejected": "Avis refusé"
     }
+  },
+  "idle": {
+    "title": "Êtes-vous toujours là ?",
+    "description": "Pour votre sécurité, vous serez déconnecté dans {{count}} secondes pour cause d’inactivité.",
+    "stay": "Rester connecté",
+    "signOut": "Se déconnecter",
+    "signedOut": "Vous avez été déconnecté après une période d’inactivité, pour protéger vos données. Veuillez vous reconnecter."
   }
 }

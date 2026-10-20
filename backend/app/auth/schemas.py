@@ -57,6 +57,14 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"  # noqa: S105
     expires_at: datetime
     user: UserOut
+    # Inactivity limit the browser enforces (and the server checks on refresh); 0 = none.
+    idle_timeout_seconds: int = 0
+
+
+class RefreshRequest(BaseModel):
+    # Seconds since the person last used the app (not background polling). Absent =
+    # unknown, which never counts as activity.
+    idle_seconds: int | None = Field(default=None, ge=0, le=90 * 86400)
 
 
 class SessionOut(BaseModel):

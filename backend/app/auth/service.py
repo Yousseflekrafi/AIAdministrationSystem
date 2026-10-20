@@ -118,9 +118,15 @@ def _issue_session(db: AsyncSession, user: User, client: ClientInfo) -> IssuedTo
 
 
 async def refresh_session(
-    db: AsyncSession, *, refresh_token: str, client: ClientInfo
+    db: AsyncSession, *, refresh_token: str, client: ClientInfo, idle_seconds: int | None = None
 ) -> IssuedTokens:
-    """Rotate a refresh token. Presenting an already-rotated token revokes the session."""
+    """Rotate a refresh token. Presenting an already-rotated token revokes the session.
+
+    ``idle_seconds`` is how long ago the person last used the app (reported by the
+    browser, so background polling doesn't count as use; ``None`` = unknown, not use).
+    ``last_used_at`` is the last real activity; a session idle longer than the limit is
+    revoked instead of renewed.
+    """
     digest = hash_token(refresh_token)
     session = await db.scalar(select(AuthSession).where(AuthSession.refresh_token_hash == digest))
     if session is None:
@@ -146,10 +152,30 @@ async def refresh_session(
     if user is None or not user.is_active or user.deleted_at is not None:
         raise AuthenticationError("Session expired. Please sign in again.", code="SESSION_EXPIRED")
 
+    if idle_seconds is not None:
+        last_active = now - timedelta(seconds=idle_seconds)
+        if session.last_used_at is None or last_active > session.last_used_at:
+            session.last_used_at = last_active
+    elif session.last_used_at is None:
+        session.last_used_at = session.created_at
+    idle_limit = get_settings().session_idle_timeout_minutes
+    if idle_limit and now - session.last_used_at > timedelta(minutes=idle_limit):
+        session.revoked_at = now
+        await record_audit_now(
+            db,
+            action="auth.session_idle_timeout",
+            status=AuditStatus.SUCCESS,
+            actor_user_id=user.id,
+            client=client,
+            details={"session_id": str(session.id), "idle_minutes": idle_limit},
+        )
+        raise AuthenticationError(
+            "You were signed out after a period of inactivity.", code="SESSION_IDLE"
+        )
+
     new_refresh = generate_token()
     session.previous_token_hash = session.refresh_token_hash
     session.refresh_token_hash = hash_token(new_refresh)
-    session.last_used_at = now
     session.ip_address = client.ip
     session.user_agent = client.user_agent
     access_token, access_expires_at = create_access_token(user.id, session.id)

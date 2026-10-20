@@ -93,4 +93,24 @@ describe('api client', () => {
     await expect(Promise.all([a, b])).resolves.toEqual([true, true])
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+
+  it('reports idle time on refresh, and explains an idle sign-out', async () => {
+    localStorage.setItem('aap-last-activity', String(Date.now() - 120_000))
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(401, { error: { code: 'SESSION_IDLE', message: 'Signed out.' } }),
+    )
+    await expect(refreshSession()).resolves.toBe(false)
+    const sent = fetchMock.mock.calls[0]?.[1]?.body as string
+    const body = JSON.parse(sent) as { idle_seconds: number }
+    expect(body.idle_seconds).toBeGreaterThanOrEqual(119)
+    expect(useAuthStore.getState()).toMatchObject({ status: 'anonymous', signOutReason: 'idle' })
+  })
+
+  it('keeps the idle limit announced by the server', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(200, { access_token: 't', user, idle_timeout_seconds: 1800 }),
+    )
+    await refreshSession()
+    expect(useAuthStore.getState()).toMatchObject({ idleTimeoutSeconds: 1800, signOutReason: null })
+  })
 })

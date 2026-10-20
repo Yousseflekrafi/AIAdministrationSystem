@@ -3,6 +3,8 @@ import { create } from 'zustand'
 import type { User } from '@/lib/types'
 
 type AuthStatus = 'unknown' | 'authenticated' | 'anonymous'
+/** Why the last session ended, to explain it on the sign-in page. */
+export type SignOutReason = 'idle' | null
 
 interface AuthState {
   status: AuthStatus
@@ -10,16 +12,23 @@ interface AuthState {
   // cookie the browser manages; JavaScript never sees it.
   accessToken: string | null
   user: User | null
-  setSession: (accessToken: string, user: User) => void
+  /** Inactivity limit announced by the server (0 = none). */
+  idleTimeoutSeconds: number
+  signOutReason: SignOutReason
+  setSession: (accessToken: string, user: User, idleTimeoutSeconds?: number) => void
   setUser: (user: User) => void
-  clear: () => void
+  clear: (reason?: SignOutReason) => void
 }
 
 export const useAuthStore = create<AuthState>()((set) => ({
   status: 'unknown',
   accessToken: null,
   user: null,
-  setSession: (accessToken, user) => set({ status: 'authenticated', accessToken, user }),
+  idleTimeoutSeconds: 0,
+  signOutReason: null,
+  setSession: (accessToken, user, idleTimeoutSeconds = 0) =>
+    set({ status: 'authenticated', accessToken, user, idleTimeoutSeconds, signOutReason: null }),
   setUser: (user) => set({ user }),
-  clear: () => set({ status: 'anonymous', accessToken: null, user: null }),
+  clear: (reason = null) =>
+    set({ status: 'anonymous', accessToken: null, user: null, signOutReason: reason }),
 }))

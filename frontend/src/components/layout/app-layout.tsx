@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet } from 'react-router'
 
 import { EmailVerificationBanner } from '@/features/auth/email-verification-banner'
+import { IdleWatcher } from '@/features/auth/idle-watcher'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { OrganizationAlertBanner } from '@/features/organizations/alert-banner'
 import { OrganizationOnboarding } from '@/features/organizations/onboarding'
@@ -60,6 +61,7 @@ export function AppLayout() {
         </main>
       </div>
 
+      <IdleWatcher />
       <CommandPalette onCreateProject={() => setCreatingProject(true)} />
       <CreateProjectDialog
         organizationId={organization.id}

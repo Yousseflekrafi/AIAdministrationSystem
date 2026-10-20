@@ -23,6 +23,7 @@ import { PreferencesMenu } from '@/components/layout/preferences-menu'
 import { SidebarToggle } from '@/components/layout/sidebar-toggle'
 import { UserMenu } from '@/components/layout/user-menu'
 import { Badge, EmptyState } from '@/components/ui/misc'
+import { IdleWatcher } from '@/features/auth/idle-watcher'
 import { useUnreadMessages } from '@/features/messages/api'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -212,6 +213,7 @@ export function AdminLayout() {
       <div className="hidden md:block">
         <AdminSidebar permissions={permissions} counters={counters} collapsed={collapsed} />
       </div>
+      <IdleWatcher />
       <MobileNav open={mobileNavOpen} onOpenChange={setMobileNavOpen} title={t('admin.title')}>
         <AdminSidebar
           permissions={permissions}

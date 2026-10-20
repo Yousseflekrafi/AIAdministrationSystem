@@ -1,6 +1,7 @@
 import { useAuthStore } from '@/stores/auth-store'
 import { useEmbedStore } from '@/stores/embed-store'
 
+import { idleSeconds } from './activity'
 import type { TokenResponse } from './types'
 
 const API_BASE = '/api/v1'
@@ -70,13 +71,17 @@ export function refreshSession(): Promise<boolean> {
       const response = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        // Real use only (not this background refresh): the server ends idle sessions.
+        body: JSON.stringify({ idle_seconds: idleSeconds() ?? undefined }),
       })
       if (!response.ok) {
-        useAuthStore.getState().clear()
+        const idle = response.status === 401 && (await toApiError(response)).code === 'SESSION_IDLE'
+        useAuthStore.getState().clear(idle ? 'idle' : null)
         return false
       }
       const data = (await response.json()) as TokenResponse
-      useAuthStore.getState().setSession(data.access_token, data.user)
+      useAuthStore.getState().setSession(data.access_token, data.user, data.idle_timeout_seconds)
       return true
     } catch {
       useAuthStore.getState().clear()

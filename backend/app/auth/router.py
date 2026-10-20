@@ -12,6 +12,7 @@ from app.auth.schemas import (
     EmailRequest,
     LoginRequest,
     MessageResponse,
+    RefreshRequest,
     RegisterRequest,
     ResetPasswordRequest,
     SessionOut,
@@ -69,6 +70,7 @@ def _token_response(response: Response, tokens: service.IssuedTokens) -> TokenRe
         access_token=tokens.access_token,
         expires_at=tokens.access_expires_at,
         user=UserOut.model_validate(tokens.user),
+        idle_timeout_seconds=get_settings().session_idle_timeout_minutes * 60,
     )
 
 
@@ -104,12 +106,16 @@ async def refresh(
     response: Response,
     db: AsyncSession = Depends(get_db),
     refresh_cookie: str | None = Cookie(default=None, alias=get_settings().refresh_cookie_name),
+    body: RefreshRequest | None = None,
 ) -> TokenResponse:
     if not refresh_cookie:
         raise AuthenticationError("Session expired. Please sign in again.", code="SESSION_EXPIRED")
     try:
         tokens = await service.refresh_session(
-            db, refresh_token=refresh_cookie, client=get_client_info(request)
+            db,
+            refresh_token=refresh_cookie,
+            client=get_client_info(request),
+            idle_seconds=body.idle_seconds if body else None,
         )
     except AuthenticationError as exc:
         # Clear the stale cookie on the error response too.

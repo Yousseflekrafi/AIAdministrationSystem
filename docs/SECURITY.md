@@ -188,6 +188,17 @@ role- and resource-capped access through the same records/AI code; audit as
   chose and the company name only if they allowed it — never emails or IDs. The home
   page section is hidden while there is no approved review.
 
+### Inactivity sign-out
+- `SESSION_IDLE_TIMEOUT_MINUTES` (default 30, 0 disables). The browser tracks real use
+  (pointer, keyboard, scroll, touch; shared across tabs) and reports the idle time on
+  each token refresh; background polling never counts. The server keeps the last
+  activity per session (`last_used_at`, never moved backwards) and revokes a session
+  idle past the limit (`SESSION_IDLE`, audited as `auth.session_idle_timeout`). A
+  refresh without idle information never counts as activity.
+- The browser warns one minute before the limit ("Stay signed in"), then revokes the
+  session and explains the sign-out on the sign-in page. Server guarantee: an idle
+  session cannot be renewed; at most the current access token (15 minutes) remains.
+
 ### Hosted AI providers
 - `LLM_PROVIDER` = `groq`, `openai` (any OpenAI-compatible API), `anthropic` or `ollama`.
   The API key (`LLM_API_KEY`) is a `SecretStr`: it lives only in the backend's

@@ -8,7 +8,8 @@ export function useLogin() {
   return useMutation({
     mutationFn: (body: { email: string; password: string }) =>
       api<TokenResponse>('/auth/login', { method: 'POST', body, auth: false }),
-    onSuccess: (data) => useAuthStore.getState().setSession(data.access_token, data.user),
+    onSuccess: (data) =>
+      useAuthStore.getState().setSession(data.access_token, data.user, data.idle_timeout_seconds),
   })
 }
 

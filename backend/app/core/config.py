@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     access_token_ttl_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_ttl_days: int = Field(default=14, ge=1, le=90)
+    # Sign out after this many minutes without real use (mouse, keyboard, touch). The
+    # browser reports idle time on refresh; 0 disables the limit.
+    session_idle_timeout_minutes: int = Field(default=30, ge=0, le=24 * 60)
     email_token_ttl_hours: int = Field(default=24, ge=1, le=72)
     password_reset_ttl_minutes: int = Field(default=30, ge=5, le=240)
     require_verified_email: bool = False

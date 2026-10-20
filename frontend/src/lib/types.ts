@@ -17,6 +17,7 @@ export interface TokenResponse {
   token_type: 'bearer'
   expires_at: string
   user: User
+  idle_timeout_seconds: number
 }
 
 export interface Organization {

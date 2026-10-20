@@ -1935,5 +1935,12 @@
       "approved": "Review published on the home page",
       "rejected": "Review rejected"
     }
+  },
+  "idle": {
+    "title": "Are you still there?",
+    "description": "For your security, you will be signed out in {{count}} seconds because of inactivity.",
+    "stay": "Stay signed in",
+    "signOut": "Sign out",
+    "signedOut": "You were signed out after a period of inactivity, to protect your data. Please sign in again."
   }
 }
