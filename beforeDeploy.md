@@ -405,7 +405,17 @@ docker compose version
 Add the DNS **A record** `aap.example.com → <server-ip>` (step 1) and wait until
 `dig +short aap.example.com` shows your IP. Caddy needs this to get the certificate.
 
-### A5. Get the code and the configuration
+### A5. Get the code and fill in the configuration
+
+The repository already contains the production files, so you don't write any YAML:
+
+| File | What it is |
+|---|---|
+| `docker-compose.prod.yml` | Caddy, frontend, backend, PostgreSQL, Redis (Ollama optional). Only ports 80/443 are open |
+| `Caddyfile` | HTTPS for your domain (certificate obtained and renewed automatically) |
+| `.env.prod.example` | Every production setting, with comments. You copy it to `.env.prod` |
+| `scripts/deploy.sh` | One command: pull, back up, build, migrate, start, check health |
+| `scripts/backup.sh` / `scripts/restore.sh` | Database backup (nightly with cron) and restore |
 
 ```bash
 sudo mkdir -p /opt/aap && sudo chown deploy:deploy /opt/aap
@@ -414,7 +424,8 @@ git clone https://github.com/<you>/<repository>.git app
 cd app
 git checkout <the branch or tag to deploy>
 
-nano .env.prod           # paste the file from step 4 of the preparation, with real values
+cp .env.prod.example .env.prod
+nano .env.prod           # replace every <...> value and set DOMAIN to your domain
 chmod 600 .env.prod
 ```
 
@@ -422,133 +433,35 @@ For a private repository, use a GitHub **deploy key** (read-only):
 `ssh-keygen -t ed25519 -f ~/.ssh/aap_deploy`, then add the `.pub` file in GitHub →
 Settings → Deploy keys.
 
-### A6. Create the production Compose file and the Caddyfile
-
-The repository's `docker-compose.yml` is for **development** (hot reload, demo data,
-Mailpit, every port open). Create two new files next to it. They are examples written for
-this guide, not files that exist in the repository yet.
-
-**`docker-compose.prod.yml`**
-
-```yaml
-name: aap
-
-services:
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      - frontend
-
-  frontend:
-    build:
-      context: ./frontend
-      target: production
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
-
-  backend:                       # this name matters: nginx calls http://backend:8000
-    build:
-      context: ./backend
-      target: production
-    restart: unless-stopped
-    env_file: .env.prod
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/live')"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    env_file: .env.prod          # uses POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      retries: 10
-
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      retries: 10
-
-  # Private mode only (LLM_PROVIDER=ollama): uncomment, and add "ollama-data:" below.
-  # ollama:
-  #   image: ollama/ollama:latest
-  #   restart: unless-stopped
-  #   volumes:
-  #     - ollama-data:/root/.ollama
-
-volumes:
-  caddy-data:
-  caddy-config:
-  postgres-data:
-  redis-data:
-```
-
-Note what is missing on purpose: no `ports:` on postgres, redis or backend (they are
-only reachable inside Docker), no demo-db, no Mailpit and no Ollama (the AI comes from
-the provider's API).
-
-**`Caddyfile`**
-
-```
-aap.example.com {
-    encode zstd gzip
-    reverse_proxy frontend:80
-}
-```
-
-That's all Caddy needs: it requests and renews the Let's Encrypt certificate
-automatically.
-
-### A7. Start everything
+### A6. Deploy
 
 ```bash
 cd /opt/aap/app
-docker compose -f docker-compose.prod.yml build
-docker compose -f docker-compose.prod.yml up -d postgres redis
-docker compose -f docker-compose.prod.yml ps        # wait until postgres and redis are "healthy"
-
-# Create the tables (preparation step 6)
-docker compose -f docker-compose.prod.yml run --rm backend alembic upgrade head
-
-# Start the rest
-docker compose -f docker-compose.prod.yml up -d
-docker compose -f docker-compose.prod.yml ps
-docker compose -f docker-compose.prod.yml logs -f backend     # Ctrl+C to stop following
+./scripts/deploy.sh
 ```
 
-Tip, so you type less:
+The script checks `.env.prod` (it refuses `<placeholders>` and the example domain),
+builds the images, starts PostgreSQL and Redis, applies the migrations, starts
+everything, and waits until `https://<your domain>/api/v1/health/ready` answers. On
+later runs it also backs up the database before updating.
+
+What `docker-compose.prod.yml` does **not** contain, on purpose: no open port except
+Caddy's 80/443 (the database, Redis and the backend are only reachable inside Docker),
+no demo database, no Mailpit, and no Ollama unless you turn on private mode
+(`COMPOSE_PROFILES=ollama` in `.env.prod`).
+
+### A7. Everyday commands
+
+Every Compose command needs the production files, so create a short alias once:
 
 ```bash
-echo "alias dc='docker compose -f /opt/aap/app/docker-compose.prod.yml'" >> ~/.bashrc
+echo "alias dc='docker compose --env-file /opt/aap/app/.env.prod -f /opt/aap/app/docker-compose.prod.yml'" >> ~/.bashrc
 source ~/.bashrc
-dc ps
+
+dc ps                     # what is running
+dc logs -f backend        # follow the backend logs (Ctrl+C to stop)
+dc restart backend        # restart one service
+./scripts/deploy.sh       # update to the latest code (pull, backup, build, migrate, restart)
 ```
 
 ### A8. Check that the backend sees the AI key
@@ -1285,13 +1198,7 @@ automatically.
 
 ```bash
 cd /opt/aap/app
-git pull
-dc build
-dc run --rm backend alembic upgrade head     # always BEFORE starting the new version
-dc up -d
-dc ps
-curl -s https://aap.example.com/api/v1/health/ready
-docker image prune -f                        # free disk space from old images
+./scripts/deploy.sh      # pulls, backs up the database, builds, migrates, restarts, checks
 ```
 
 Before an update with migrations, **take a backup** (below).
@@ -1303,25 +1210,25 @@ encrypted connection passwords and **uploaded documents**. Redis and the Ollama 
 can be recreated.
 
 ```bash
-# Manual backup
-mkdir -p /opt/aap/backups
-dc exec -T postgres pg_dump -U aap -d aap -Fc > /opt/aap/backups/aap-$(date +%F-%H%M).dump
+# Manual backup (written to BACKUP_DIR from .env.prod, kept BACKUP_KEEP_DAYS days)
+./scripts/backup.sh
 
-# Automatic: every night at 03:00, keep 14 days
+# Automatic: every night at 03:00
 crontab -e
 # add this line:
-0 3 * * * docker compose -f /opt/aap/app/docker-compose.prod.yml exec -T postgres pg_dump -U aap -d aap -Fc > /opt/aap/backups/aap-$(date +\%F).dump && find /opt/aap/backups -name '*.dump' -mtime +14 -delete
+0 3 * * * /opt/aap/app/scripts/backup.sh >> /opt/aap/backups/backup.log 2>&1
 ```
 
 **Copy the backups off the server** (a backup on the same disk dies with the disk), for
-example to S3-compatible storage (Backblaze B2, Scaleway, AWS S3) with `rclone` or
-`aws s3 cp`. Also keep `.env.prod` (especially `CREDENTIALS_ENCRYPTION_KEYS`) in your
+example to S3-compatible storage (Backblaze B2, Scaleway, AWS S3): install `rclone`,
+run `rclone config` once, then set `BACKUP_RCLONE_REMOTE=<remote>:<bucket>/aap` in
+`.env.prod` and `backup.sh` copies every backup there. Also keep `.env.prod` (especially `CREDENTIALS_ENCRYPTION_KEYS`) in your
 password manager. Without it, a restored database can't decrypt customer connections.
 
-**Test a restore** once, on another machine:
+**Test a restore** once (it asks you to type `restore` before replacing the data):
 
 ```bash
-dc exec -T postgres pg_restore -U aap -d aap --clean --if-exists < aap-2026-10-19.dump
+./scripts/restore.sh /opt/aap/backups/aap-20261020-030000.dump
 ```
 
 With RDS or a managed database, automatic backups and point-in-time recovery are
@@ -1385,7 +1292,7 @@ included: just set the retention.
 4. [ ] `.env.prod` written (`ENVIRONMENT=production`, `COOKIE_SECURE=true`, `postgresql+asyncpg://`)
 5. [ ] Server secured (user, SSH keys, firewall, updates)
 6. [ ] Docker installed
-7. [ ] `docker-compose.prod.yml` and `Caddyfile` created (or the platform's equivalent)
+7. [ ] `.env.prod` filled in from `.env.prod.example` (DOMAIN, secrets, SMTP, LLM_API_KEY)
 8. [ ] Images built, database started, `alembic upgrade head` done
 9. [ ] Everything started, `/api/v1/health/ready` returns OK over HTTPS
 10. [ ] AI API key set (with a spending limit), test question OK in Back office → System
@@ -1393,7 +1300,7 @@ included: just set the retention.
 12. [ ] Nightly backups copied off the server, restore tested
 13. [ ] Uptime monitor on the health URL
 
-When you're ready to go further, I can turn the examples in this guide into real files in
-the repository (`docker-compose.prod.yml`, `Caddyfile`, the nginx template for Railway,
-Kubernetes manifests, and a GitHub Actions workflow that builds and pushes the images on
-each release).
+Path A's files are real files in the repository (`docker-compose.prod.yml`, `Caddyfile`,
+`.env.prod.example`, `scripts/`). The Railway nginx template, the Kubernetes manifests
+and a GitHub Actions workflow that builds and pushes images are still examples in this
+guide.

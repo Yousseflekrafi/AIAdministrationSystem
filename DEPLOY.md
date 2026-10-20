@@ -141,21 +141,21 @@ like before. At deployment you only switch to `LLM_PROVIDER=groq` (or `anthropic
 | 9 | Set up nightly backups | VPS | 10 min |
 
 Steps 6–9 are written command by command in [`beforeDeploy.md`](beforeDeploy.md),
-Path A. The production compose file and the Caddyfile are given there in full (A6).
-The short version, on the server:
+Path A. The production files are in the repository (`docker-compose.prod.yml`,
+`Caddyfile`, `.env.prod.example`, `scripts/`), so on the server it is:
 
 ```bash
 ssh root@<VPS-IP>
 curl -fsSL https://get.docker.com | sh                    # install Docker
 git clone https://github.com/yousseflekrafi/ai-administration-system.git /opt/aap/app
 cd /opt/aap/app
-nano .env.prod                                            # your secrets + LLM_PROVIDER=groq + LLM_API_KEY
-nano docker-compose.prod.yml                              # from beforeDeploy.md, A6
-nano Caddyfile                                            # section 3 above, with your domain
-docker compose -f docker-compose.prod.yml up -d postgres redis
-docker compose -f docker-compose.prod.yml run --rm backend alembic upgrade head
-docker compose -f docker-compose.prod.yml up -d
+cp .env.prod.example .env.prod
+nano .env.prod                                            # DOMAIN, secrets, LLM_API_KEY, SMTP…
+./scripts/deploy.sh                                       # build, migrate, start, check
 ```
+
+Later updates: `./scripts/deploy.sh` again (it backs up the database first). Nightly
+backups: `scripts/backup.sh` in cron.
 
 Then create your account on the website and promote it to super admin
 ([`beforeDeploy.md`](beforeDeploy.md#step-7-create-the-first-super-admin)).
@@ -187,13 +187,10 @@ nslookup your-domain.ma
 
 ### B. Caddy, on the server
 
-The `Caddyfile` (next to `docker-compose.prod.yml`) contains only:
+The `Caddyfile` in the repository reads your domain from `.env.prod`, so you only set:
 
-```
-your-domain.ma, www.your-domain.ma {
-    encode zstd gzip
-    reverse_proxy frontend:80
-}
+```dotenv
+DOMAIN=your-domain.ma, www.your-domain.ma
 ```
 
 On first start, Caddy gets a free Let's Encrypt certificate by itself and renews it
@@ -238,6 +235,5 @@ EMAIL_FROM=AAP <no-reply@your-domain.ma>
 
 - Every command in detail, backups, updates and troubleshooting:
   [`beforeDeploy.md`](beforeDeploy.md).
-- Possible next addition to the repository: ready-made production files
-  (`docker-compose.prod.yml`, `Caddyfile`, `.env.prod.example`, `scripts/deploy.sh`,
-  `scripts/backup.sh`), so that deploying becomes "fill in one file, run one command".
+- The production files live in the repository: `docker-compose.prod.yml`, `Caddyfile`,
+  `.env.prod.example`, `scripts/deploy.sh`, `scripts/backup.sh`, `scripts/restore.sh`.
