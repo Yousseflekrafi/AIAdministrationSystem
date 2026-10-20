@@ -2031,5 +2031,40 @@
     "aiEmpty": "No AI questions yet this month.",
     "aiChart": "AI questions per day this month",
     "changed": "Plan changed"
+  },
+  "dataAlerts": {
+    "button": "Alerts",
+    "title": "Alerts on {{resource}}",
+    "description": "Get an email when the number of matching records crosses a threshold. Alerts use the filters applied to the table and only see what you can see.",
+    "name": "Alert name",
+    "namePlaceholder": "e.g. Too many refunds",
+    "records": "Records:",
+    "allRecords": "all records",
+    "when": "When the count is",
+    "threshold": "Threshold",
+    "every": "Check",
+    "create": "Create alert",
+    "created": "Alert created",
+    "empty": "No alerts on this table yet.",
+    "paused": "Paused",
+    "triggeredNow": "Condition met",
+    "watching": "Watching",
+    "pause": "Pause",
+    "resume": "Resume",
+    "lastValue": "last count {{value}}",
+    "checked": "checked {{when}}",
+    "comparisons": {
+      "gt": "greater than",
+      "gte": "at least",
+      "lt": "less than",
+      "lte": "at most",
+      "eq": "exactly"
+    },
+    "intervals": {
+      "15": "every 15 minutes",
+      "60": "every hour",
+      "360": "every 6 hours",
+      "1440": "every day"
+    }
   }
 }

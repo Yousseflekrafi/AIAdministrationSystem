@@ -2031,5 +2031,40 @@
     "aiEmpty": "Aucune question à l’IA ce mois-ci.",
     "aiChart": "Questions à l’IA par jour ce mois-ci",
     "changed": "Offre modifiée"
+  },
+  "dataAlerts": {
+    "button": "Alertes",
+    "title": "Alertes sur {{resource}}",
+    "description": "Recevez un e-mail quand le nombre d’enregistrements correspondants franchit un seuil. Les alertes utilisent les filtres appliqués au tableau et ne voient que ce que vous voyez.",
+    "name": "Nom de l’alerte",
+    "namePlaceholder": "ex. Trop de remboursements",
+    "records": "Enregistrements :",
+    "allRecords": "tous les enregistrements",
+    "when": "Quand le nombre est",
+    "threshold": "Seuil",
+    "every": "Vérifier",
+    "create": "Créer l’alerte",
+    "created": "Alerte créée",
+    "empty": "Aucune alerte sur ce tableau pour l’instant.",
+    "paused": "En pause",
+    "triggeredNow": "Condition remplie",
+    "watching": "Surveillance",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "lastValue": "dernier nombre {{value}}",
+    "checked": "vérifiée {{when}}",
+    "comparisons": {
+      "gt": "supérieur à",
+      "gte": "au moins",
+      "lt": "inférieur à",
+      "lte": "au plus",
+      "eq": "exactement"
+    },
+    "intervals": {
+      "15": "toutes les 15 minutes",
+      "60": "toutes les heures",
+      "360": "toutes les 6 heures",
+      "1440": "chaque jour"
+    }
   }
 }

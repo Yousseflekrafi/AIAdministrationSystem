@@ -1,10 +1,11 @@
 """Import every ORM model so SQLAlchemy metadata (and Alembic) sees all tables."""
 
-from app.ai.models import AIInteraction
+from app.ai.models import AIInteraction, AIUsageDaily
 from app.alerts.models import OrganizationAlert
 from app.audit.models import AuditLog
-from app.auth.models import AuthSession, AuthToken
+from app.auth.models import AuthSession, AuthToken, RecoveryCode
 from app.contact.models import ContactMessage, ContactReply
+from app.data_alerts.models import DataAlert
 from app.database_connections.models import DatabaseConnection
 from app.documents.models import Document
 from app.embed.models import EmbedKey
@@ -17,6 +18,7 @@ from app.users.models import User
 
 __all__ = [
     "AIInteraction",
+    "AIUsageDaily",
     "AuditLog",
     "AuthSession",
     "AuthToken",
@@ -24,6 +26,7 @@ __all__ = [
     "ContactReply",
     "Conversation",
     "ConversationParticipant",
+    "DataAlert",
     "DatabaseConnection",
     "Document",
     "EmbedKey",
@@ -32,6 +35,7 @@ __all__ = [
     "OrganizationAlert",
     "OrganizationMember",
     "Project",
+    "RecoveryCode",
     "Resource",
     "ResourceField",
     "Review",

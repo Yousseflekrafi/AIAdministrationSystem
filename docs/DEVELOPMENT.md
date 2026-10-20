@@ -30,6 +30,8 @@ and run `docker compose --profile ollama up`: the `ollama-init` service download
 `OLLAMA_MODEL` (default `qwen2.5:7b`, Apache-2.0, ~4.7 GB download, ~5–6 GB RAM). Enable
 GPU acceleration by uncommenting the `deploy` block of the `ollama` service.
 
+The `worker` service runs scheduled jobs (data alerts) once a minute: `docker compose logs -f worker`.
+
 `docker compose up` also runs the development seed: platform staff, one account per
 customer role and a configured demo tenant. Accounts and the shared password are listed
 in [`ROLES.md`](ROLES.md#4-development-accounts). Disable with `SEED_DEMO_DATA=false`.

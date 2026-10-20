@@ -234,6 +234,16 @@ role- and resource-capped access through the same records/AI code; audit as
   counted. Reports: `/admin/ai/usage` (+ `.csv`, staff with billing access) and
   `/organizations/{id}/ai-usage` (owners and admins).
 
+### Background worker and data alerts
+- `python -m app.worker` (the `worker` service) runs scheduled jobs once a minute; a
+  Redis lock (`aap:worker:tick`) makes each minute run once even with several workers.
+- A data alert counts the rows of a table matching filters, as the person who created
+  it: their current membership and role are resolved on every check, through the
+  permission engine, planner and validator. Lost access (left the company, account
+  disabled, table disabled, company suspended or 2FA required) stops the check with a
+  reason. Alerts store counts only; the email contains the count, the threshold and a
+  link, never row values. Members only (not embeds); 20 alerts per person.
+
 ### Plans and limits
 - Each company has a plan (`starter`, `team`, `enterprise`; `DEFAULT_PLAN` for new
   ones). Limits are checked by the server when something is added: members, projects,

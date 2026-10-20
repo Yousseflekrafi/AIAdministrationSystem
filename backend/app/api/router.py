@@ -13,6 +13,7 @@ from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.contact.admin_router import router as contact_inbox_router
 from app.contact.router import router as contact_router
+from app.data_alerts.router import router as data_alerts_router
 from app.database_connections.router import router as connections_router
 from app.documents.admin_router import router as documents_admin_router
 from app.documents.router import router as documents_router
@@ -46,6 +47,7 @@ api_router.include_router(audit_router)
 api_router.include_router(connections_router)
 api_router.include_router(resources_router)
 api_router.include_router(records_router)
+api_router.include_router(data_alerts_router)
 api_router.include_router(ai_router)
 api_router.include_router(ai_status_router)
 api_router.include_router(ai_model_router)

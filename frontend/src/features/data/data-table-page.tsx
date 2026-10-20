@@ -11,6 +11,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   BarChart3,
+  BellRing,
   Columns3,
   Download,
   Filter,
@@ -40,6 +41,7 @@ import {
 import { ErrorMessage } from '@/components/ui/error-message'
 import { Input } from '@/components/ui/input'
 import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
+import { AlertsDialog } from '@/features/data-alerts/alerts-dialog'
 import { ActivityFeed } from '@/features/activity/activity-feed'
 import { type AskReview, AskPanel } from '@/features/ai/ask-panel'
 import { useResourceView } from '@/features/resources/api'
@@ -109,6 +111,7 @@ export function DataTable({ resource }: { resource: ResourceView }) {
   const [formOpen, setFormOpen] = useState(false)
   const [deleting, setDeleting] = useState<RecordItem | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
+  const [alertsOpen, setAlertsOpen] = useState(false)
 
   useEffect(() => {
     setQuery((q) => ({ ...q, search, page: 1 }))
@@ -305,6 +308,11 @@ export function DataTable({ resource }: { resource: ResourceView }) {
         >
           <Sparkles /> {t('browser.askAI')}
         </Button>
+        {showActivity && (
+          <Button variant="outline" size="sm" onClick={() => setAlertsOpen(true)}>
+            <BellRing /> {t('dataAlerts.button')}
+          </Button>
+        )}
         {canExport && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -537,6 +545,14 @@ export function DataTable({ resource }: { resource: ResourceView }) {
           })
         }
       />
+      {showActivity && (
+        <AlertsDialog
+          resource={resource}
+          filters={query.filters}
+          open={alertsOpen}
+          onOpenChange={setAlertsOpen}
+        />
+      )}
       <BulkDeleteDialog
         open={bulkOpen}
         onOpenChange={(o) => {
