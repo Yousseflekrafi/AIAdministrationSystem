@@ -149,6 +149,10 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   search) and the super admin Archive (archived inbox, resolved alerts, closed AI
   reviews, platform files, monthly billing reports).
 - ✅ AI model diagnostics on the System page (status, test question, download).
+- ✅ Responsive shell: one sidebar button in the top bar (panel icon) collapses the
+  sidebar to icons on desktop (remembered) and opens a slide-in drawer on phones, in the
+  company app and the back office; every page checked at 375, 768 and 1280 px with no
+  horizontal overflow (e2e `layout.spec.ts`).
 - ✅ AI answers in words: a highlighted summary card with an ordered list, with a
   Text / Table-or-Chart switch.
 - ✅ Customer reviews: owners/admins write, super admin moderates, approved reviews on

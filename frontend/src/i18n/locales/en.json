@@ -90,7 +90,10 @@
     "backOffice": "Back office",
     "messages": "Messages",
     "embed": "Embed in your app",
-    "documents": "Documents"
+    "documents": "Documents",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menu": "Menu"
   },
   "theme": {
     "label": "Theme",

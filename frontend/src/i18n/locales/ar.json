@@ -90,7 +90,10 @@
     "backOffice": "الإدارة الخلفية",
     "messages": "الرسائل",
     "embed": "الدمج في تطبيقك",
-    "documents": "المستندات"
+    "documents": "المستندات",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "menu": "القائمة"
   },
   "theme": {
     "label": "المظهر",

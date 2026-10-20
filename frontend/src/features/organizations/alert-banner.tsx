@@ -44,7 +44,10 @@ export function OrganizationAlertBanner({ organizationId }: { organizationId: st
         return (
           <div
             key={a.id}
-            className={cn('flex items-start gap-3 border-b px-4 py-2.5 text-sm', TONE[a.severity])}
+            className={cn(
+              'flex flex-wrap items-start gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm',
+              TONE[a.severity],
+            )}
           >
             <Icon
               className={cn(
@@ -53,11 +56,12 @@ export function OrganizationAlertBanner({ organizationId }: { organizationId: st
               )}
               aria-hidden
             />
-            <div className="min-w-0 flex-1">
+            {/* On phones the message takes the full row and the actions wrap below it. */}
+            <div className="min-w-0 flex-1 basis-56">
               <p className="font-medium">{a.title}</p>
-              <p className="text-muted-foreground whitespace-pre-wrap">{a.message}</p>
+              <p className="text-muted-foreground break-words whitespace-pre-wrap">{a.message}</p>
             </div>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" size="sm" className="ms-5 sm:ms-0" asChild>
               <Link to="/app/messages">
                 <MessageSquare /> {t('orgAlerts.contactSupport')}
               </Link>

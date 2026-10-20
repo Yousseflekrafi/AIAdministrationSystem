@@ -95,7 +95,8 @@ export function ActivityFeed({
                     : (ICONS[item.action] ?? (item.actor_kind === 'embed' ? Bot : UserIcon))
                 return (
                   <tr key={item.id} className="group">
-                    <td className="py-2 pe-3">
+                    {/* w-full + max-w-0 lets the description truncate instead of widening the table. */}
+                    <td className="w-full max-w-0 py-2 pe-3">
                       <span className="flex min-w-0 items-center gap-2.5">
                         <span
                           className={cn(
@@ -107,10 +108,15 @@ export function ActivityFeed({
                         >
                           <Icon className="size-3.5" aria-hidden />
                         </span>
-                        <span className="truncate">{describeActivity(item, t)}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate">{describeActivity(item, t)}</span>
+                          <span className="text-muted-foreground block truncate text-xs sm:hidden">
+                            {actor(item)}
+                          </span>
+                        </span>
                       </span>
                     </td>
-                    <td className="text-muted-foreground py-2 pe-3 whitespace-nowrap">
+                    <td className="text-muted-foreground hidden py-2 pe-3 whitespace-nowrap sm:table-cell">
                       {actor(item)}
                     </td>
                     <td

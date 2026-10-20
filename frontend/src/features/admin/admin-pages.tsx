@@ -350,8 +350,10 @@ export function AdminOrganizationDetailPage() {
                         {t(`roles.${m.role}`)}
                       </Badge>
                     </td>
-                    <td className="text-muted-foreground px-3 py-2">{formatDate(m.joined_at)}</td>
-                    <td className="text-muted-foreground px-3 py-2">
+                    <td className="text-muted-foreground px-3 py-2 whitespace-nowrap">
+                      {formatDate(m.joined_at)}
+                    </td>
+                    <td className="text-muted-foreground px-3 py-2 whitespace-nowrap">
                       {m.last_login_at ? formatDateTime(m.last_login_at) : t('admin.never')}
                     </td>
                   </tr>
