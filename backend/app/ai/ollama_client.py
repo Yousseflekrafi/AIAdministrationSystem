@@ -89,7 +89,13 @@ class OllamaProvider:
             latency_ms=latency_ms,
             chars=len(content),
         )
-        return LLMResponse(content=content, model=self.model, latency_ms=latency_ms)
+        return LLMResponse(
+            content=content,
+            model=self.model,
+            latency_ms=latency_ms,
+            input_tokens=int(data.get("prompt_eval_count") or 0),
+            output_tokens=int(data.get("eval_count") or 0),
+        )
 
     async def health(self) -> bool:
         try:

@@ -82,6 +82,15 @@ class AIAnswer(BaseModel):
 
 
 @dataclass(frozen=True)
+class Interpretation:
+    intent: StructuredIntent
+    latency_ms: float
+    model: str
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
 class AskOutcome:
     answer: AIAnswer
     intent: StructuredIntent | None
@@ -139,17 +148,18 @@ def build_context(
     )
 
 
-async def interpret(
-    provider: LLMProvider, context: AIContext, question: str
-) -> tuple[StructuredIntent, float, str]:
+async def interpret(provider: LLMProvider, context: AIContext, question: str) -> Interpretation:
     """Ask the model; one retry with the validation problem if the output is unusable."""
     user = build_user_message(context.render(), question)
     response = await provider.generate_json(
         system=INTENT_SYSTEM_PROMPT, user=user, json_schema=intent_json_schema()
     )
     latency = response.latency_ms
+    tokens_in, tokens_out = response.input_tokens, response.output_tokens
     try:
-        return parse_intent(response.content), latency, response.model
+        return Interpretation(
+            parse_intent(response.content), latency, response.model, tokens_in, tokens_out
+        )
     except IntentParseError as first:
         retry = (
             f"{user}\n\nYour previous answer was rejected ({first}). "
@@ -159,8 +169,12 @@ async def interpret(
             system=INTENT_SYSTEM_PROMPT, user=retry, json_schema=intent_json_schema()
         )
         latency += response.latency_ms
+        tokens_in += response.input_tokens
+        tokens_out += response.output_tokens
         try:
-            return parse_intent(response.content), latency, response.model
+            return Interpretation(
+                parse_intent(response.content), latency, response.model, tokens_in, tokens_out
+            )
         except IntentParseError as exc:
             raise AIInvalidOutputError(str(exc)) from exc
 

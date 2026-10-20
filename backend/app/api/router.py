@@ -5,6 +5,8 @@ from app.ai.conversations_router import router as ai_conversations_router
 from app.ai.model_admin import router as ai_model_router
 from app.ai.router import router as ai_router
 from app.ai.router import status_router as ai_status_router
+from app.ai.usage_router import admin_router as ai_usage_admin_router
+from app.ai.usage_router import org_router as ai_usage_org_router
 from app.alerts.router import router as alerts_router
 from app.analytics.router import router as analytics_router
 from app.audit.router import router as audit_router
@@ -46,6 +48,8 @@ api_router.include_router(ai_router)
 api_router.include_router(ai_status_router)
 api_router.include_router(ai_model_router)
 api_router.include_router(ai_review_router)
+api_router.include_router(ai_usage_admin_router)
+api_router.include_router(ai_usage_org_router)
 api_router.include_router(monitoring_router)
 api_router.include_router(analytics_router)
 api_router.include_router(insights_router)

@@ -35,6 +35,7 @@ from app.ai.service import (
     field_examples,
     interpret,
 )
+from app.ai.usage import record_usage
 from app.audit.models import AuditStatus
 from app.audit.service import record_audit, record_audit_now
 from app.auth.dependencies import CurrentUser, get_current_user
@@ -183,7 +184,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
             access, project.name if project else "", await field_examples(access, engine)
         )
         try:
-            intent, latency_ms, model = await interpret(get_llm_provider(), context, body.question)
+            result = await interpret(get_llm_provider(), context, body.question)
         except (LLMError, AIInvalidOutputError) as exc:
             reason = "model_unavailable" if isinstance(exc, LLMError) else "invalid_output"
             cause = exc.cause if isinstance(exc, LLMError) else exc.problem
@@ -197,6 +198,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 flags=list(safety.flags),
                 summary=reason,
             )
+            await record_usage(db, ctx.organization_id, failed=True)
             await record_audit_now(
                 db,
                 action="ai.ask",
@@ -211,6 +213,13 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 raise AIUnavailableError(UNAVAILABLE_MESSAGES.get(exc.cause)) from exc
             raise
 
+        intent, latency_ms, model = result.intent, result.latency_ms, result.model
+        await record_usage(
+            db,
+            ctx.organization_id,
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+        )
         status = AuditStatus.SUCCESS
         try:
             answer = await execute(intent, access, engine, model)

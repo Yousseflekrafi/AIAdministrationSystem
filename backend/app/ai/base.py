@@ -29,6 +29,9 @@ class LLMResponse:
     content: str
     model: str
     latency_ms: float
+    # Tokens billed by the provider (0 when it doesn't report them).
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 class LLMProvider(Protocol):

@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     llm_base_url: str | None = None
     llm_model: str | None = None
     llm_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+    # Your provider's price in USD per million tokens, to estimate AI cost per company
+    # (0 = not shown). Check the provider's pricing page.
+    llm_price_input_per_mtok: float = Field(default=0.0, ge=0)
+    llm_price_output_per_mtok: float = Field(default=0.0, ge=0)
     ollama_base_url: str = "http://localhost:11434"
     # Apache-2.0 licensed (free for commercial use). Note: qwen2.5:3b uses a research license.
     ollama_model: str = "qwen2.5:7b"

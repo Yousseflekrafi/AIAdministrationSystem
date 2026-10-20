@@ -1981,5 +1981,21 @@
     "requiredTitle": "المصادقة الثنائية مطلوبة",
     "requiredHint": "تشترط {{name}} المصادقة الثنائية. فعّلها في حسابك للمتابعة.",
     "requiredAction": "تفعيلها الآن"
+  },
+  "aiUsage": {
+    "title": "استخدام الذكاء الاصطناعي",
+    "hint": "الأسئلة المطروحة على الذكاء الاصطناعي لكل شركة هذا الشهر ({{provider}}، {{model}}). أعداد فقط، وليس الأسئلة نفسها.",
+    "totals": "{{questions}} سؤال · {{tokens}} رمز",
+    "cost": "التكلفة التقديرية {{cost}} $",
+    "noPrice": "اضبط LLM_PRICE_INPUT_PER_MTOK وLLM_PRICE_OUTPUT_PER_MTOK لتقدير التكلفة",
+    "empty": "لا توجد أسئلة للذكاء الاصطناعي هذا الشهر.",
+    "col": {
+      "organization": "الشركة",
+      "questions": "الأسئلة",
+      "failed": "الفاشلة",
+      "inputTokens": "الرموز المُرسلة",
+      "outputTokens": "الرموز المُستلمة",
+      "cost": "التكلفة التقديرية"
+    }
   }
 }

@@ -226,6 +226,14 @@ role- and resource-capped access through the same records/AI code; audit as
 - Provider failures are classified (`auth_failed`, `rate_limited`, `model_not_found`,
   `timeout`, `unreachable`, `bad_response`) for the audit log and the diagnostics page.
 
+### AI usage per company
+- Every question adds to `ai_usage_daily` (company, day): questions, failures, input
+  and output tokens reported by the provider, and the estimated cost at the configured
+  price (`LLM_PRICE_*_PER_MTOK`). Counts only, never question text or data; kept for
+  billing after the 90-day AI history is purged. Care answers (no model call) are not
+  counted. Reports: `/admin/ai/usage` (+ `.csv`, staff with billing access) and
+  `/organizations/{id}/ai-usage` (owners and admins).
+
 ### AI model diagnostics
 - `/admin/ai/model` (platform staff) reports the provider: for hosted APIs whether the
   key is accepted (`ok`/`missing`/`rejected`, never the key) and the model is listed;

@@ -491,6 +491,31 @@ export function useEmbedUsage(month: string) {
   })
 }
 
+export interface AIUsageTotals {
+  questions: number
+  failed: number
+  input_tokens: number
+  output_tokens: number
+  cost_usd: number
+}
+
+export interface AIUsageReport {
+  month: string
+  provider: string
+  model: string
+  priced: boolean
+  totals: AIUsageTotals
+  rows: (AIUsageTotals & { organization_id: string; organization_name: string })[]
+}
+
+export function useAIUsage(month: string) {
+  return useQuery({
+    queryKey: ['admin', 'ai-usage', month],
+    queryFn: ({ signal }) => api<AIUsageReport>('/admin/ai/usage', { query: { month }, signal }),
+    placeholderData: keepPreviousData,
+  })
+}
+
 // --- Overview drill-downs and company alerts ------------------------------------------
 
 export interface ProblemEvent extends AuditLogEntry {

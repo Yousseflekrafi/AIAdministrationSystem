@@ -113,7 +113,9 @@ class _HostedProvider:
             raise LLMError("The AI provider returned invalid JSON.", "bad_response") from exc
         return data, round((time.perf_counter() - start) * 1000, 1)
 
-    def _done(self, content: Any, latency_ms: float) -> LLMResponse:
+    def _done(
+        self, content: Any, latency_ms: float, input_tokens: int = 0, output_tokens: int = 0
+    ) -> LLMResponse:
         if not isinstance(content, str) or not content:
             raise LLMError("The AI provider returned an unexpected response.", "bad_response")
         if len(content) > MAX_RESPONSE_CHARS:
@@ -126,7 +128,13 @@ class _HostedProvider:
             latency_ms=latency_ms,
             chars=len(content),
         )
-        return LLMResponse(content=content, model=self.model, latency_ms=latency_ms)
+        return LLMResponse(
+            content=content,
+            model=self.model,
+            latency_ms=latency_ms,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        )
 
     async def diagnose(self) -> dict[str, Any]:
         """Is the key accepted, and does the provider list the configured model?"""
@@ -192,7 +200,13 @@ class OpenAICompatibleProvider(_HostedProvider):
             raise LLMError(
                 "The AI provider returned an unexpected response.", "bad_response"
             ) from exc
-        return self._done(content, latency_ms)
+        usage = data.get("usage") or {}
+        return self._done(
+            content,
+            latency_ms,
+            int(usage.get("prompt_tokens") or 0),
+            int(usage.get("completion_tokens") or 0),
+        )
 
 
 class AnthropicProvider(_HostedProvider):
@@ -231,5 +245,11 @@ class AnthropicProvider(_HostedProvider):
         blocks = data.get("content") if isinstance(data, dict) else None
         for block in blocks or []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
-                return self._done(json.dumps(block.get("input")), latency_ms)
+                usage = data.get("usage") or {}
+                return self._done(
+                    json.dumps(block.get("input")),
+                    latency_ms,
+                    int(usage.get("input_tokens") or 0),
+                    int(usage.get("output_tokens") or 0),
+                )
         raise LLMError("The AI provider returned an unexpected response.", "bad_response")

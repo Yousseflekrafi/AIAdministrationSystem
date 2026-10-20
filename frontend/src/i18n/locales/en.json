@@ -1981,5 +1981,21 @@
     "requiredTitle": "Two-factor authentication required",
     "requiredHint": "{{name}} requires two-factor authentication. Turn it on for your account to continue.",
     "requiredAction": "Set it up now"
+  },
+  "aiUsage": {
+    "title": "AI usage",
+    "hint": "Questions asked to the AI per company this month ({{provider}}, {{model}}). Counts only, never the questions themselves.",
+    "totals": "{{questions}} questions · {{tokens}} tokens",
+    "cost": "estimated cost ${{cost}}",
+    "noPrice": "set LLM_PRICE_INPUT_PER_MTOK and LLM_PRICE_OUTPUT_PER_MTOK to estimate the cost",
+    "empty": "No AI questions this month.",
+    "col": {
+      "organization": "Company",
+      "questions": "Questions",
+      "failed": "Failed",
+      "inputTokens": "Input tokens",
+      "outputTokens": "Output tokens",
+      "cost": "Est. cost"
+    }
   }
 }

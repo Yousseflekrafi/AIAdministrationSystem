@@ -1981,5 +1981,21 @@
     "requiredTitle": "Authentification à deux facteurs requise",
     "requiredHint": "{{name}} exige l’authentification à deux facteurs. Activez-la sur votre compte pour continuer.",
     "requiredAction": "L’activer maintenant"
+  },
+  "aiUsage": {
+    "title": "Utilisation de l’IA",
+    "hint": "Questions posées à l’IA par entreprise ce mois-ci ({{provider}}, {{model}}). Des compteurs uniquement, jamais les questions.",
+    "totals": "{{questions}} questions · {{tokens}} jetons",
+    "cost": "coût estimé {{cost}} $",
+    "noPrice": "définissez LLM_PRICE_INPUT_PER_MTOK et LLM_PRICE_OUTPUT_PER_MTOK pour estimer le coût",
+    "empty": "Aucune question à l’IA ce mois-ci.",
+    "col": {
+      "organization": "Entreprise",
+      "questions": "Questions",
+      "failed": "Échecs",
+      "inputTokens": "Jetons envoyés",
+      "outputTokens": "Jetons reçus",
+      "cost": "Coût estimé"
+    }
   }
 }
