@@ -14,7 +14,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const openPalette = useUiStore((s) => s.setCommandPaletteOpen)
 
   return (
-    <header className="bg-background/80 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur">
+    <header className="bg-[#BBBCB6]/80 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur">
       <Button
         variant="ghost"
         size="icon"
