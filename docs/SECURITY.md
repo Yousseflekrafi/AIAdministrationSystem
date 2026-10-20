@@ -188,6 +188,21 @@ role- and resource-capped access through the same records/AI code; audit as
   chose and the company name only if they allowed it — never emails or IDs. The home
   page section is hidden while there is no approved review.
 
+### Two-factor authentication
+- TOTP (RFC 6238: SHA-1, 6 digits, 30 s, ±1 step), implemented with the standard library
+  and tested against the RFC vector. The secret is encrypted with the credentials key
+  and only shown during setup; the last accepted step is stored so a code works once.
+- 10 single-use recovery codes, shown once, stored as SHA-256 digests.
+- Sign-in with 2FA is two steps: a correct password returns a 5-minute signed
+  challenge (`typ=mfa`, never usable as an access token) and no session; the session is
+  issued only after `/auth/login/2fa` accepts a code. The second step is rate-limited
+  per IP and per account (5/min); failures are audited (`invalid_2fa_code`).
+- Turning 2FA off needs the password and a code; new recovery codes need a code.
+- Companies can require 2FA (`PUT /organizations/{id}/security`, owners/admins, only
+  once their own account has 2FA). `load_org_context` then refuses members without
+  it (`TWO_FACTOR_REQUIRED`); the project list hides such organizations too.
+  `PLATFORM_REQUIRE_TWO_FACTOR` does the same for the back office.
+
 ### Inactivity sign-out
 - `SESSION_IDLE_TIMEOUT_MINUTES` (default 30, 0 disables). The browser tracks real use
   (pointer, keyboard, scroll, touch; shared across tabs) and reports the idle time on

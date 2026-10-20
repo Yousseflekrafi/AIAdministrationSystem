@@ -43,6 +43,16 @@ export function useCreateOrganization() {
   })
 }
 
+/** Require two-factor authentication for every member (owners and admins). */
+export function useUpdateOrgSecurity(organizationId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { require_two_factor: boolean }) =>
+      api<Organization>(`/organizations/${organizationId}/security`, { method: 'PUT', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['organizations'] }),
+  })
+}
+
 export function useMembers(organizationId: string | undefined) {
   return useQuery({
     queryKey: ['organizations', organizationId, 'members'],

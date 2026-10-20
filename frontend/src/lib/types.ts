@@ -10,6 +10,13 @@ export interface User {
   locale: string
   platform_role: PlatformRole | null
   created_at: string
+  two_factor_enabled: boolean
+}
+
+/** Password accepted; an authenticator or recovery code finishes signing in. */
+export interface TwoFactorRequired {
+  two_factor_required: true
+  challenge: string
 }
 
 export interface TokenResponse {
@@ -28,6 +35,7 @@ export interface Organization {
   role: OrgRole
   permissions: string[]
   created_at: string
+  require_two_factor: boolean
 }
 
 export interface Member {

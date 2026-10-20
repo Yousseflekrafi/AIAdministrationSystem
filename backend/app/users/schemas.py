@@ -16,3 +16,4 @@ class UserOut(BaseModel):
     locale: str
     platform_role: PlatformRole | None = None
     created_at: datetime
+    two_factor_enabled: bool = False

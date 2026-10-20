@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, String
+from sqlalchemy import BigInteger, Boolean, DateTime, Enum, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -24,6 +24,13 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Enum(PlatformRole, name="platform_role", values_callable=lambda e: [m.value for m in e])
     )
 
+    # Two-factor authentication (TOTP). The secret is encrypted with the credentials
+    # key; it is set during setup and active once ``totp_enabled_at`` is set. The last
+    # accepted time step prevents replaying a code.
+    totp_secret_encrypted: Mapped[str | None] = mapped_column(String(255))
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)
+
     # Soft delete: the account is hidden and cannot sign in, but its history is kept
     # and it can be restored by a super admin.
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
@@ -31,3 +38,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     @property
     def email_verified(self) -> bool:
         return self.email_verified_at is not None
+
+    @property
+    def two_factor_enabled(self) -> bool:
+        return self.totp_enabled_at is not None

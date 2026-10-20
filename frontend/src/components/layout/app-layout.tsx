@@ -1,10 +1,11 @@
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { EmailVerificationBanner } from '@/features/auth/email-verification-banner'
 import { IdleWatcher } from '@/features/auth/idle-watcher'
+import { TwoFactorRequired } from '@/features/auth/two-factor-required'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { OrganizationAlertBanner } from '@/features/organizations/alert-banner'
 import { OrganizationOnboarding } from '@/features/organizations/onboarding'
@@ -23,6 +24,7 @@ export function AppLayout() {
   const user = useAuthStore((s) => s.user)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [creatingProject, setCreatingProject] = useState(false)
+  const { pathname } = useLocation()
   useCommandPaletteShortcut()
 
   if (isLoading) {
@@ -56,7 +58,13 @@ export function AppLayout() {
         <OrganizationAlertBanner organizationId={organization.id} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-            <Outlet />
+            {organization.require_two_factor &&
+            !user?.two_factor_enabled &&
+            pathname !== '/app/settings/account' ? (
+              <TwoFactorRequired organizationName={organization.name} />
+            ) : (
+              <Outlet />
+            )}
           </div>
         </main>
       </div>

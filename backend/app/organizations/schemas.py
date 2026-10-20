@@ -29,6 +29,11 @@ class OrganizationOut(BaseModel):
     role: OrgRole
     permissions: list[str]
     created_at: datetime
+    require_two_factor: bool = False
+
+
+class OrganizationSecurityUpdate(BaseModel):
+    require_two_factor: bool
 
 
 class MemberOut(BaseModel):

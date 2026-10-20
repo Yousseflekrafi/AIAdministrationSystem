@@ -13,9 +13,12 @@ import { Input } from '@/components/ui/input'
 import { Badge, PageHeader, Skeleton } from '@/components/ui/misc'
 import { useChangePassword, useRevokeSession, useSessions } from '@/features/auth/api'
 import { passwordSchema } from '@/features/auth/schemas'
+import { useActiveOrganization } from '@/features/organizations/api'
 import { ReviewCard } from '@/features/reviews/review-card'
 import { formatDateTime } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth-store'
+
+import { TwoFactorCard } from './two-factor-card'
 
 function ChangePasswordCard() {
   const { t } = useTranslation()
@@ -122,6 +125,9 @@ function SessionsCard() {
 export function AccountPage() {
   const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
+  const { organization } = useActiveOrganization()
+  // Blocked by the company's 2FA rule: only the account itself is usable here.
+  const blocked = Boolean(organization?.require_two_factor && !user?.two_factor_enabled)
   return (
     <>
       <PageHeader title={t('account.title')} />
@@ -135,7 +141,8 @@ export function AccountPage() {
             <p className="text-muted-foreground">{user?.email}</p>
           </CardContent>
         </Card>
-        <ReviewCard />
+        <TwoFactorCard />
+        {!blocked && <ReviewCard />}
         <ChangePasswordCard />
         <SessionsCard />
       </div>

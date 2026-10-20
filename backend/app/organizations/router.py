@@ -8,6 +8,7 @@ from app.audit.service import record_audit
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.core.client_info import get_client_info
 from app.core.database import get_db
+from app.core.exceptions import ConflictError
 from app.organizations import service
 from app.organizations.dependencies import OrgContext, get_org_context, require_org_permission
 from app.organizations.models import Organization, OrganizationMember
@@ -17,6 +18,7 @@ from app.organizations.schemas import (
     MemberUpdate,
     OrganizationCreate,
     OrganizationOut,
+    OrganizationSecurityUpdate,
     OrganizationUpdate,
 )
 from app.permissions.roles import Permission, permissions_for
@@ -33,6 +35,7 @@ def _org_out(org: Organization, member: OrganizationMember) -> OrganizationOut:
         role=member.role,
         permissions=permissions_for(member.role),
         created_at=org.created_at,
+        require_two_factor=org.require_two_factor,
     )
 
 
@@ -89,6 +92,36 @@ async def update_organization(
         resource_type="organization",
         resource_id=ctx.organization.id,
         client=get_client_info(request),
+    )
+    await db.commit()
+    return _org_out(ctx.organization, ctx.membership)
+
+
+@router.put("/{organization_id}/security", response_model=OrganizationOut)
+async def update_organization_security(
+    body: OrganizationSecurityUpdate,
+    request: Request,
+    ctx: OrgContext = Depends(require_org_permission(Permission.ORG_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> OrganizationOut:
+    """Require two-factor authentication for every member of the organization."""
+    if body.require_two_factor and not ctx.current.user.two_factor_enabled:
+        # Otherwise the person turning it on would lock themselves out.
+        raise ConflictError(
+            "Turn on two-factor authentication for your own account first.",
+            code="TWO_FACTOR_REQUIRED",
+        )
+    ctx.organization.require_two_factor = body.require_two_factor
+    record_audit(
+        db,
+        action="organization.security_update",
+        status=AuditStatus.SUCCESS,
+        actor_user_id=ctx.current.user.id,
+        organization_id=ctx.organization.id,
+        resource_type="organization",
+        resource_id=ctx.organization.id,
+        client=get_client_info(request),
+        details={"require_two_factor": body.require_two_factor},
     )
     await db.commit()
     return _org_out(ctx.organization, ctx.membership)

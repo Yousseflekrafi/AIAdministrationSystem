@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.models import AuditStatus
 from app.audit.service import record_audit, record_audit_now
+from app.auth import two_factor
 from app.auth.models import AuthSession, AuthToken, AuthTokenPurpose
 from app.core.client_info import ClientInfo
 from app.core.config import get_settings
@@ -34,6 +35,13 @@ class InvalidCredentialsError(AuthenticationError):
 class InvalidTokenError(AppError):
     code = "INVALID_TOKEN"
     message = "This link is invalid or has expired."
+
+
+@dataclass(frozen=True)
+class TwoFactorChallenge:
+    """Password accepted; the session is issued after the second factor."""
+
+    token: str
 
 
 @dataclass(frozen=True)
@@ -68,7 +76,7 @@ async def register_user(
 
 async def authenticate(
     db: AsyncSession, *, email: str, password: str, client: ClientInfo
-) -> IssuedTokens:
+) -> IssuedTokens | TwoFactorChallenge:
     settings = get_settings()
     user = await get_user_by_email(db, email)
     # verify_password runs a full Argon2 verification even for unknown users,
@@ -91,10 +99,44 @@ async def authenticate(
 
     if user.password_hash and password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
+    if user.two_factor_enabled:
+        await db.commit()
+        return TwoFactorChallenge(two_factor.create_challenge(user))
     user.last_login_at = utcnow()
     tokens = _issue_session(db, user, client)
     record_audit(
         db, action="auth.login", status=AuditStatus.SUCCESS, actor_user_id=user.id, client=client
+    )
+    await db.commit()
+    return tokens
+
+
+async def complete_two_factor_login(
+    db: AsyncSession, *, challenge: str, code: str, client: ClientInfo
+) -> IssuedTokens:
+    """Second step of sign-in: an authenticator code or a recovery code."""
+    user = await db.get(User, two_factor.read_challenge(challenge))
+    if user is None or not user.is_active or user.deleted_at is not None:
+        raise InvalidCredentialsError()
+    if not user.two_factor_enabled or not await two_factor.check_code(db, user, code):
+        await record_audit_now(
+            db,
+            action="auth.login",
+            status=AuditStatus.FAILURE,
+            actor_user_id=user.id,
+            client=client,
+            details={"reason": "invalid_2fa_code"},
+        )
+        raise two_factor.InvalidCodeError()
+    user.last_login_at = utcnow()
+    tokens = _issue_session(db, user, client)
+    record_audit(
+        db,
+        action="auth.login",
+        status=AuditStatus.SUCCESS,
+        actor_user_id=user.id,
+        client=client,
+        details={"two_factor": True},
     )
     await db.commit()
     return tokens

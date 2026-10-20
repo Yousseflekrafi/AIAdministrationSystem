@@ -54,6 +54,7 @@ beforeEach(() => {
       email_verified: true,
       locale: 'en',
       platform_role: 'super_admin',
+      two_factor_enabled: false,
       created_at: '',
     },
   })
@@ -70,6 +71,7 @@ beforeEach(() => {
           sender_id: 'me',
           body: body.body,
           created_at: '2026-10-14T10:00:00Z',
+          two_factor_enabled: false,
         }),
       )
     }

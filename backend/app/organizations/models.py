@@ -1,7 +1,7 @@
 import enum
 import uuid
 
-from sqlalchemy import Enum, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Boolean, Enum, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -31,6 +31,8 @@ class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=OrganizationStatus.ACTIVE,
         server_default=OrganizationStatus.ACTIVE.value,
     )
+    # Members must have two-factor authentication on to use this organization.
+    require_two_factor: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class OrganizationMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):

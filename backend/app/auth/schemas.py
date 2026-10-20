@@ -79,3 +79,39 @@ class SessionOut(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class TwoFactorRequiredResponse(BaseModel):
+    """Password accepted; send an authenticator or recovery code to finish signing in."""
+
+    two_factor_required: bool = True
+    challenge: str
+
+
+class TwoFactorLoginRequest(BaseModel):
+    challenge: str = Field(min_length=10, max_length=2000)
+    code: str = Field(min_length=6, max_length=32)
+
+
+class TwoFactorCodeRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=32)
+
+
+class TwoFactorDisableRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+    code: str = Field(min_length=6, max_length=32)
+
+
+class TwoFactorSetupOut(BaseModel):
+    # Shown once, to scan or type into the authenticator app.
+    secret: str
+    otpauth_uri: str
+
+
+class TwoFactorStatusOut(BaseModel):
+    enabled: bool
+    recovery_codes_left: int
+
+
+class RecoveryCodesOut(BaseModel):
+    codes: list[str]

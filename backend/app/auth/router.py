@@ -4,7 +4,7 @@ from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import service
+from app.auth import service, two_factor
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.auth.models import AuthSession
 from app.auth.schemas import (
@@ -12,12 +12,19 @@ from app.auth.schemas import (
     EmailRequest,
     LoginRequest,
     MessageResponse,
+    RecoveryCodesOut,
     RefreshRequest,
     RegisterRequest,
     ResetPasswordRequest,
     SessionOut,
     TokenRequest,
     TokenResponse,
+    TwoFactorCodeRequest,
+    TwoFactorDisableRequest,
+    TwoFactorLoginRequest,
+    TwoFactorRequiredResponse,
+    TwoFactorSetupOut,
+    TwoFactorStatusOut,
 )
 from app.core.client_info import get_client_info
 from app.core.config import get_settings
@@ -89,15 +96,91 @@ async def register(
     return UserOut.model_validate(user)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse | TwoFactorRequiredResponse)
 async def login(
     body: LoginRequest, request: Request, response: Response, db: AsyncSession = Depends(get_db)
-) -> TokenResponse:
+) -> TokenResponse | TwoFactorRequiredResponse:
     await _limit_by_ip(request, "login")
-    tokens = await service.authenticate(
+    result = await service.authenticate(
         db, email=body.email, password=body.password, client=get_client_info(request)
     )
+    if isinstance(result, service.TwoFactorChallenge):
+        return TwoFactorRequiredResponse(challenge=result.token)
+    return _token_response(response, result)
+
+
+@router.post("/login/2fa", response_model=TokenResponse)
+async def login_two_factor(
+    body: TwoFactorLoginRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    await _limit_by_ip(request, "login_2fa")
+    # Also per account, so codes can't be guessed from many addresses.
+    user_id = two_factor.read_challenge(body.challenge)
+    await enforce_rate_limit("login_2fa_user", str(user_id), 5, 60)
+    tokens = await service.complete_two_factor_login(
+        db, challenge=body.challenge, code=body.code, client=get_client_info(request)
+    )
     return _token_response(response, tokens)
+
+
+@router.get("/2fa", response_model=TwoFactorStatusOut)
+async def two_factor_status(
+    current: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> TwoFactorStatusOut:
+    return TwoFactorStatusOut(
+        enabled=current.user.two_factor_enabled,
+        recovery_codes_left=await two_factor.remaining_recovery_codes(db, current.user),
+    )
+
+
+@router.post("/2fa/setup", response_model=TwoFactorSetupOut)
+async def two_factor_setup(
+    current: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> TwoFactorSetupOut:
+    secret, uri = await two_factor.start_setup(db, current.user)
+    return TwoFactorSetupOut(secret=secret, otpauth_uri=uri)
+
+
+@router.post("/2fa/enable", response_model=RecoveryCodesOut)
+async def two_factor_enable(
+    body: TwoFactorCodeRequest,
+    request: Request,
+    current: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> RecoveryCodesOut:
+    await enforce_rate_limit("2fa_manage", str(current.user.id), 10, 60)
+    codes = await two_factor.enable(db, current.user, body.code, client=get_client_info(request))
+    return RecoveryCodesOut(codes=codes)
+
+
+@router.post("/2fa/disable", status_code=status.HTTP_204_NO_CONTENT)
+async def two_factor_disable(
+    body: TwoFactorDisableRequest,
+    request: Request,
+    current: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    await enforce_rate_limit("2fa_manage", str(current.user.id), 10, 60)
+    await two_factor.disable(
+        db, current.user, password=body.password, code=body.code, client=get_client_info(request)
+    )
+
+
+@router.post("/2fa/recovery-codes", response_model=RecoveryCodesOut)
+async def two_factor_recovery_codes(
+    body: TwoFactorCodeRequest,
+    request: Request,
+    current: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> RecoveryCodesOut:
+    await enforce_rate_limit("2fa_manage", str(current.user.id), 10, 60)
+    codes = await two_factor.regenerate_recovery_codes(
+        db, current.user, body.code, client=get_client_info(request)
+    )
+    return RecoveryCodesOut(codes=codes)
 
 
 @router.post("/refresh", response_model=TokenResponse)

@@ -53,6 +53,11 @@ async def load_org_context(
         raise PermissionDeniedError(
             "This organization is suspended. Contact AAP support.", code="ORGANIZATION_SUSPENDED"
         )
+    if row[0].require_two_factor and not current.user.two_factor_enabled:
+        raise PermissionDeniedError(
+            "This organization requires two-factor authentication. Turn it on in your account.",
+            code="TWO_FACTOR_REQUIRED",
+        )
     return OrgContext(current=current, organization=row[0], membership=row[1])
 
 

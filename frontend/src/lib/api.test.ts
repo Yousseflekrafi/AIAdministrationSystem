@@ -14,6 +14,7 @@ const user: User = {
   locale: 'en',
   platform_role: null,
   created_at: '2026-01-01T00:00:00Z',
+  two_factor_enabled: false,
 }
 
 const fetchMock = vi.fn<typeof fetch>()

@@ -13,7 +13,7 @@ from app.core.database import get_db
 from app.core.exceptions import ConflictError
 from app.core.text import slugify
 from app.organizations.dependencies import load_org_context
-from app.organizations.models import OrganizationMember
+from app.organizations.models import Organization, OrganizationMember, OrganizationStatus
 from app.permissions.roles import Permission
 from app.projects.dependencies import (
     ProjectContext,
@@ -33,13 +33,20 @@ async def list_projects(
     db: AsyncSession = Depends(get_db),
 ) -> list[ProjectOut]:
     # Scoped by membership in the query itself: a user only ever sees projects of
-    # organizations they belong to.
+    # organizations they belong to and may currently use (same rules as
+    # load_org_context: not suspended, two-factor authentication when required).
     stmt = (
         select(Project)
         .join(OrganizationMember, OrganizationMember.organization_id == Project.organization_id)
-        .where(OrganizationMember.user_id == current.user.id)
+        .join(Organization, Organization.id == Project.organization_id)
+        .where(
+            OrganizationMember.user_id == current.user.id,
+            Organization.status != OrganizationStatus.SUSPENDED,
+        )
         .order_by(Project.name)
     )
+    if not current.user.two_factor_enabled:
+        stmt = stmt.where(Organization.require_two_factor.is_(False))
     if organization_id is not None:
         stmt = stmt.where(Project.organization_id == organization_id)
     return [ProjectOut.model_validate(p) for p in await db.scalars(stmt)]

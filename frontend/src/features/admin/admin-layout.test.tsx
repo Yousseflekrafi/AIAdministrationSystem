@@ -15,6 +15,7 @@ const base: User = {
   locale: 'en',
   platform_role: null,
   created_at: '',
+  two_factor_enabled: false,
 }
 
 const routes = [

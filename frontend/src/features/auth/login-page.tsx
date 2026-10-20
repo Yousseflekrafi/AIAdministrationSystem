@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Clock } from 'lucide-react'
+import { Clock, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 
@@ -12,7 +13,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { useLogin } from './api'
+import { useLogin, useLoginTwoFactor } from './api'
 import { emailSchema } from './schemas'
 
 export function LoginPage() {
@@ -20,6 +21,9 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const login = useLogin()
+  const verify = useLoginTwoFactor()
+  const [challenge, setChallenge] = useState<string | null>(null)
+  const [code, setCode] = useState('')
   const signedOutIdle = useAuthStore((s) => s.signOutReason === 'idle')
   const schema = z.object({
     email: emailSchema(t),
@@ -32,8 +36,64 @@ export function LoginPage() {
   const from = (location.state as { from?: string } | null)?.from ?? '/app'
 
   const onSubmit = form.handleSubmit((values) =>
-    login.mutate(values, { onSuccess: () => void navigate(from, { replace: true }) }),
+    login.mutate(values, {
+      onSuccess: (data) => {
+        if ('two_factor_required' in data) setChallenge(data.challenge)
+        else void navigate(from, { replace: true })
+      },
+    }),
   )
+
+  if (challenge) {
+    return (
+      <AuthLayout title={t('twoFactor.loginTitle')} subtitle={t('twoFactor.loginSubtitle')}>
+        <form
+          className="grid gap-4"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            verify.mutate(
+              { challenge, code: code.trim() },
+              { onSuccess: () => void navigate(from, { replace: true }) },
+            )
+          }}
+        >
+          <ErrorMessage error={verify.error} />
+          <FormField label={t('twoFactor.code')} hint={t('twoFactor.codeHint')}>
+            <Input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoFocus
+              maxLength={32}
+              className="text-center font-mono text-lg tracking-widest"
+              placeholder="123 456"
+            />
+          </FormField>
+          <Button
+            type="submit"
+            loading={verify.isPending}
+            disabled={code.trim().length < 6}
+            className="w-full"
+          >
+            <ShieldCheck /> {t('twoFactor.verify')}
+          </Button>
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground text-sm"
+            onClick={() => {
+              setChallenge(null)
+              setCode('')
+              verify.reset()
+            }}
+          >
+            {t('twoFactor.back')}
+          </button>
+        </form>
+      </AuthLayout>
+    )
+  }
 
   return (
     <AuthLayout

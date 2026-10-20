@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { UserPlus } from 'lucide-react'
+import { ShieldCheck, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,8 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,7 @@ import {
   useMembers,
   useRemoveMember,
   useUpdateMember,
+  useUpdateOrgSecurity,
 } from '@/features/organizations/api'
 import { formatDate } from '@/lib/format'
 import { ORG_ROLES, type OrgRole } from '@/lib/types'
@@ -102,6 +104,42 @@ function AddMemberDialog({
   )
 }
 
+/** Owners and admins can require two-factor authentication for every member. */
+function SecurityCard({ organizationId, required }: { organizationId: string; required: boolean }) {
+  const { t } = useTranslation()
+  const security = useUpdateOrgSecurity(organizationId)
+  const hasTwoFactor = useAuthStore((s) => s.user?.two_factor_enabled ?? false)
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ShieldCheck className="size-4" aria-hidden /> {t('twoFactor.orgTitle')}
+        </CardTitle>
+        <CardDescription>{t('twoFactor.orgHint')}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-2">
+        <ErrorMessage error={security.error} />
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox
+            checked={required}
+            disabled={security.isPending || (!required && !hasTwoFactor)}
+            onChange={(e) =>
+              security.mutate(
+                { require_two_factor: e.target.checked },
+                { onSuccess: () => toast.success(t('twoFactor.orgSaved')) },
+              )
+            }
+          />
+          <span>{t('twoFactor.orgRequire')}</span>
+        </label>
+        {!hasTwoFactor && !required && (
+          <p className="text-muted-foreground text-xs">{t('twoFactor.orgOwnFirst')}</p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 export function TeamPage() {
   const { t } = useTranslation()
   const currentUser = useAuthStore((s) => s.user)
@@ -112,6 +150,7 @@ export function TeamPage() {
   const remove = useRemoveMember(orgId)
   const [adding, setAdding] = useState(false)
   const canManage = organization?.permissions.includes('members.manage') ?? false
+  const canSecure = organization?.permissions.includes('org.update') ?? false
 
   return (
     <>
@@ -194,6 +233,9 @@ export function TeamPage() {
           </ul>
         )}
       </Card>
+      {organization && canSecure && (
+        <SecurityCard organizationId={organization.id} required={organization.require_two_factor} />
+      )}
       {organization && (
         <AddMemberDialog organizationId={organization.id} open={adding} onOpenChange={setAdding} />
       )}
