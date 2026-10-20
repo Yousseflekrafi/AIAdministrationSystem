@@ -5,6 +5,7 @@ import {
   Database,
   FileText,
   FolderKanban,
+  Gauge,
   LayoutDashboard,
   MessagesSquare,
   type LucideIcon,
@@ -71,6 +72,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/app/settings/team', labelKey: 'nav.team', icon: Users },
       { to: '/app/settings/account', labelKey: 'nav.account', icon: UserCircle },
+      { to: '/app/settings/plan', labelKey: 'nav.plan', icon: Gauge },
       {
         to: '/app/settings/embed',
         labelKey: 'nav.embed',

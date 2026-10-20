@@ -234,6 +234,14 @@ role- and resource-capped access through the same records/AI code; audit as
   counted. Reports: `/admin/ai/usage` (+ `.csv`, staff with billing access) and
   `/organizations/{id}/ai-usage` (owners and admins).
 
+### Plans and limits
+- Each company has a plan (`starter`, `team`, `enterprise`; `DEFAULT_PLAN` for new
+  ones). Limits are checked by the server when something is added: members, projects,
+  connections, tables, embed keys, and AI questions per month (from `ai_usage_daily`).
+  Refusals return `PLAN_LIMIT_REACHED` (403). Nothing existing is removed when a plan
+  changes. Only platform staff with `platform.organizations.manage` change plans
+  (audited `platform.org_plan_change`). `PLANS_ENFORCED=false` disables limits.
+
 ### AI model diagnostics
 - `/admin/ai/model` (platform staff) reports the provider: for hosted APIs whether the
   key is accepted (`ok`/`missing`/`rejected`, never the key) and the model is listed;

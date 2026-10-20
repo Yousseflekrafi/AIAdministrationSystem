@@ -36,6 +36,7 @@ def _org_out(org: Organization, member: OrganizationMember) -> OrganizationOut:
         permissions=permissions_for(member.role),
         created_at=org.created_at,
         require_two_factor=org.require_two_factor,
+        plan=org.plan,
     )
 
 

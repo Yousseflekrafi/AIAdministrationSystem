@@ -26,6 +26,8 @@ os.environ.update(
         "OLLAMA_BASE_URL": "http://127.0.0.1:9",  # nothing listens here
         # Tenant factories register several users from one test client IP.
         "RATE_LIMIT_LOGIN_PER_MINUTE": "30",
+        # Most tests build companies bigger than the Starter plan; plan tests set it.
+        "DEFAULT_PLAN": "enterprise",
     }
 )
 

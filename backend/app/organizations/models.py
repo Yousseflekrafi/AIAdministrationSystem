@@ -31,6 +31,8 @@ class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=OrganizationStatus.ACTIVE,
         server_default=OrganizationStatus.ACTIVE.value,
     )
+    # Plan (starter / team / enterprise): limits enforced by app.plans.service.
+    plan: Mapped[str] = mapped_column(String(20), default="starter", server_default="starter")
     # Members must have two-factor authentication on to use this organization.
     require_two_factor: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 

@@ -30,6 +30,7 @@ class OrganizationOut(BaseModel):
     permissions: list[str]
     created_at: datetime
     require_two_factor: bool = False
+    plan: str = "starter"
 
 
 class OrganizationSecurityUpdate(BaseModel):

@@ -93,7 +93,8 @@
     "documents": "Documents",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "plan": "Plan & usage"
   },
   "theme": {
     "label": "Theme",
@@ -1997,5 +1998,38 @@
       "outputTokens": "Output tokens",
       "cost": "Est. cost"
     }
+  },
+  "plan": {
+    "title": "Plan & usage",
+    "description": "Your plan, what you can still add, and how much AI you used this month.",
+    "upgrade": "Contact us to upgrade",
+    "current": "Current plan",
+    "limitsHint": "Limits apply when you add something; nothing you already have is removed.",
+    "notEnforced": "Plan limits are turned off on this installation.",
+    "used": "{{used}} of {{limit}}",
+    "unlimitedUsed": "{{used}} · unlimited",
+    "names": {
+      "starter": "Starter",
+      "team": "Team",
+      "enterprise": "Enterprise"
+    },
+    "limits": {
+      "members": "Team members",
+      "projects": "Projects",
+      "connections": "Database connections",
+      "resources": "Tables",
+      "ai_questions_per_month": "AI questions this month",
+      "embed_keys": "Embed keys"
+    },
+    "aiTitle": "AI this month",
+    "aiHint": "Questions asked by your team and your embedded panels.",
+    "ai": {
+      "questions": "Questions",
+      "failed": "Failed",
+      "tokens": "Tokens"
+    },
+    "aiEmpty": "No AI questions yet this month.",
+    "aiChart": "AI questions per day this month",
+    "changed": "Plan changed"
   }
 }

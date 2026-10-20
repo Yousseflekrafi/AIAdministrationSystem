@@ -91,6 +91,7 @@ class OrganizationRow(BaseModel):
     connections: int
     connections_unhealthy: int
     created_at: datetime
+    plan: str = "starter"
 
 
 class OrganizationPage(BaseModel):
@@ -256,6 +257,7 @@ async def _org_rows(db: AsyncSession, orgs: list[Organization]) -> list[Organiza
             connections=connections.get(o.id, 0),
             connections_unhealthy=unhealthy.get(o.id, 0),
             created_at=o.created_at,
+            plan=o.plan,
         )
         for o in orgs
     ]

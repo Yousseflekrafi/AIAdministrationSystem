@@ -8,11 +8,13 @@ from sqlalchemy.orm import selectinload
 from app.audit.models import AuditStatus
 from app.audit.service import record_audit
 from app.core.client_info import ClientInfo
+from app.core.config import get_settings
 from app.core.exceptions import ConflictError, NotFoundError, PermissionDeniedError
 from app.core.text import slugify
 from app.organizations.dependencies import OrgContext
 from app.organizations.models import Organization, OrganizationMember
 from app.permissions.roles import ROLE_RANK, OrgRole
+from app.plans import service as plans
 from app.users.models import User
 
 
@@ -27,7 +29,7 @@ async def create_organization(
         while await db.scalar(select(Organization.id).where(Organization.slug == candidate)):
             n += 1
             candidate = f"{base}-{n}"
-    org = Organization(name=name, slug=candidate)
+    org = Organization(name=name, slug=candidate, plan=get_settings().default_plan)
     db.add(org)
     try:
         await db.flush()
@@ -105,6 +107,7 @@ async def add_member(
     db: AsyncSession, ctx: OrgContext, *, email: str, role: OrgRole, client: ClientInfo
 ) -> OrganizationMember:
     _ensure_can_assign(ctx, role)
+    await plans.enforce(db, ctx.organization, "members")
     user = await db.scalar(
         select(User).where(User.email == email.lower(), User.deleted_at.is_(None))
     )

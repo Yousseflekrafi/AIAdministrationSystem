@@ -93,7 +93,8 @@
     "documents": "Documents",
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "plan": "Offre et utilisation"
   },
   "theme": {
     "label": "Thème",
@@ -1997,5 +1998,38 @@
       "outputTokens": "Jetons reçus",
       "cost": "Coût estimé"
     }
+  },
+  "plan": {
+    "title": "Offre et utilisation",
+    "description": "Votre offre, ce que vous pouvez encore ajouter, et votre utilisation de l’IA ce mois-ci.",
+    "upgrade": "Nous contacter pour évoluer",
+    "current": "Offre actuelle",
+    "limitsHint": "Les limites s’appliquent aux ajouts ; rien de ce que vous avez déjà n’est supprimé.",
+    "notEnforced": "Les limites d’offre sont désactivées sur cette installation.",
+    "used": "{{used}} sur {{limit}}",
+    "unlimitedUsed": "{{used}} · illimité",
+    "names": {
+      "starter": "Starter",
+      "team": "Team",
+      "enterprise": "Enterprise"
+    },
+    "limits": {
+      "members": "Membres de l’équipe",
+      "projects": "Projets",
+      "connections": "Connexions aux bases",
+      "resources": "Tables",
+      "ai_questions_per_month": "Questions à l’IA ce mois-ci",
+      "embed_keys": "Clés d’intégration"
+    },
+    "aiTitle": "L’IA ce mois-ci",
+    "aiHint": "Questions posées par votre équipe et vos panneaux intégrés.",
+    "ai": {
+      "questions": "Questions",
+      "failed": "Échecs",
+      "tokens": "Jetons"
+    },
+    "aiEmpty": "Aucune question à l’IA ce mois-ci.",
+    "aiChart": "Questions à l’IA par jour ce mois-ci",
+    "changed": "Offre modifiée"
   }
 }

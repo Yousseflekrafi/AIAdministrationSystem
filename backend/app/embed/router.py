@@ -58,6 +58,7 @@ from app.organizations.dependencies import OrgContext, get_org_context
 from app.organizations.models import Organization, OrganizationStatus
 from app.permissions.engine import resolve_access
 from app.permissions.roles import ROLE_RANK, OrgRole, Permission
+from app.plans import service as plans
 from app.projects.models import Project
 from app.records.router import build_records_router
 from app.resources.models import Operation, Resource
@@ -111,6 +112,7 @@ async def create_key(
     db: AsyncSession = Depends(get_db),
 ) -> EmbedKeyCreated:
     ctx.require(Permission.EMBED_MANAGE)
+    await plans.enforce(db, ctx.organization, "embed_keys")
     role = OrgRole(body.role)
     if ROLE_RANK[role] > ROLE_RANK[ctx.role]:
         raise PermissionDeniedError("You cannot create a key with a higher role than yours.")

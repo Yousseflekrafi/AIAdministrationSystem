@@ -21,6 +21,7 @@ from app.database_connections.engines import get_customer_engine
 from app.database_connections.errors import classify_connection_error
 from app.database_connections.models import DatabaseConnection
 from app.database_connections.network import validate_host
+from app.plans import service as plans
 from app.projects.dependencies import ProjectContext
 from app.projects.models import Project
 from app.queries.types import TypeCategory
@@ -173,6 +174,7 @@ async def list_resources(db: AsyncSession, project_id: uuid.UUID) -> list[Resour
 async def create_resource(
     db: AsyncSession, ctx: ProjectContext, body: ResourceCreate, *, client: ClientInfo | None
 ) -> Resource:
+    await plans.enforce(db, ctx.org.organization, "resources")
     return await create_resource_for_project(
         db, ctx.project, ctx.org.current.user.id, body, client=client
     )

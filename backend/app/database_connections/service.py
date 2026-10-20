@@ -23,6 +23,7 @@ from app.database_connections.schemas import (
     ConnectionTestResult,
     ConnectionUpdate,
 )
+from app.plans import service as plans
 from app.projects.dependencies import ProjectContext
 
 logger = get_logger(__name__)
@@ -119,6 +120,7 @@ async def run_health_check(
 async def create_connection(
     db: AsyncSession, ctx: ProjectContext, body: ConnectionCreate, *, client: ClientInfo
 ) -> tuple[DatabaseConnection, ConnectionTestResult]:
+    await plans.enforce(db, ctx.org.organization, "connections")
     await validate_host(body.host, body.port)
     connection = DatabaseConnection(
         id=uuid.uuid4(),

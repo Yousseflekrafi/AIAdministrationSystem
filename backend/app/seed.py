@@ -175,6 +175,7 @@ async def seed() -> int:
         acme_members = [(await _user(db, spec, password_hash), role) for spec, role in ACME]
         globex_members = [(await _user(db, spec, password_hash), role) for spec, role in GLOBEX]
         acme = await _org(db, "Acme", "acme", acme_members)
+        acme.plan = "enterprise"
         globex = await _org(db, "Globex", "globex", globex_members)
         project = await _project(
             db, acme, "Back office", "back-office", "Acme's back office on the demo database"

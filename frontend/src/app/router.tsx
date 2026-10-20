@@ -12,6 +12,7 @@ import { AdminLayout } from '@/features/admin/admin-layout'
 import { ProjectsPage } from '@/features/projects/projects-page'
 import { SiteLayout } from '@/features/site/site-layout'
 import { AccountPage } from '@/features/settings/account-page'
+import { PlanPage } from '@/features/settings/plan-page'
 import { TeamPage } from '@/features/settings/team-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 
@@ -127,6 +128,7 @@ export const routes: RouteObject[] = [
       },
       { path: 'settings/team', element: <TeamPage /> },
       { path: 'settings/account', element: <AccountPage /> },
+      { path: 'settings/plan', element: <PlanPage /> },
       {
         path: 'settings/embed',
         lazy: page(() => import('@/features/embed/embed-settings-page'), 'EmbedSettingsPage'),

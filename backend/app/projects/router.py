@@ -15,6 +15,7 @@ from app.core.text import slugify
 from app.organizations.dependencies import load_org_context
 from app.organizations.models import Organization, OrganizationMember, OrganizationStatus
 from app.permissions.roles import Permission
+from app.plans import service as plans
 from app.projects.dependencies import (
     ProjectContext,
     get_project_context,
@@ -61,6 +62,7 @@ async def create_project(
 ) -> ProjectOut:
     org = await load_org_context(db, current, body.organization_id)
     org.require(Permission.PROJECT_CREATE)
+    await plans.enforce(db, org.organization, "projects")
     slug = body.slug or slugify(body.name)
     project = Project(
         organization_id=org.organization.id, name=body.name, slug=slug, description=body.description

@@ -44,7 +44,9 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.exceptions import PermissionDeniedError, ServiceUnavailableError
 from app.core.rate_limit import enforce_rate_limit
+from app.organizations.models import Organization
 from app.permissions.engine import FieldNotAllowedError
+from app.plans import service as plans
 from app.projects.models import Project
 from app.queries.planner import InvalidValueError
 from app.queries.validator import StatementRejectedError
@@ -135,6 +137,9 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
         db: AsyncSession = Depends(get_db),
     ) -> AIAnswer:
         access = await authorize(ctx, Operation.GET, db, request, action="ai.ask")
+        organization = await db.get(Organization, ctx.organization_id)
+        if organization is not None:
+            await plans.enforce(db, organization, "ai_questions_per_month")
         settings = get_settings()
         await enforce_rate_limit("ai", ctx.actor_key, settings.rate_limit_ai_per_minute, 60)
         safety = classify(body.question)

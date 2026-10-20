@@ -22,6 +22,7 @@ import {
   type AdminUser,
   type ServiceHealth,
   useAdminAction,
+  useChangePlan,
   useAdminAudit,
   useAdminCan,
   useAdminOrganization,
@@ -257,6 +258,7 @@ export function AdminOrganizationDetailPage() {
   const { organizationId } = useParams()
   const { data, isLoading, error } = useAdminOrganization(organizationId)
   const action = useAdminAction()
+  const changePlan = useChangePlan(organizationId ?? '')
   const canManage = useAdminCan('platform.organizations.manage')
   const canBilling = useAdminCan('platform.billing.read')
   const embedKeys = useEmbedKeysBilling(organizationId, canBilling && Boolean(organizationId))
@@ -284,6 +286,27 @@ export function AdminOrganizationDetailPage() {
             <Badge tone={suspended ? 'warning' : 'success'}>
               {t(`admin.orgStatus.${org.status}`)}
             </Badge>
+            {canManage ? (
+              <NativeSelect
+                aria-label={t('plan.title')}
+                className="w-40"
+                value={org.plan}
+                disabled={changePlan.isPending}
+                onChange={(e) =>
+                  changePlan.mutate(e.target.value, {
+                    onSuccess: () => toast.success(t('plan.changed')),
+                  })
+                }
+              >
+                {(['starter', 'team', 'enterprise'] as const).map((p) => (
+                  <option key={p} value={p}>
+                    {t(`plan.names.${p}`)}
+                  </option>
+                ))}
+              </NativeSelect>
+            ) : (
+              <Badge tone="primary">{t(`plan.names.${org.plan}`)}</Badge>
+            )}
             {canManage && (
               <MessageOwnerButton
                 ownerId={owner?.user_id ?? null}
@@ -322,7 +345,7 @@ export function AdminOrganizationDetailPage() {
           </>
         }
       />
-      <ErrorMessage error={action.error} className="mb-4" />
+      <ErrorMessage error={action.error ?? changePlan.error} className="mb-4" />
       <div className="grid gap-6">
         <Card>
           <CardHeader>

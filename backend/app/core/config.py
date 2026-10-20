@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # Sign out after this many minutes without real use (mouse, keyboard, touch). The
     # browser reports idle time on refresh; 0 disables the limit.
     session_idle_timeout_minutes: int = Field(default=30, ge=0, le=24 * 60)
+    # Plan given to new organizations, and whether plan limits are enforced (off = no limits,
+    # e.g. a private installation for a single company).
+    default_plan: Literal["starter", "team", "enterprise"] = "starter"
+    plans_enforced: bool = True
     # Platform staff (super admin, platform developer) must use two-factor authentication.
     platform_require_two_factor: bool = False
     email_token_ttl_hours: int = Field(default=24, ge=1, le=72)

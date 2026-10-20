@@ -42,6 +42,7 @@ export interface AdminOrganization {
   connections: number
   connections_unhealthy: number
   created_at: string
+  plan: 'starter' | 'team' | 'enterprise'
 }
 
 export interface AdminConnection {
@@ -190,6 +191,19 @@ export function useAdminAction() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (path: string) => api<unknown>(`/admin${path}`, { method: 'POST' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
+  })
+}
+
+/** Super admin: move a company to another plan. */
+export function useChangePlan(organizationId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (plan: string) =>
+      api<unknown>(`/admin/organizations/${organizationId}/plan`, {
+        method: 'PUT',
+        body: { plan },
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
   })
 }

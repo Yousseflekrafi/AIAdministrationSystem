@@ -26,6 +26,7 @@ from app.insights.router import router as insights_router
 from app.messaging.router import router as messaging_router
 from app.monitoring.router import router as monitoring_router
 from app.organizations.router import router as organizations_router
+from app.plans.router import router as plans_router
 from app.platform_admin.router import router as platform_admin_router
 from app.projects.router import router as projects_router
 from app.records.router import router as records_router
@@ -39,6 +40,7 @@ api_router.include_router(auth_router)
 api_router.include_router(contact_router)
 api_router.include_router(contact_inbox_router)
 api_router.include_router(organizations_router)
+api_router.include_router(plans_router)
 api_router.include_router(projects_router)
 api_router.include_router(audit_router)
 api_router.include_router(connections_router)
