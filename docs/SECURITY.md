@@ -258,6 +258,18 @@ role- and resource-capped access through the same records/AI code; audit as
   now" counts against the export rate limit. Members only (not embeds); 20 reports per
   person, 20 recipients per report.
 
+### Approval workflow
+- A table can require approval (`settings.require_approval`). Creates, updates and
+  deletes by roles below admin are then validated with the requester's access and
+  stored as a change request (202) instead of running; owners and admins write
+  directly and decide. Approving re-resolves the requester's **current** role and
+  runs the change through the planner and validator with their access (the approver's
+  role must allow the operation too); an update whose record changed since the request
+  is refused (`RECORD_CHANGED`). Requests hold the proposed values (and the replaced
+  ones, masked as the requester sees them), visible only to the requester and the
+  company's owners/admins. Every step is audited (`change_request.*`). Embedded
+  visitors can't write to such tables (`APPROVAL_REQUIRED`).
+
 ### Saved views
 - A view stores filters, sort, search and hidden columns (strict schema, validated
   against the creator's access when saved). Personal, or shared with members who can

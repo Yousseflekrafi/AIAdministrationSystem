@@ -177,6 +177,7 @@ function Editor({
     config?.settings.default_sort?.direction ?? 'asc',
   )
   const [pageSize, setPageSize] = useState(config?.settings.page_size ?? 25)
+  const [requireApproval, setRequireApproval] = useState(config?.settings.require_approval ?? false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const availability = useMemo(() => opAvailability(table), [table])
   const columns = useMemo(() => new Map(table.columns.map((c) => [c.name, c])), [table])
@@ -217,6 +218,7 @@ function Editor({
                 ? { field: sortField, direction: sortDir }
                 : null,
             page_size: pageSize,
+            require_approval: requireApproval,
           },
         },
       },
@@ -318,6 +320,18 @@ function Editor({
               </NativeSelect>
             </FormField>
           </div>
+          <label className="mt-4 flex items-start gap-2 text-sm">
+            <Checkbox
+              checked={requireApproval}
+              onChange={(e) => setRequireApproval(e.target.checked)}
+            />
+            <span>
+              <span className="font-medium">{t('resources.requireApproval')}</span>
+              <span className="text-muted-foreground block text-xs">
+                {t('resources.requireApprovalHint')}
+              </span>
+            </span>
+          </label>
         </CardContent>
       </Card>
 

@@ -46,6 +46,7 @@ import { type SavedView, useSavedViews } from '@/features/saved-views/api'
 import { ViewsMenu } from '@/features/saved-views/views-menu'
 import { AlertsDialog } from '@/features/data-alerts/alerts-dialog'
 import { ReportsDialog } from '@/features/scheduled-reports/reports-dialog'
+import { isSubmitted } from '@/features/approvals/api'
 import { ActivityFeed } from '@/features/activity/activity-feed'
 import { type AskReview, AskPanel } from '@/features/ai/ask-panel'
 import { useResourceView } from '@/features/resources/api'
@@ -585,8 +586,9 @@ export function DataTable({ resource }: { resource: ResourceView }) {
         onConfirm={() =>
           deleting?.id &&
           remove.mutate(deleting.id, {
-            onSuccess: () => {
-              toast.success(t('data.deleted'))
+            onSuccess: (result) => {
+              if (isSubmitted(result)) toast.info(t('approvals.submitted'))
+              else toast.success(t('data.deleted'))
               setDeleting(null)
             },
           })
@@ -647,7 +649,8 @@ function BulkDeleteDialog({
     if (open && ids.length) mutate({ ids })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
-  const matched = bulk.data && !bulk.data.executed ? bulk.data.matched : undefined
+  const matched =
+    bulk.data && 'executed' in bulk.data && !bulk.data.executed ? bulk.data.matched : undefined
   return (
     <ConfirmDialog
       open={open}
@@ -668,7 +671,8 @@ function BulkDeleteDialog({
           { ids, confirm: 'DELETE' },
           {
             onSuccess: (r) => {
-              toast.success(t('data.bulkDone', { count: r.deleted }))
+              if (isSubmitted(r)) toast.info(t('approvals.submitted'))
+              else toast.success(t('data.bulkDone', { count: r.deleted }))
               onDone()
               onOpenChange(false)
             },

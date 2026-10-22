@@ -17,6 +17,8 @@ import { FormField } from '@/components/ui/form-field'
 import { Input, Textarea } from '@/components/ui/input'
 import type { CellValue, FieldView, RecordItem } from '@/lib/types'
 
+import { isSubmitted } from '@/features/approvals/api'
+
 import { useSaveRecord } from './api'
 
 type FormValues = Record<string, string | boolean>
@@ -94,8 +96,9 @@ export function RecordFormDialog({
     save.mutate(
       { id: record?.id, values: out },
       {
-        onSuccess: () => {
-          toast.success(record ? t('data.saved') : t('data.created'))
+        onSuccess: (result) => {
+          if (isSubmitted(result)) toast.info(t('approvals.submitted'))
+          else toast.success(record ? t('data.saved') : t('data.created'))
           onOpenChange(false)
         },
       },

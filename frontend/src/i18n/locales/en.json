@@ -94,7 +94,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "menu": "Menu",
-    "plan": "Plan & usage"
+    "plan": "Plan & usage",
+    "approvals": "Approvals"
   },
   "theme": {
     "label": "Theme",
@@ -319,7 +320,9 @@
     "sensitiveSuggested": "Looks sensitive",
     "excludedHint": "Not included: invisible to everyone, including the AI.",
     "changeTable": "Change table",
-    "sortDirection": "Sort direction"
+    "sortDirection": "Sort direction",
+    "requireApproval": "Require approval for changes",
+    "requireApprovalHint": "Changes by developers wait for an owner or admin to approve them. Owners and admins change records directly."
   },
   "data": {
     "title": "Data",
@@ -2125,5 +2128,43 @@
     "last_one": "last sent {{when}} to {{count}} person",
     "last_other": "last sent {{when}} to {{count}} people",
     "formerMember": "former member"
+  },
+  "approvals": {
+    "title": "Approvals",
+    "description": "Changes to tables that require approval wait here for an owner or admin. Approving applies the change with the requester's own access.",
+    "tabs": {
+      "pending": "Waiting",
+      "decided": "Decided"
+    },
+    "ops": {
+      "POST": "New record",
+      "PUT": "Update",
+      "DELETE": "Delete"
+    },
+    "records": "record {{ids}}",
+    "status": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Withdrawn"
+    },
+    "you": "You",
+    "field": "Field",
+    "before": "Current",
+    "after": "Proposed",
+    "decidedBy": "by {{name}} {{when}}",
+    "note": "Note",
+    "notePlaceholder": "Note for the requester (optional)",
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Withdraw",
+    "done": {
+      "approve": "Change approved and applied",
+      "reject": "Change rejected",
+      "cancel": "Change withdrawn"
+    },
+    "emptyPending": "Nothing is waiting for approval.",
+    "emptyDecided": "No decided changes yet.",
+    "submitted": "Sent for approval. An owner or admin will review it."
   }
 }

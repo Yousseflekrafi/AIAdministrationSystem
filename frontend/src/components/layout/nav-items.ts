@@ -2,6 +2,7 @@ import {
   Activity,
   AppWindow,
   BarChart3,
+  ClipboardCheck,
   Database,
   FileText,
   FolderKanban,
@@ -23,8 +24,8 @@ export interface NavItem {
   /** Not built yet: rendered with a "soon" marker and routed to a placeholder that says so. */
   plannedPhase?: string
   permission?: string
-  /** Shows the unread-messages count. */
-  unreadBadge?: boolean
+  /** Shows a count: unread messages, or changes waiting for my approval. */
+  badge?: 'unread' | 'approvals'
 }
 
 export interface NavSection {
@@ -37,11 +38,12 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/app', labelKey: 'nav.overview', icon: LayoutDashboard },
       { to: '/app/projects', labelKey: 'nav.projects', icon: FolderKanban },
-      { to: '/app/messages', labelKey: 'nav.messages', icon: MessagesSquare, unreadBadge: true },
+      { to: '/app/messages', labelKey: 'nav.messages', icon: MessagesSquare, badge: 'unread' },
       { to: '/app/data', labelKey: 'nav.data', icon: Database },
       { to: '/app/analytics', labelKey: 'nav.analytics', icon: BarChart3 },
       { to: '/app/ai', labelKey: 'nav.ask', icon: Sparkles },
       { to: '/app/documents', labelKey: 'nav.documents', icon: FileText },
+      { to: '/app/approvals', labelKey: 'nav.approvals', icon: ClipboardCheck, badge: 'approvals' },
       {
         to: '/app/configuration',
         labelKey: 'nav.configuration',

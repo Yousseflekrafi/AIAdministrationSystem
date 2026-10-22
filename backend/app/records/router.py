@@ -10,10 +10,12 @@ from collections.abc import Callable, Coroutine
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.approvals import service as approvals
 from app.audit.models import AuditStatus
 from app.audit.service import record_audit, record_audit_now
 from app.core.client_info import get_client_info
@@ -83,6 +85,23 @@ async def authorize(
         await audit_denial(db, ctx, request, action or f"records.{op.value.lower()}", op, exc.code)
         raise
     return ctx.access
+
+
+async def submit_for_approval(
+    db: AsyncSession,
+    ctx: DataContext,
+    request: Request,
+    op: Operation,
+    *,
+    record_ids: list[str] | None = None,
+    values: dict[str, Any] | None = None,
+) -> JSONResponse:
+    """The table requires approval: store the change and answer 202 Accepted."""
+    change = await approvals.submit(db, ctx, request, op, record_ids=record_ids, values=values)
+    return JSONResponse(
+        status_code=status.HTTP_202_ACCEPTED,
+        content={"change_request": {"id": str(change.id), "status": change.status}},
+    )
 
 
 async def engine_for(ctx: DataContext, db: AsyncSession) -> Any:
@@ -266,8 +285,10 @@ def build_records_router(prefix: str, dependency: DataContextDependency) -> APIR
         request: Request,
         ctx: DataContext = Depends(dependency),
         db: AsyncSession = Depends(get_db),
-    ) -> RecordOut:
+    ) -> RecordOut | JSONResponse:
         access = await authorize(ctx, Operation.POST, db, request)
+        if approvals.requires_approval(ctx):
+            return await submit_for_approval(db, ctx, request, Operation.POST, values=body.values)
         stmt = planner.build_insert(access, body.values)
         validate_statement(stmt, access, Operation.POST, max_rows=1)
         rows = await run_write(await engine_for(ctx, db), stmt, expected=1)
@@ -294,8 +315,12 @@ def build_records_router(prefix: str, dependency: DataContextDependency) -> APIR
         request: Request,
         ctx: DataContext = Depends(dependency),
         db: AsyncSession = Depends(get_db),
-    ) -> RecordOut:
+    ) -> RecordOut | JSONResponse:
         access = await authorize(ctx, Operation.PUT, db, request)
+        if approvals.requires_approval(ctx):
+            return await submit_for_approval(
+                db, ctx, request, Operation.PUT, record_ids=[record_id], values=body.values
+            )
         stmt = planner.build_update(access, record_id, body.values)
         validate_statement(stmt, access, Operation.PUT, max_rows=1)
         rows = await run_write(await engine_for(ctx, db), stmt, expected=None)
@@ -323,8 +348,12 @@ def build_records_router(prefix: str, dependency: DataContextDependency) -> APIR
         request: Request,
         ctx: DataContext = Depends(dependency),
         db: AsyncSession = Depends(get_db),
-    ) -> None:
+    ) -> Response:
         access = await authorize(ctx, Operation.DELETE, db, request)
+        if approvals.requires_approval(ctx):
+            return await submit_for_approval(
+                db, ctx, request, Operation.DELETE, record_ids=[record_id]
+            )
         stmt = planner.build_delete(access, [record_id])
         validate_statement(stmt, access, Operation.DELETE, max_rows=1)
         rows = await run_write(await engine_for(ctx, db), stmt, expected=None)
@@ -340,6 +369,7 @@ def build_records_router(prefix: str, dependency: DataContextDependency) -> APIR
             details={"record_id": record_id},
         )
         await db.commit()
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @router.post("/bulk-delete", response_model=BulkDeleteResult)
     async def bulk_delete(
@@ -347,7 +377,7 @@ def build_records_router(prefix: str, dependency: DataContextDependency) -> APIR
         request: Request,
         ctx: DataContext = Depends(dependency),
         db: AsyncSession = Depends(get_db),
-    ) -> BulkDeleteResult:
+    ) -> BulkDeleteResult | JSONResponse:
         """Without ``confirm`` this only previews how many records match. With
         ``confirm == "DELETE"`` it deletes them in one transaction, rolled back if the
         count changed since the preview."""
@@ -366,6 +396,8 @@ def build_records_router(prefix: str, dependency: DataContextDependency) -> APIR
             return BulkDeleteResult(matched=matched, deleted=0, executed=False)
         if body.confirm != "DELETE":
             raise ConfirmationRequiredError()
+        if approvals.requires_approval(ctx):
+            return await submit_for_approval(db, ctx, request, Operation.DELETE, record_ids=ids)
         stmt = planner.build_delete(access, ids)
         validate_statement(stmt, access, Operation.DELETE, max_rows=settings.max_bulk_delete)
         rows = await run_write(engine, stmt, expected=matched)

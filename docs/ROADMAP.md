@@ -168,6 +168,8 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   count crosses…"), saved views (personal or shared, pinned to the Overview) and
   scheduled email reports (daily, weekly or monthly; each recipient's file is read with
   their own access; every send audited).
+- ✅ Approval workflow: tables can require an owner or admin to approve changes
+  (Approvals page with before/after, approve, reject, withdraw).
 - ⬜ PDF export, general API keys, webhooks.
 - ⬜ Real-time push for the messenger (polling today).
 - ✅ Public website: home, how it works, pricing, why trust us, contact, terms and

@@ -9,6 +9,7 @@ from app.ai.usage_router import admin_router as ai_usage_admin_router
 from app.ai.usage_router import org_router as ai_usage_org_router
 from app.alerts.router import router as alerts_router
 from app.analytics.router import router as analytics_router
+from app.approvals.router import router as approvals_router
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
 from app.contact.admin_router import router as contact_inbox_router
@@ -54,6 +55,7 @@ api_router.include_router(data_alerts_router)
 api_router.include_router(saved_views_router)
 api_router.include_router(saved_views_org_router)
 api_router.include_router(scheduled_reports_router)
+api_router.include_router(approvals_router)
 api_router.include_router(ai_router)
 api_router.include_router(ai_status_router)
 api_router.include_router(ai_model_router)

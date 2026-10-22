@@ -2,6 +2,7 @@
 
 from app.ai.models import AIInteraction, AIUsageDaily
 from app.alerts.models import OrganizationAlert
+from app.approvals.models import ChangeRequest
 from app.audit.models import AuditLog
 from app.auth.models import AuthSession, AuthToken, RecoveryCode
 from app.contact.models import ContactMessage, ContactReply
@@ -24,6 +25,7 @@ __all__ = [
     "AuditLog",
     "AuthSession",
     "AuthToken",
+    "ChangeRequest",
     "ContactMessage",
     "ContactReply",
     "Conversation",

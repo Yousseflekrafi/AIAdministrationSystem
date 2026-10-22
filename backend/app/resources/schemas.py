@@ -22,6 +22,8 @@ class ResourceSettings(BaseModel):
 
     default_sort: SortSetting | None = None
     page_size: int = Field(default=25, ge=5, le=100)
+    # Changes by roles below admin wait for an owner or admin to approve them.
+    require_approval: bool = False
 
 
 class FieldConfig(BaseModel):

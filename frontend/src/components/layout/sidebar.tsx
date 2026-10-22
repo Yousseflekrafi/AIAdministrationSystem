@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
+import { useApprovalSummary } from '@/features/approvals/api'
 import { useUnreadMessages } from '@/features/messages/api'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { cn } from '@/lib/utils'
@@ -19,7 +20,10 @@ export function Sidebar({ onNavigate, expanded }: { onNavigate?: () => void; exp
   const collapsed = useUiStore((s) => s.sidebarCollapsed) && !expanded
   const { organization } = useActiveOrganization()
   const permissions = organization?.permissions ?? []
-  const unread = useUnreadMessages().data?.count ?? 0
+  const counts = {
+    unread: useUnreadMessages().data?.count ?? 0,
+    approvals: useApprovalSummary().data?.waiting_for_me ?? 0,
+  }
 
   return (
     <aside
@@ -67,16 +71,16 @@ export function Sidebar({ onNavigate, expanded }: { onNavigate?: () => void; exp
                 >
                   <item.icon className="size-4 shrink-0" aria-hidden />
                   {!collapsed && <span className="flex-1 truncate">{t(item.labelKey)}</span>}
-                  {item.unreadBadge &&
-                    unread > 0 &&
+                  {item.badge &&
+                    counts[item.badge] > 0 &&
                     (collapsed ? (
                       <span
                         className="bg-primary absolute end-1.5 top-1 size-2 rounded-full"
-                        aria-label={String(unread)}
+                        aria-label={String(counts[item.badge])}
                       />
                     ) : (
                       <span className="bg-primary text-primary-foreground min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-medium">
-                        {unread > 99 ? '99+' : unread}
+                        {counts[item.badge] > 99 ? '99+' : counts[item.badge]}
                       </span>
                     ))}
                   {!collapsed && item.plannedPhase && (

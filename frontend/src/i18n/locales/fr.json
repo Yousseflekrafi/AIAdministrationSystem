@@ -94,7 +94,8 @@
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
     "menu": "Menu",
-    "plan": "Offre et utilisation"
+    "plan": "Offre et utilisation",
+    "approvals": "Approbations"
   },
   "theme": {
     "label": "Thème",
@@ -319,7 +320,9 @@
     "sensitiveSuggested": "Semble sensible",
     "excludedHint": "Non incluse : invisible pour tous, y compris l'IA.",
     "changeTable": "Changer de table",
-    "sortDirection": "Sens du tri"
+    "sortDirection": "Sens du tri",
+    "requireApproval": "Exiger une approbation pour les modifications",
+    "requireApprovalHint": "Les modifications des développeurs attendent l'approbation d'un propriétaire ou d'un administrateur. Les propriétaires et administrateurs modifient directement."
   },
   "data": {
     "title": "Données",
@@ -2125,5 +2128,43 @@
     "last_one": "dernier envoi {{when}} à {{count}} personne",
     "last_other": "dernier envoi {{when}} à {{count}} personnes",
     "formerMember": "ancien membre"
+  },
+  "approvals": {
+    "title": "Approbations",
+    "description": "Les modifications des tables soumises à approbation attendent ici un propriétaire ou un administrateur. Approuver applique la modification avec les droits du demandeur.",
+    "tabs": {
+      "pending": "En attente",
+      "decided": "Traitées"
+    },
+    "ops": {
+      "POST": "Nouvel enregistrement",
+      "PUT": "Modification",
+      "DELETE": "Suppression"
+    },
+    "records": "enregistrement {{ids}}",
+    "status": {
+      "pending": "En attente",
+      "approved": "Approuvée",
+      "rejected": "Refusée",
+      "cancelled": "Retirée"
+    },
+    "you": "Vous",
+    "field": "Champ",
+    "before": "Actuel",
+    "after": "Proposé",
+    "decidedBy": "par {{name}} {{when}}",
+    "note": "Note",
+    "notePlaceholder": "Note pour le demandeur (facultatif)",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "cancel": "Retirer",
+    "done": {
+      "approve": "Modification approuvée et appliquée",
+      "reject": "Modification refusée",
+      "cancel": "Modification retirée"
+    },
+    "emptyPending": "Rien n'attend d'approbation.",
+    "emptyDecided": "Aucune modification traitée pour l'instant.",
+    "submitted": "Envoyé pour approbation. Un propriétaire ou un administrateur va l'examiner."
   }
 }

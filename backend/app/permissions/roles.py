@@ -82,6 +82,9 @@ ROLES_EXPORTING: frozenset[OrgRole] = frozenset(
     {OrgRole.OWNER, OrgRole.ADMIN, OrgRole.DEVELOPER, OrgRole.ANALYST}
 )
 
+# Roles that approve changes on tables requiring approval (and write there directly).
+ROLES_APPROVING: frozenset[OrgRole] = frozenset({OrgRole.OWNER, OrgRole.ADMIN})
+
 # Higher rank may manage lower rank. Used to prevent privilege escalation when
 # assigning roles.
 ROLE_RANK: dict[OrgRole, int] = {

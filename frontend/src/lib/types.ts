@@ -197,6 +197,7 @@ export type FilterOperator =
 export interface ResourceSettings {
   default_sort: { field: string; direction: 'asc' | 'desc' } | null
   page_size: number
+  require_approval?: boolean
 }
 
 export interface FieldConfig {

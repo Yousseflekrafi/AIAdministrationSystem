@@ -111,6 +111,10 @@ export const routes: RouteObject[] = [
       },
       { path: 'ai', lazy: page(() => import('@/features/ai/ai-page'), 'AIPage') },
       {
+        path: 'approvals',
+        lazy: page(() => import('@/features/approvals/approvals-page'), 'ApprovalsPage'),
+      },
+      {
         path: 'configuration',
         lazy: page(() => import('@/features/projects/configuration-page'), 'ConfigurationPage'),
       },

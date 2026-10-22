@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { Submitted } from '@/features/approvals/api'
 import { api } from '@/lib/api'
 import type { CellValue, QueryFilter, RecordItem, RecordPage } from '@/lib/types'
 
@@ -41,11 +42,17 @@ export function useSaveRecord(resourceId: string) {
   return useMutation({
     mutationFn: ({ id, values }: { id?: string | null; values: Record<string, CellValue> }) =>
       id
-        ? api<RecordItem>(`/resources/${resourceId}/records/${encodeURIComponent(id)}`, {
-            method: 'PUT',
+        ? api<RecordItem | Submitted>(
+            `/resources/${resourceId}/records/${encodeURIComponent(id)}`,
+            {
+              method: 'PUT',
+              body: { values },
+            },
+          )
+        : api<RecordItem | Submitted>(`/resources/${resourceId}/records`, {
+            method: 'POST',
             body: { values },
-          })
-        : api<RecordItem>(`/resources/${resourceId}/records`, { method: 'POST', body: { values } }),
+          }),
     onSuccess: invalidate,
   })
 }
@@ -54,7 +61,7 @@ export function useDeleteRecord(resourceId: string) {
   const invalidate = useInvalidateRecords(resourceId)
   return useMutation({
     mutationFn: (id: string) =>
-      api<undefined>(`/resources/${resourceId}/records/${encodeURIComponent(id)}`, {
+      api<Submitted | undefined>(`/resources/${resourceId}/records/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       }),
     onSuccess: invalidate,
@@ -71,12 +78,12 @@ export function useBulkDelete(resourceId: string) {
   const invalidate = useInvalidateRecords(resourceId)
   return useMutation({
     mutationFn: (body: { ids: string[]; confirm?: string }) =>
-      api<BulkDeleteResult>(`/resources/${resourceId}/records/bulk-delete`, {
+      api<BulkDeleteResult | Submitted>(`/resources/${resourceId}/records/bulk-delete`, {
         method: 'POST',
         body,
       }),
     onSuccess: (result) => {
-      if (result.executed) void invalidate()
+      if ('executed' in result && result.executed) void invalidate()
     },
   })
 }
