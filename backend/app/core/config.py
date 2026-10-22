@@ -126,6 +126,16 @@ class Settings(BaseSettings):
     rate_limit_exports_per_hour: int = 10
     rate_limit_contact_per_hour: int = 5
 
+    @field_validator("database_url")
+    @classmethod
+    def _async_driver(cls, value: str) -> str:
+        # Hosts like Railway, Render or Neon hand out "postgres://" / "postgresql://"
+        # URLs; AAP needs the asyncpg driver.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+asyncpg://" + value[len(prefix) :]
+        return value
+
     @field_validator("cors_origins")
     @classmethod
     def _strip_origins(cls, value: str) -> str:

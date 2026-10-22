@@ -130,3 +130,16 @@ def test_production_rejects_insecure_defaults() -> None:
         cookie_secure=True,
     )
     assert ok.secret_key != INSECURE_DEV_SECRET_KEY
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        "postgres://u:p@h:5432/db",
+        "postgresql://u:p@h:5432/db",
+        "postgresql+asyncpg://u:p@h:5432/db",
+    ],
+)
+def test_database_url_uses_asyncpg(given: str) -> None:
+    # Railway/Render/Neon hand out plain postgres URLs.
+    assert Settings(database_url=given).database_url == "postgresql+asyncpg://u:p@h:5432/db"

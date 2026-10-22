@@ -1,0 +1,46 @@
+# Netlify hosts the frontend; the backend runs on Railway (see docs/DEPLOY_RAILWAY_NETLIFY.md).
+#
+# Set BACKEND_URL in Netlify (Site configuration > Environment variables), e.g.
+#   BACKEND_URL = https://aap-backend-production.up.railway.app
+# The build writes a proxy rule so the browser keeps calling /api/... on the Netlify
+# domain. The app stays same-origin, so the SameSite=strict login cookie keeps working.
+
+[build]
+  base = "frontend"
+  publish = "dist"
+  command = """
+    test -n "$BACKEND_URL" || { echo 'Set BACKEND_URL in Netlify environment variables'; exit 1; }
+    npm run build
+    printf '/api/*  %s/api/:splat  200!\n' "${BACKEND_URL%/}" > dist/_redirects
+  """
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# React router: every unknown path serves the app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/embed.js"
+  [headers.values]
+    Cache-Control = "public, max-age=300"
+
+# Clickjacking: only /embed may be framed (same rules as frontend/vite.config.ts).
+[[edge_functions]]
+  path = "/*"
+  function = "frame-headers"
+  excludedPath = ["/api/*", "/assets/*"]
