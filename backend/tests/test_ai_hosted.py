@@ -156,6 +156,8 @@ def test_production_requires_the_api_key() -> None:
         "secret_key": "s" * 48,
         "credentials_encryption_keys": Fernet.generate_key().decode(),
         "cookie_secure": True,
+        "llm_price_input_per_mtok": 0.59,
+        "llm_price_output_per_mtok": 0.79,
     }
     with pytest.raises(ValueError, match="LLM_API_KEY is required"):
         Settings(**secure, llm_provider="groq")  # type: ignore[arg-type]

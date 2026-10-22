@@ -234,6 +234,16 @@ role- and resource-capped access through the same records/AI code; audit as
   counted. Reports: `/admin/ai/usage` (+ `.csv`, staff with billing access) and
   `/organizations/{id}/ai-usage` (owners and admins).
 
+### AI spending guard
+- Checked before every model call (`app/ai/budget.py`): per-person and per-company
+  rate limits (fail closed if Redis is down), per-company daily question and token
+  caps regardless of plan, the plan's monthly quota, and for hosted providers
+  platform-wide daily and monthly token and dollar caps. A platform cap pauses the
+  assistant for everyone (`AI_PLATFORM_LIMIT_REACHED`, no figures shown to customers)
+  and emails `AI_BUDGET_ALERT_EMAIL` once at 80% and once when reached. Tokens of
+  unusable answers are counted. Production refuses to start with a hosted provider and
+  no `LLM_PRICE_*`. The super admin's model test is limited to 10 per hour.
+
 ### Background worker and data alerts
 - `python -m app.worker` (the `worker` service) runs scheduled jobs once a minute; a
   Redis lock (`aap:worker:tick`) makes each minute run once even with several workers.

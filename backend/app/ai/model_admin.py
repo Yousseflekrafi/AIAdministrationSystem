@@ -29,6 +29,7 @@ from app.core.config import get_settings
 from app.core.database import get_db, utcnow
 from app.core.exceptions import ConflictError
 from app.core.logging import get_logger
+from app.core.rate_limit import enforce_rate_limit
 from app.permissions.platform import PlatformPermission as P
 from app.platform_admin.dependencies import require_platform
 
@@ -178,6 +179,7 @@ def _advice(
 @router.post("/test", response_model=ModelTest)
 async def test_model(current: Manager, db: AsyncSession = Depends(get_db)) -> ModelTest:
     """Ask the model a fixed question about a made-up table, exactly like Ask AI does."""
+    await enforce_rate_limit("ai_model_test", str(current.user.id), 10, 3600, fail_closed=True)
     provider = get_llm_provider()
     user = build_user_message(
         SAMPLE_CONTEXT.format(today=utcnow().date().isoformat()), SAMPLE_QUESTION

@@ -54,8 +54,10 @@ class AIInvalidOutputError(AppError):
     code = "AI_INVALID_OUTPUT"
     message = "The assistant could not turn this into a request. Try rephrasing it."
 
-    def __init__(self, problem: str = "") -> None:
+    def __init__(self, problem: str = "", input_tokens: int = 0, output_tokens: int = 0) -> None:
         super().__init__()
+        # Spent anyway: counted towards the usage limits.
+        self.input_tokens, self.output_tokens = input_tokens, output_tokens
         # Which part of the model's answer failed validation (field paths only, never
         # the raw output, which may echo customer values).
         self.problem = problem[:200]
@@ -176,7 +178,7 @@ async def interpret(provider: LLMProvider, context: AIContext, question: str) ->
                 parse_intent(response.content), latency, response.model, tokens_in, tokens_out
             )
         except IntentParseError as exc:
-            raise AIInvalidOutputError(str(exc)) from exc
+            raise AIInvalidOutputError(str(exc), tokens_in, tokens_out) from exc
 
 
 def _matches_resource(intent: StructuredIntent, access: ResourceAccess) -> bool:

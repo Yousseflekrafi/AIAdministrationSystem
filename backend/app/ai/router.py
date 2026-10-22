@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import LLMError
+from app.ai.budget import check_budget
 from app.ai.history import (
     alert_critical,
     purge_expired,
@@ -141,7 +142,17 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
         if organization is not None:
             await plans.enforce(db, organization, "ai_questions_per_month")
         settings = get_settings()
-        await enforce_rate_limit("ai", ctx.actor_key, settings.rate_limit_ai_per_minute, 60)
+        await enforce_rate_limit(
+            "ai", ctx.actor_key, settings.rate_limit_ai_per_minute, 60, fail_closed=True
+        )
+        # Per company too: embedded visitors can't multiply the limit with new user ids.
+        await enforce_rate_limit(
+            "ai_org",
+            str(ctx.organization_id),
+            settings.rate_limit_ai_org_per_minute,
+            60,
+            fail_closed=True,
+        )
         safety = classify(body.question)
         conversation_id = await resolve_conversation(db, ctx, body.conversation_id)
         await purge_expired(db)
@@ -183,6 +194,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 kind="care", interaction_id=interaction.id, conversation_id=conversation_id
             )
 
+        await check_budget(db, ctx.organization_id)
         engine = await engine_for(ctx, db)
         project = await db.get(Project, ctx.project_id)
         context = build_context(
@@ -203,7 +215,14 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 flags=list(safety.flags),
                 summary=reason,
             )
-            await record_usage(db, ctx.organization_id, failed=True)
+            # Tokens spent on unusable answers still count towards the limits.
+            await record_usage(
+                db,
+                ctx.organization_id,
+                failed=True,
+                input_tokens=exc.input_tokens if isinstance(exc, AIInvalidOutputError) else 0,
+                output_tokens=exc.output_tokens if isinstance(exc, AIInvalidOutputError) else 0,
+            )
             await record_audit_now(
                 db,
                 action="ai.ask",

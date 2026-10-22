@@ -124,6 +124,34 @@ COMPOSE_PROFILES=ollama
 like before. At deployment you only switch to `LLM_PROVIDER=groq` (or `anthropic`) with
 `LLM_API_KEY`; nothing else changes.
 
+### Keeping the AI bill under control
+
+You pay the AI provider per token, so the app puts several brakes in front of it. All
+are checked by the server **before** the provider is called:
+
+| Brake | Default | Setting |
+|---|---|---|
+| Questions per person per minute | 20 | `RATE_LIMIT_AI_PER_MINUTE` |
+| Questions per company per minute (all members and embedded visitors together) | 60 | `RATE_LIMIT_AI_ORG_PER_MINUTE` |
+| Questions per company per day, whatever its plan | 500 | `AI_ORG_QUESTIONS_PER_DAY` |
+| Tokens per company per day | 2,000,000 | `AI_ORG_TOKENS_PER_DAY` |
+| Questions per company per month | from its plan | Plans page |
+| **Whole platform, per day / per month (USD)** | $10 / $100 | `AI_PLATFORM_BUDGET_USD_PER_DAY` / `_PER_MONTH` |
+| Whole platform, tokens per day / per month | 10M / 100M | `AI_PLATFORM_TOKENS_PER_DAY` / `_PER_MONTH` |
+| Answer length per call | 1,024 tokens | fixed |
+
+- When a platform limit is reached, the assistant pauses for every company until the
+  day or month ends, and you get an email (also once at 80%). Raise the limit in
+  `.env.prod` and restart if you want it back sooner.
+- The dollar budget needs `LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK`;
+  in production the backend refuses to start without them.
+- If Redis is down, AI questions are refused (instead of running without limits).
+- Tokens of failed answers count too.
+
+**Also set a spending limit in the provider's console** (step 5 below), lower than
+you can afford. It is the last safety net: even a bug in the app can't spend more than
+it.
+
 ---
 
 ## 5. The deployment plan, in order

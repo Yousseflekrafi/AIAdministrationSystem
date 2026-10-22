@@ -114,6 +114,18 @@ class Settings(BaseSettings):
     rate_limit_login_per_minute: int = 5
     rate_limit_api_per_minute: int = 100
     rate_limit_ai_per_minute: int = 20
+    # AI spending guard (see app/ai/budget.py). Per company, whatever its plan:
+    rate_limit_ai_org_per_minute: int = Field(default=60, ge=1)
+    ai_org_questions_per_day: int = Field(default=500, ge=1)
+    ai_org_tokens_per_day: int = Field(default=2_000_000, ge=1)
+    # The whole platform (hosted providers only): the assistant pauses for everyone
+    # when one is reached, so the provider's bill can't run away.
+    ai_platform_tokens_per_day: int = Field(default=10_000_000, ge=1)
+    ai_platform_tokens_per_month: int = Field(default=100_000_000, ge=1)
+    ai_platform_budget_usd_per_day: float = Field(default=10.0, gt=0)
+    ai_platform_budget_usd_per_month: float = Field(default=100.0, gt=0)
+    # Warned by email at 80% and when reached; defaults to CONTACT_EMAIL.
+    ai_budget_alert_email: str | None = None
     # AI questions are kept this long for the user's history and safety review.
     ai_history_retention_days: int = Field(default=90, ge=1, le=3650)
     # Critical AI safety flags (self-harm) are emailed here; defaults to CONTACT_EMAIL.
@@ -182,6 +194,11 @@ class Settings(BaseSettings):
             problems.append("COOKIE_SECURE must be true")
         if self.ai_hosted and not self.llm_api_key:
             problems.append(f"LLM_API_KEY is required for LLM_PROVIDER={self.llm_provider}")
+        if self.ai_hosted and not (
+            self.llm_price_input_per_mtok and self.llm_price_output_per_mtok
+        ):
+            # Without prices the cost is counted as zero and the dollar budget can't work.
+            problems.append("LLM_PRICE_INPUT_PER_MTOK and LLM_PRICE_OUTPUT_PER_MTOK must be set")
         if problems:
             raise ValueError("Insecure production configuration: " + "; ".join(problems))
         return self
