@@ -1402,6 +1402,11 @@
       "change": "Latest ({{last}}): {{change}} vs the period before.",
       "more": "…and {{count}} more groups (see the chart or table).",
       "empty": "No data matches this question."
+    },
+    "saved": {
+      "badge": "Saved answer",
+      "hint": "Same question asked before: no AI call, no cost.",
+      "refresh": "Ask the AI again"
     }
   },
   "analytics": {
@@ -1898,7 +1903,22 @@
       "size": "Size",
       "added": "Added"
     },
-    "descriptionLabel": "Description"
+    "descriptionLabel": "Description",
+    "answeredIn": "answered in {{ms}} ms",
+    "tokens_one": "{{count}} token",
+    "tokens_other": "{{count}} tokens",
+    "modelResponse": "Model response",
+    "searchQuestions": "Search questions",
+    "filterTable": "Table",
+    "allTables": "All tables",
+    "filterResult": "Answer",
+    "results": {
+      "all": "All answers",
+      "answered": "Answered",
+      "saved": "Saved answers (free)",
+      "failed": "Failed"
+    },
+    "noMatch": "No conversation matches these filters."
   },
   "reviews": {
     "nav": "Reviews",
@@ -2219,7 +2239,9 @@
       "questions": "Questions",
       "failed_one": "{{count}} failed",
       "failed_other": "{{count}} failed",
-      "tokens": "Tokens"
+      "tokens": "Tokens",
+      "saved_one": "{{count}} saved answer (free)",
+      "saved_other": "{{count}} saved answers (free)"
     },
     "noPrices": "Some hosted models have no price yet, so their cost shows as $0. Set prices in System → AI models offered to companies.",
     "byModel": "By model",

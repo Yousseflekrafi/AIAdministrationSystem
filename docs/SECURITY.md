@@ -234,6 +234,19 @@ role- and resource-capped access through the same records/AI code; audit as
   counted. Reports: `/admin/ai/usage` (+ `.csv`, staff with billing access) and
   `/organizations/{id}/ai-usage` (owners and admins).
 
+### Saved AI answers
+- Each question stores the model's structured answer (intent), tokens and latency. When
+  the same question (normalized) is asked again in the same company, on the same table,
+  with the same role and table configuration (`access_key`), within
+  `AI_ANSWER_CACHE_DAYS` (default 30; answers whose filters contain dates only the same
+  day), the saved intent is reused: no model call, no tokens, no cost. It is re-executed
+  through the permission engine, planner and validator with the asker's own access, so
+  data is current and never wider than they may see. Flagged questions always go to the
+  normal flow; "Ask the AI again" (`fresh`) forces a model call. Saved answers are
+  counted apart (`ai_usage_daily.cached`) and don't count towards question limits.
+- Platform developers can read AI conversations (questions and the model's answers,
+  never customer rows) with `platform.ai.read`; reviewing stays super admin only.
+
 ### AI model catalog
 - Platform staff offer models to companies (`ai_models`: provider, model id, price per
   million input/output tokens, enabled, default); hosted models must have prices. On

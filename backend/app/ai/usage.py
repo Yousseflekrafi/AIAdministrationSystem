@@ -29,6 +29,7 @@ async def record_usage(
     output_tokens: int = 0,
     failed: bool = False,
     model: AIModel | None = None,
+    cached: bool = False,
 ) -> None:
     """Add one question to today's row (atomic upsert; the caller commits)."""
     if organization_id is None:
@@ -39,7 +40,8 @@ async def record_usage(
         "organization_id": organization_id,
         "day": utcnow().date(),
         "model": f"{model.provider}:{model.model}" if model else "",
-        "questions": 1,
+        "questions": 0 if cached else 1,
+        "cached": int(cached),
         "failed": int(failed),
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
@@ -49,7 +51,8 @@ async def record_usage(
     stmt = stmt.on_conflict_do_update(
         index_elements=[AIUsageDaily.organization_id, AIUsageDaily.day, AIUsageDaily.model],
         set_={
-            "questions": AIUsageDaily.questions + 1,
+            "questions": AIUsageDaily.questions + (0 if cached else 1),
+            "cached": AIUsageDaily.cached + int(cached),
             "failed": AIUsageDaily.failed + int(failed),
             "input_tokens": AIUsageDaily.input_tokens + input_tokens,
             "output_tokens": AIUsageDaily.output_tokens + output_tokens,

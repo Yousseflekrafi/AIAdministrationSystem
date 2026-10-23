@@ -167,6 +167,8 @@ export interface AIAnswer {
     total_matches: number
   } | null
   model: string | null
+  /** Answered from a saved answer to the same question: no AI call, no cost. */
+  from_cache?: boolean
   interaction_id: string | null
   conversation_id: string | null
 }
@@ -187,13 +189,20 @@ export function useAskAI(resourceId: string) {
     mutationFn: ({
       question,
       conversationId,
+      fresh = false,
     }: {
       question: string
       conversationId: string | null
+      /** Ask the model again even if a saved answer exists. */
+      fresh?: boolean
     }) =>
       api<AIAnswer>(`/resources/${resourceId}/ai/ask`, {
         method: 'POST',
-        body: conversationId ? { question, conversation_id: conversationId } : { question },
+        body: {
+          question,
+          ...(conversationId ? { conversation_id: conversationId } : {}),
+          ...(fresh ? { fresh: true } : {}),
+        },
       }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['ai-history', resourceId] }),
   })

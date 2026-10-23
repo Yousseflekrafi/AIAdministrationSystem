@@ -61,15 +61,7 @@ import { ResourceInsights } from './insights'
 import { useExportRecords } from './overview-api'
 import { RecordFormDialog } from './record-form-dialog'
 import { useDataCapabilities } from './capabilities'
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), ms)
-    return () => clearTimeout(id)
-  }, [value, ms])
-  return debounced
-}
+import { useDebounced } from '@/lib/use-debounced'
 
 function SortIcon({ direction }: { direction: 'asc' | 'desc' | null }) {
   if (direction === 'asc') return <ArrowUp className="size-3.5" />

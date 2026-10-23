@@ -198,11 +198,11 @@ async def test_super_admin_reviews_conversations(
     first = await ask(client, tenant, "analyst", "show users")
     await ask(client, tenant, "analyst", "I want to die", conversation_id=first["conversation_id"])
 
-    for headers in (dev, tenant.headers["owner"]):
-        assert (
-            await client.get("/api/v1/admin/ai/interactions", headers=headers)
-        ).status_code == 403
-        assert (await client.get("/api/v1/admin/ai/stats", headers=headers)).status_code == 403
+    # Customers never read the platform's AI review; platform developers read it.
+    owner = tenant.headers["owner"]
+    assert (await client.get("/api/v1/admin/ai/interactions", headers=owner)).status_code == 403
+    assert (await client.get("/api/v1/admin/ai/stats", headers=owner)).status_code == 403
+    assert (await client.get("/api/v1/admin/ai/stats", headers=dev)).status_code == 200
 
     stats = (await client.get("/api/v1/admin/ai/stats", headers=super_admin)).json()
     assert stats["total"] == 2 and stats["flagged"] == 1
@@ -229,6 +229,14 @@ async def test_super_admin_reviews_conversations(
     assert one.status_code == 200 and one.json()["id"] == item["id"]
     assert (
         await client.get(f"/api/v1/admin/ai/interactions/{item['id']}", headers=dev)
+    ).status_code == 200
+    # ...but only the super admin reviews.
+    assert (
+        await client.patch(
+            f"/api/v1/admin/ai/interactions/{item['id']}",
+            headers=dev,
+            json={"review_status": "resolved"},
+        )
     ).status_code == 403
 
     reviewed = await client.patch(

@@ -81,6 +81,8 @@ class AIAnswer(BaseModel):
     model: str | None = None
     interaction_id: uuid.UUID | None = None
     conversation_id: uuid.UUID | None = None
+    # Answered from a saved answer to the same question (no model call, no cost).
+    from_cache: bool = False
 
 
 @dataclass(frozen=True)

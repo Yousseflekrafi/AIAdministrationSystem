@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import (
     ARRAY,
     BigInteger,
+    Boolean,
     Date,
     DateTime,
     Enum,
@@ -53,6 +54,7 @@ class AIInteraction(UUIDPrimaryKeyMixin, Base):
     __table_args__ = (
         Index("ix_ai_interactions_actor_resource", "actor_key", "resource_id", "created_at"),
         Index("ix_ai_interactions_severity_created", "severity", "created_at"),
+        Index("ix_ai_interactions_saved_answer", "organization_id", "resource_id", "question_key"),
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -87,6 +89,14 @@ class AIInteraction(UUIDPrimaryKeyMixin, Base):
     )
     model: Mapped[str | None] = mapped_column(String(100))
     latency_ms: Mapped[float | None] = mapped_column(Float)
+    # Saved answers: a normalized hash of the question and of the asker's access, so the
+    # same question on the same table with the same access reuses this answer.
+    question_key: Mapped[str | None] = mapped_column(String(64))
+    access_key: Mapped[str | None] = mapped_column(String(64))
+    # Answered from a saved answer: no model call, no tokens, no cost.
+    from_cache: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     flags: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)
     severity: Mapped[Severity] = mapped_column(
         Enum(Severity, name="ai_severity", values_callable=_values), default=Severity.NONE
@@ -118,6 +128,8 @@ class AIUsageDaily(UUIDPrimaryKeyMixin, Base):
     # Which catalog model answered ("provider:model"); "" for usage before the catalog.
     model: Mapped[str] = mapped_column(String(250), default="", server_default="")
     questions: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Questions answered from a saved answer (no model call): counted apart, free.
+    cached: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     failed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     input_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     output_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")

@@ -4,7 +4,7 @@ import uuid
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.models import AIInteraction, ReviewStatus
@@ -49,6 +49,11 @@ def store_interaction(
     intent: dict[str, Any] | None = None,
     model: str | None = None,
     latency_ms: float | None = None,
+    question_key: str | None = None,
+    access_key: str | None = None,
+    from_cache: bool = False,
+    input_tokens: int = 0,
+    output_tokens: int = 0,
 ) -> AIInteraction:
     severity = max_severity(flags)
     interaction = AIInteraction(
@@ -70,6 +75,11 @@ def store_interaction(
         status=status,
         model=model,
         latency_ms=latency_ms,
+        question_key=question_key,
+        access_key=access_key,
+        from_cache=from_cache,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
         flags=[f.value for f in dict.fromkeys(flags)],
         severity=severity,
         review_status=ReviewStatus.OPEN if flags else None,
@@ -125,3 +135,17 @@ def summarize(answer: AIAnswer) -> str | None:
         fields = ", ".join(sorted(p.values)) or "-"
         return f"{p.operation.value} proposal, {p.total_matches} matching, fields: {fields}"
     return answer.message
+
+
+def result_conditions(result: str | None) -> list[ColumnElement[bool]]:
+    """List filters: answered (by the model or a saved answer), failed, or saved only."""
+    if result == "answered":
+        return [
+            AIInteraction.status == AuditStatus.SUCCESS,
+            AIInteraction.result_kind.not_in(("error", "care")),
+        ]
+    if result == "failed":
+        return [AIInteraction.result_kind == "error"]
+    if result == "saved":
+        return [AIInteraction.from_cache.is_(True)]
+    return []

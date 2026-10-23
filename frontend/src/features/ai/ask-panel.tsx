@@ -466,14 +466,14 @@ export function AskPanel({
   const [showEarlier, setShowEarlier] = useState(false)
   const examples = useMemo(() => suggestions(resource, t), [resource, t])
 
-  const submit = (text: string) => {
+  const submit = (text: string, fresh = false) => {
     const q = text.trim()
     if (q.length < 2 || ask.isPending) return
     const id = Date.now()
     setHistory((h) => [{ id, question: q }, ...h].slice(0, 10))
     setQuestion('')
     ask.mutate(
-      { question: q, conversationId },
+      { question: q, conversationId, fresh },
       {
         onSuccess: (answer) => {
           if (answer.conversation_id) setConversationId(answer.conversation_id)
@@ -601,12 +601,27 @@ export function AskPanel({
               {x.error ? (
                 <ErrorMessage error={x.error} />
               ) : x.answer ? (
-                <Answer
-                  answer={x.answer}
-                  resource={resource}
-                  onApply={onApply}
-                  onReview={onReview}
-                />
+                <>
+                  {x.answer.from_cache && (
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+                      <Badge tone="success">{t('ai.saved.badge')}</Badge>
+                      {t('ai.saved.hint')}
+                      <button
+                        type="button"
+                        className="text-primary underline-offset-2 hover:underline"
+                        onClick={() => submit(x.question, true)}
+                      >
+                        {t('ai.saved.refresh')}
+                      </button>
+                    </p>
+                  )}
+                  <Answer
+                    answer={x.answer}
+                    resource={resource}
+                    onApply={onApply}
+                    onReview={onReview}
+                  />
+                </>
               ) : (
                 <p className="text-muted-foreground flex items-center gap-2 text-sm">
                   <Loader2 className="size-4 animate-spin" aria-hidden /> {t('ai.thinking')}

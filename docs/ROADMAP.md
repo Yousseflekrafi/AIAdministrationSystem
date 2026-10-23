@@ -170,6 +170,8 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   their own access; every send audited).
 - ✅ AI model catalog: Groq, Anthropic and local Ollama models side by side, each with
   its price; companies choose theirs on Plan & usage; staff manage it in System.
+- ✅ Saved AI answers: a repeated question reuses the stored model answer for free;
+  filters on My AI conversations and the back office; the AI costs page per company.
 - ✅ Approval workflow: tables can require an owner or admin to approve changes
   (Approvals page with before/after, approve, reject, withdraw).
 - ⬜ PDF export, general API keys, webhooks.

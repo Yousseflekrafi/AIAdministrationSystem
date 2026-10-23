@@ -96,15 +96,35 @@ export interface ConversationItem {
   result_kind: string
   result_summary: string | null
   intent: Record<string, unknown> | null
+  model?: string | null
+  latency_ms?: number | null
+  from_cache?: boolean
+  input_tokens?: number
+  output_tokens?: number
 }
 
-export function useMyConversations(organizationId: string | undefined) {
+export interface ConversationFilters {
+  search?: string
+  resource_id?: string
+  result?: '' | 'answered' | 'failed' | 'saved'
+}
+
+export function useMyConversations(
+  organizationId: string | undefined,
+  filters: ConversationFilters = {},
+) {
   return useQuery({
-    queryKey: ['my-ai-conversations', organizationId],
+    queryKey: ['my-ai-conversations', organizationId, 'list', filters],
     queryFn: ({ signal }) =>
       api<ConversationSummary[]>(`/organizations/${organizationId ?? ''}/ai/conversations`, {
+        query: {
+          search: filters.search?.trim() || undefined,
+          resource_id: filters.resource_id || undefined,
+          result: filters.result || undefined,
+        },
         signal,
       }),
+    placeholderData: keepPreviousData,
     enabled: Boolean(organizationId),
   })
 }

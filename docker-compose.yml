@@ -24,6 +24,7 @@ x-backend-environment: &backend-environment
   SAFETY_ALERT_EMAIL: ${SAFETY_ALERT_EMAIL:-}
   BILLING_EMAIL: ${BILLING_EMAIL:-}
   AI_HISTORY_RETENTION_DAYS: ${AI_HISTORY_RETENTION_DAYS:-90}
+  AI_ANSWER_CACHE_DAYS: ${AI_ANSWER_CACHE_DAYS:-30}
   # AI provider: groq, anthropic, openai (any OpenAI-compatible API) or ollama.
   LLM_PROVIDER: ${LLM_PROVIDER:-groq}
   LLM_API_KEY: ${LLM_API_KEY:-}

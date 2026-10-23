@@ -361,6 +361,9 @@ export interface AIInteractionRow {
   status: 'success' | 'failure' | 'denied'
   model: string | null
   latency_ms: number | null
+  from_cache?: boolean
+  input_tokens?: number
+  output_tokens?: number
   flags: string[]
   severity: AISeverity
   review_status: AIReviewStatus | null
@@ -395,6 +398,7 @@ export function useAIInteractions(filters: {
   severity?: string
   flag?: string
   review_status?: string
+  result?: string
   search?: string
 }) {
   return useQuery({
@@ -507,6 +511,7 @@ export function useEmbedUsage(month: string) {
 
 export interface AIUsageTotals {
   questions: number
+  cached?: number
   failed: number
   input_tokens: number
   output_tokens: number

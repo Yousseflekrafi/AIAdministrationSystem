@@ -25,7 +25,9 @@ class PlatformPermission(enum.StrEnum):
     VIEW_SYSTEM = "platform.system.read"
     # The public contact-form inbox (read and reply). Super admin only.
     MANAGE_CONTACT = "platform.contact.manage"
-    # AI conversation history and safety review. Super admin only.
+    # Read AI conversations (questions and the model's answers). Staff, read-only.
+    VIEW_AI = "platform.ai.read"
+    # Safety review of AI conversations (resolve, dismiss). Super admin only.
     REVIEW_AI = "platform.ai.review"
     # Embed keys and monthly usage per company, for invoicing. Super admin only.
     VIEW_BILLING = "platform.billing.read"
@@ -46,6 +48,7 @@ _READ = frozenset(
         PlatformPermission.VIEW_USERS,
         PlatformPermission.VIEW_AUDIT,
         PlatformPermission.VIEW_SYSTEM,
+        PlatformPermission.VIEW_AI,
     }
 )
 

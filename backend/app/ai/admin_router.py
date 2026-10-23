@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.history import result_conditions
 from app.ai.models import AIInteraction, ReviewStatus
 from app.ai.safety import Flag, Severity
 from app.analytics.series import NamedCount, window
@@ -29,6 +30,7 @@ from app.platform_admin.dependencies import require_platform
 from app.users.models import User
 
 router = APIRouter(prefix="/admin/ai", tags=["ai-review"])
+Viewer = Annotated[CurrentUser, Depends(require_platform(PlatformPermission.VIEW_AI))]
 Staff = Annotated[CurrentUser, Depends(require_platform(PlatformPermission.REVIEW_AI))]
 
 
@@ -50,6 +52,9 @@ class InteractionOut(BaseModel):
     status: AuditStatus
     model: str | None
     latency_ms: float | None
+    from_cache: bool = False
+    input_tokens: int = 0
+    output_tokens: int = 0
     flags: list[str]
     severity: Severity
     review_status: ReviewStatus | None
@@ -133,6 +138,9 @@ async def _out(db: AsyncSession, rows: list[AIInteraction]) -> list[InteractionO
                 status=r.status,
                 model=r.model,
                 latency_ms=r.latency_ms,
+                from_cache=r.from_cache,
+                input_tokens=r.input_tokens,
+                output_tokens=r.output_tokens,
                 flags=list(r.flags),
                 severity=r.severity,
                 review_status=r.review_status,
@@ -146,7 +154,7 @@ async def _out(db: AsyncSession, rows: list[AIInteraction]) -> list[InteractionO
 
 @router.get("/stats", response_model=AIStats)
 async def ai_stats(
-    _: Staff,
+    _: Viewer,
     days: int = Query(default=30, ge=7, le=90),
     db: AsyncSession = Depends(get_db),
 ) -> AIStats:
@@ -212,13 +220,15 @@ async def ai_stats(
 
 @router.get("/interactions", response_model=InteractionPage)
 async def list_interactions(
-    _: Staff,
+    _: Viewer,
     flagged: bool | None = None,
     severity: Severity | None = None,
     flag: Flag | None = None,
     review_status: ReviewStatus | None = None,
     organization_id: uuid.UUID | None = None,
     day: date | None = None,
+    result: Literal["answered", "failed", "saved"] | None = None,
+    model: str | None = Query(default=None, max_length=100),
     search: str | None = Query(default=None, max_length=200),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
@@ -241,6 +251,9 @@ async def list_interactions(
         start = datetime.combine(day, datetime.min.time()).replace(tzinfo=UTC)
         conditions.append(AIInteraction.created_at >= start)
         conditions.append(AIInteraction.created_at < start + timedelta(days=1))
+    conditions.extend(result_conditions(result))
+    if model:
+        conditions.append(AIInteraction.model == model)
     if search and search.strip():
         term = (
             "%" + search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
@@ -267,7 +280,7 @@ async def list_interactions(
 
 @router.get("/interactions/{interaction_id}", response_model=InteractionOut)
 async def get_interaction(
-    interaction_id: uuid.UUID, _: Staff, db: AsyncSession = Depends(get_db)
+    interaction_id: uuid.UUID, _: Viewer, db: AsyncSession = Depends(get_db)
 ) -> InteractionOut:
     interaction = await db.get(AIInteraction, interaction_id)
     if interaction is None:
@@ -277,7 +290,7 @@ async def get_interaction(
 
 @router.get("/conversations/{conversation_id}", response_model=list[InteractionOut])
 async def conversation(
-    conversation_id: uuid.UUID, _: Staff, db: AsyncSession = Depends(get_db)
+    conversation_id: uuid.UUID, _: Viewer, db: AsyncSession = Depends(get_db)
 ) -> list[InteractionOut]:
     rows = (
         await db.scalars(

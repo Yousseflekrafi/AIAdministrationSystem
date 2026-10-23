@@ -143,6 +143,10 @@ class Settings(BaseSettings):
     ai_budget_alert_email: str | None = None
     # AI questions are kept this long for the user's history and safety review.
     ai_history_retention_days: int = Field(default=90, ge=1, le=3650)
+    # Reuse a saved answer when the same question is asked again on the same table with
+    # the same access, for this many days (0 = always ask the model). Answers whose
+    # filters contain dates are only reused the same day.
+    ai_answer_cache_days: int = Field(default=30, ge=0, le=365)
     # Critical AI safety flags (self-harm) are emailed here; defaults to CONTACT_EMAIL.
     safety_alert_email: str | None = None
     # New embed keys (billable) are announced here; defaults to CONTACT_EMAIL.

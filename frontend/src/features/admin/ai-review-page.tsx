@@ -34,6 +34,7 @@ import {
   type AIInteractionRow,
   type AIReviewStatus,
   type AISeverity,
+  useAdminCan,
   useAIConversation,
   useAIInteraction,
   useAIInteractions,
@@ -183,6 +184,8 @@ function ReviewBox({ row }: { row: AIInteractionRow }) {
 function Detail({ id }: { id: string }) {
   const { t } = useTranslation()
   const { data: row, isLoading, error } = useAIInteraction(id)
+  // Platform developers read conversations; only the super admin reviews them.
+  const canReview = useAdminCan('platform.ai.review')
   const thread = useAIConversation(row?.conversation_id ?? null)
   if (isLoading) return <Skeleton className="m-5 h-96" />
   if (error || !row) return <ErrorMessage error={error} className="m-5" />
@@ -261,23 +264,39 @@ function Detail({ id }: { id: string }) {
                     <span className="text-muted-foreground"> — {item.result_summary}</span>
                   )}
                 </p>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+                  {item.from_cache && <Badge tone="success">{t('ai.saved.badge')}</Badge>}
                   {[
-                    item.model,
-                    item.latency_ms !== null
+                    item.from_cache ? null : item.model,
+                    !item.from_cache && item.latency_ms !== null
                       ? t('aiReview.latency', { ms: formatNumber(Math.round(item.latency_ms)) })
                       : null,
                     t(`audit.statuses.${item.status}`, { defaultValue: item.status }),
+                    (item.input_tokens ?? 0) + (item.output_tokens ?? 0) > 0
+                      ? t('documents.tokens', {
+                          count: (item.input_tokens ?? 0) + (item.output_tokens ?? 0),
+                        })
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
+                {item.intent && (
+                  <details className="text-xs">
+                    <summary className="text-primary cursor-pointer select-none">
+                      {t('documents.modelResponse')}
+                    </summary>
+                    <pre className="bg-background mt-1 max-h-60 overflow-auto rounded-md border p-2 text-[11px] leading-relaxed">
+                      {JSON.stringify(item.intent, null, 2)}
+                    </pre>
+                  </details>
+                )}
               </div>
             </div>
           </li>
         ))}
       </ol>
-      <ReviewBox key={row.id + (row.reviewed_at ?? '')} row={row} />
+      {canReview && <ReviewBox key={row.id + (row.reviewed_at ?? '')} row={row} />}
     </div>
   )
 }
@@ -291,6 +310,7 @@ export function AIReviewPage() {
   const [severity, setSeverity] = useState('')
   const [flag, setFlag] = useState('')
   const [reviewStatus, setReviewStatus] = useState('')
+  const [result, setResult] = useState('')
   const [search, setSearch] = useState('')
   const [day, setDay] = useState<string | null>(null)
   const { data, isLoading, error } = useAIInteractions({
@@ -299,6 +319,7 @@ export function AIReviewPage() {
     severity: severity || undefined,
     flag: flag || undefined,
     review_status: reviewStatus || undefined,
+    result: result || undefined,
     search: search.trim() || undefined,
   })
   const s = stats.data
@@ -424,6 +445,21 @@ export function AIReviewPage() {
           {REVIEW.map((x) => (
             <option key={x} value={x}>
               {t(`aiReview.review.${x}`)}
+            </option>
+          ))}
+        </NativeSelect>
+        <NativeSelect
+          aria-label={t('documents.filterResult')}
+          className="h-9 w-40"
+          value={result}
+          onChange={(e) => {
+            setResult(e.target.value)
+            if (e.target.value) setShow('all')
+          }}
+        >
+          {(['', 'answered', 'saved', 'failed'] as const).map((r) => (
+            <option key={r} value={r}>
+              {t(`documents.results.${r || 'all'}`)}
             </option>
           ))}
         </NativeSelect>

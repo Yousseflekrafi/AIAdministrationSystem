@@ -90,7 +90,11 @@ export function AICostsPage() {
           icon={<MessageSquare />}
           label={t('aiCosts.kpi.questions')}
           value={data ? data.totals.questions : undefined}
-          footer={data ? t('aiCosts.kpi.failed', { count: data.totals.failed }) : undefined}
+          footer={
+            data
+              ? `${t('aiCosts.kpi.failed', { count: data.totals.failed })} · ${t('aiCosts.kpi.saved', { count: data.totals.cached ?? 0 })}`
+              : undefined
+          }
         />
         <StatTile
           icon={<Bot />}
@@ -110,7 +114,7 @@ export function AICostsPage() {
         <CardContent className="p-0">
           {isLoading ? (
             <Skeleton className="m-5 h-20" />
-          ) : !data?.by_model?.length ? (
+          ) : !data?.by_model.length ? (
             <p className="text-muted-foreground px-5 pb-5 text-sm">{t('aiUsage.empty')}</p>
           ) : (
             <div className="overflow-x-auto">

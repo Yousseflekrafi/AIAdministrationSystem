@@ -40,6 +40,14 @@ beforeEach(() => {
   useAuthStore.setState({ status: 'authenticated', accessToken: 't', user: null })
   fetchMock.mockImplementation((input, init) => {
     const url = urlOf(input)
+    if (url.endsWith('/admin/me')) {
+      return Promise.resolve(
+        jsonResponse(200, {
+          platform_role: 'super_admin',
+          permissions: ['platform.ai.read', 'platform.ai.review'],
+        }),
+      )
+    }
     if (url.includes('/admin/ai/stats')) {
       return Promise.resolve(
         jsonResponse(200, {

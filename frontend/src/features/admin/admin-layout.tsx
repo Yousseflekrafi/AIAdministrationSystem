@@ -46,7 +46,7 @@ const NAV: {
   { to: '/admin/users', key: 'admin.users', icon: Users },
   { to: '/admin/messages', key: 'nav.messages', icon: MessagesSquare },
   { to: '/admin/inbox', key: 'inbox.nav', icon: Inbox, permission: 'platform.contact.manage' },
-  { to: '/admin/ai', key: 'aiReview.nav', icon: Bot, permission: 'platform.ai.review' },
+  { to: '/admin/ai', key: 'aiReview.nav', icon: Bot, permission: 'platform.ai.read' },
   {
     to: '/admin/ai-costs',
     key: 'aiCosts.nav',

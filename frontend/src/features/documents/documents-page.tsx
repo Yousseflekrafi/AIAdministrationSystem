@@ -1,5 +1,5 @@
-import { Bot, Download, FileText, MessageSquareText, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { Bot, Download, FileText, MessageSquareText, RotateCcw, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -7,15 +7,17 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorMessage } from '@/components/ui/error-message'
+import { Input, NativeSelect } from '@/components/ui/input'
 import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc'
 import { useActiveOrganization } from '@/features/organizations/api'
 import { apiGetFile, saveBlob } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
+import { useDebounced } from '@/lib/use-debounced'
 import { cn } from '@/lib/utils'
 import { TabBar } from '@/components/ui/tab-bar'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { useMyConversation, useMyConversations } from './api'
+import { type ConversationItem, useMyConversation, useMyConversations } from './api'
 import { DocumentsBrowser } from './documents-browser'
 
 type DocTab = 'ai' | 'files'
@@ -53,12 +55,15 @@ function Conversation({ organizationId, id }: { organizationId: string; id: stri
             </div>
             <div className="bg-primary/10 ms-8 flex gap-2 rounded-xl rounded-se-sm p-3 text-sm">
               <Bot className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
-              <p>
-                {t(`aiReview.result.${item.result_kind}`, { defaultValue: item.result_kind })}
-                {item.result_summary && (
-                  <span className="text-muted-foreground"> — {item.result_summary}</span>
-                )}
-              </p>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p>
+                  {t(`aiReview.result.${item.result_kind}`, { defaultValue: item.result_kind })}
+                  {item.result_summary && (
+                    <span className="text-muted-foreground"> — {item.result_summary}</span>
+                  )}
+                </p>
+                <AnswerMeta item={item} />
+              </div>
             </div>
           </li>
         ))}
@@ -67,14 +72,114 @@ function Conversation({ organizationId, id }: { organizationId: string; id: stri
   )
 }
 
+/** How the answer was produced: a saved answer (free) or the model, with its stored response. */
+function AnswerMeta({ item }: { item: ConversationItem }) {
+  const { t } = useTranslation()
+  const tokens = (item.input_tokens ?? 0) + (item.output_tokens ?? 0)
+  return (
+    <div className="space-y-1">
+      <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+        {item.from_cache ? (
+          <Badge tone="success">{t('ai.saved.badge')}</Badge>
+        ) : (
+          item.model && <Badge>{item.model}</Badge>
+        )}
+        {!item.from_cache && item.latency_ms ? (
+          <span>{t('documents.answeredIn', { ms: Math.round(item.latency_ms) })}</span>
+        ) : null}
+        {tokens > 0 && <span>{t('documents.tokens', { count: tokens })}</span>}
+      </p>
+      {item.intent && (
+        <details className="text-xs">
+          <summary className="text-primary cursor-pointer select-none">
+            {t('documents.modelResponse')}
+          </summary>
+          <pre className="bg-background mt-1 max-h-60 overflow-auto rounded-md border p-2 text-[11px] leading-relaxed">
+            {JSON.stringify(item.intent, null, 2)}
+          </pre>
+        </details>
+      )}
+    </div>
+  )
+}
+
+const RESULTS = ['', 'answered', 'saved', 'failed'] as const
+
 function MyConversations({ organizationId }: { organizationId: string }) {
   const { t } = useTranslation()
-  const { data, isLoading, error } = useMyConversations(organizationId)
+  const [search, setSearch] = useState('')
+  const [resourceId, setResourceId] = useState('')
+  const [result, setResult] = useState<(typeof RESULTS)[number]>('')
+  const debounced = useDebounced(search, 300)
+  const filtering = Boolean(debounced.trim() || resourceId || result)
+  const all = useMyConversations(organizationId)
+  const { data, isLoading, error } = useMyConversations(organizationId, {
+    search: debounced,
+    resource_id: resourceId,
+    result,
+  })
+  const tables = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const c of all.data ?? []) if (c.resource_id) seen.set(c.resource_id, c.resource_label)
+    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]))
+  }, [all.data])
   const [selected, setSelected] = useState<string | null>(null)
-  const active = selected ?? data?.[0]?.conversation_id ?? null
+  const visible = data ?? []
+  const active =
+    (selected && visible.some((c) => c.conversation_id === selected) ? selected : null) ??
+    visible[0]?.conversation_id ??
+    null
   if (isLoading) return <Skeleton className="h-96" />
   if (error) return <ErrorMessage error={error} />
-  if (!data?.length)
+  const filters = (
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="relative min-w-0 flex-1 sm:max-w-xs">
+        <Search className="text-muted-foreground absolute start-2.5 top-2.5 size-4" aria-hidden />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('documents.searchQuestions')}
+          aria-label={t('documents.searchQuestions')}
+          className="ps-8"
+        />
+      </div>
+      <NativeSelect
+        aria-label={t('documents.filterTable')}
+        value={resourceId}
+        onChange={(e) => setResourceId(e.target.value)}
+        className="w-auto"
+      >
+        <option value="">{t('documents.allTables')}</option>
+        {tables.map(([id, label]) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </NativeSelect>
+      <NativeSelect
+        aria-label={t('documents.filterResult')}
+        value={result}
+        onChange={(e) => setResult(e.target.value as typeof result)}
+        className="w-auto"
+      >
+        {RESULTS.map((r) => (
+          <option key={r} value={r}>
+            {t(`documents.results.${r || 'all'}`)}
+          </option>
+        ))}
+      </NativeSelect>
+    </div>
+  )
+  if (!visible.length && filtering)
+    return (
+      <>
+        {filters}
+        <p className="text-muted-foreground rounded-lg border p-6 text-center text-sm">
+          {t('documents.noMatch')}
+        </p>
+      </>
+    )
+  if (!visible.length)
     return (
       <EmptyState
         icon={<MessageSquareText />}
@@ -90,9 +195,10 @@ function MyConversations({ organizationId }: { organizationId: string }) {
   return (
     <>
       <p className="text-muted-foreground mb-3 text-sm">{t('documents.conversationsPrivacy')}</p>
+      {filters}
       <Card className="grid min-h-[480px] overflow-hidden lg:grid-cols-[minmax(280px,380px)_1fr]">
         <div className="max-h-[70vh] overflow-y-auto border-b lg:border-e lg:border-b-0">
-          {data.map((c) => (
+          {visible.map((c) => (
             <button
               key={c.conversation_id}
               type="button"

@@ -1,5 +1,7 @@
 """AI spending guard: per-company and platform caps stop model calls before they cost."""
 
+import itertools
+
 import httpx
 import pytest
 from cryptography.fernet import Fernet
@@ -48,10 +50,14 @@ async def tenant(client: httpx.AsyncClient, outbox: list[SentEmail]) -> Tenant:
     return await build_tenant(client)
 
 
+_questions = itertools.count()
+
+
 async def ask(client: httpx.AsyncClient, t: Tenant, role: str = "analyst") -> httpx.Response:
     return await client.post(
         f"/api/v1/resources/{t.resources['users']}/ai/ask",
-        json={"question": "Show users"},
+        # A different question each time: a repeated one would reuse the saved answer.
+        json={"question": f"Show users #{next(_questions)}"},
         headers=t.headers[role],
     )
 

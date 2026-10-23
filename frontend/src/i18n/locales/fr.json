@@ -1402,6 +1402,11 @@
       "change": "Dernière période ({{last}}) : {{change}} par rapport à la précédente.",
       "more": "…et {{count}} autres groupes (voir le graphique ou le tableau).",
       "empty": "Aucune donnée ne correspond à cette question."
+    },
+    "saved": {
+      "badge": "Réponse enregistrée",
+      "hint": "Même question déjà posée : aucun appel à l'IA, aucun coût.",
+      "refresh": "Redemander à l'IA"
     }
   },
   "analytics": {
@@ -1898,7 +1903,22 @@
       "size": "Taille",
       "added": "Ajouté"
     },
-    "descriptionLabel": "Description"
+    "descriptionLabel": "Description",
+    "answeredIn": "réponse en {{ms}} ms",
+    "tokens_one": "{{count}} jeton",
+    "tokens_other": "{{count}} jetons",
+    "modelResponse": "Réponse du modèle",
+    "searchQuestions": "Rechercher des questions",
+    "filterTable": "Table",
+    "allTables": "Toutes les tables",
+    "filterResult": "Réponse",
+    "results": {
+      "all": "Toutes les réponses",
+      "answered": "Répondues",
+      "saved": "Réponses enregistrées (gratuites)",
+      "failed": "En échec"
+    },
+    "noMatch": "Aucune conversation ne correspond à ces filtres."
   },
   "reviews": {
     "nav": "Avis",
@@ -2219,7 +2239,9 @@
       "questions": "Questions",
       "failed_one": "{{count}} en échec",
       "failed_other": "{{count}} en échec",
-      "tokens": "Jetons"
+      "tokens": "Jetons",
+      "saved_one": "{{count}} réponse enregistrée (gratuite)",
+      "saved_other": "{{count}} réponses enregistrées (gratuites)"
     },
     "noPrices": "Certains modèles hébergés n'ont pas encore de prix : leur coût s'affiche à 0 $. Renseignez les prix dans Système → Modèles d'IA proposés aux entreprises.",
     "byModel": "Par modèle",

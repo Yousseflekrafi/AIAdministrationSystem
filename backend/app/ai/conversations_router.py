@@ -4,14 +4,15 @@ read their employees' questions; safety review is the platform's job."""
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.history import result_conditions
 from app.ai.models import AIInteraction
 from app.core.database import get_db
 from app.core.exceptions import NotFoundError
@@ -39,6 +40,11 @@ class ConversationItem(BaseModel):
     result_kind: str
     result_summary: str | None
     intent: dict[str, Any] | None
+    model: str | None = None
+    latency_ms: float | None = None
+    from_cache: bool = False
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 def _mine(ctx: OrgContext) -> list:  # type: ignore[type-arg]
@@ -50,8 +56,22 @@ def _mine(ctx: OrgContext) -> list:  # type: ignore[type-arg]
 
 @router.get("", response_model=list[ConversationSummary])
 async def my_conversations(
-    ctx: OrgContext = Depends(get_org_context), db: AsyncSession = Depends(get_db)
+    search: str | None = Query(default=None, max_length=200),
+    resource_id: uuid.UUID | None = None,
+    result: Literal["answered", "failed", "saved"] | None = None,
+    ctx: OrgContext = Depends(get_org_context),
+    db: AsyncSession = Depends(get_db),
 ) -> list[ConversationSummary]:
+    """My conversations, newest first; filters keep conversations with a matching question."""
+    matching = [*_mine(ctx), *result_conditions(result)]
+    if resource_id:
+        matching.append(AIInteraction.resource_id == resource_id)
+    if search and search.strip():
+        term = (
+            "%" + search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        )
+        matching.append(AIInteraction.question.ilike(term, escape="\\"))
+    kept = select(AIInteraction.conversation_id).where(*matching).distinct()
     first = (
         select(
             AIInteraction.conversation_id,
@@ -59,7 +79,7 @@ async def my_conversations(
             func.max(AIInteraction.created_at).label("last_at"),
             func.count().label("n"),
         )
-        .where(*_mine(ctx))
+        .where(*_mine(ctx), AIInteraction.conversation_id.in_(kept))
         .group_by(AIInteraction.conversation_id)
         .subquery()
     )
@@ -122,6 +142,11 @@ async def my_conversation(
             result_kind=i.result_kind,
             result_summary=i.result_summary,
             intent=i.intent,
+            model=i.model,
+            latency_ms=i.latency_ms,
+            from_cache=i.from_cache,
+            input_tokens=i.input_tokens,
+            output_tokens=i.output_tokens,
         )
         for i in await _items(db, ctx, conversation_id)
     ]

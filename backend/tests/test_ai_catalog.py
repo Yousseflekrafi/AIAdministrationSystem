@@ -1,5 +1,6 @@
 """AI model catalog: companies choose a model; each model has its own price."""
 
+import itertools
 import json
 from decimal import Decimal
 
@@ -62,10 +63,14 @@ def choice_url(t: Tenant) -> str:
     return f"/api/v1/organizations/{t.org_id}/ai-model"
 
 
+_questions = itertools.count()
+
+
 async def ask(client: httpx.AsyncClient, t: Tenant) -> httpx.Response:
     return await client.post(
         f"/api/v1/resources/{t.resources['users']}/ai/ask",
-        json={"question": "Show users"},
+        # A different question each time: a repeated one would reuse the saved answer.
+        json={"question": f"Show users #{next(_questions)}"},
         headers=t.headers["analyst"],
     )
 

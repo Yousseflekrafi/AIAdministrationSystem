@@ -36,6 +36,8 @@ org_router = APIRouter(prefix="/organizations/{organization_id}/ai-usage", tags=
 
 class UsageTotals(BaseModel):
     questions: int = 0
+    # Answered from a saved answer: no model call, free (not in ``questions``).
+    cached: int = 0
     failed: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
@@ -92,12 +94,14 @@ def _sums() -> list:  # type: ignore[type-arg]
         func.coalesce(func.sum(AIUsageDaily.input_tokens), 0),
         func.coalesce(func.sum(AIUsageDaily.output_tokens), 0),
         func.coalesce(func.sum(AIUsageDaily.cost_usd), 0),
+        func.coalesce(func.sum(AIUsageDaily.cached), 0),
     ]
 
 
-def _totals(q: int, f: int, i: int, o: int, c: Decimal) -> dict[str, int | float]:
+def _totals(q: int, f: int, i: int, o: int, c: Decimal, cached: int = 0) -> dict[str, int | float]:
     return {
         "questions": int(q),
+        "cached": int(cached),
         "failed": int(f),
         "input_tokens": int(i),
         "output_tokens": int(o),
@@ -107,6 +111,7 @@ def _totals(q: int, f: int, i: int, o: int, c: Decimal) -> dict[str, int | float
 
 def _add(target: UsageTotals, part: UsageTotals) -> None:
     target.questions += part.questions
+    target.cached += part.cached
     target.failed += part.failed
     target.input_tokens += part.input_tokens
     target.output_tokens += part.output_tokens
@@ -169,7 +174,7 @@ async def admin_report(db: AsyncSession, month: str | None) -> AdminUsageReport:
         priced=any(m.price_input_per_mtok or m.price_output_per_mtok for m in catalog),
         totals=totals,
         companies_total=len(rows),
-        companies_using=sum(1 for r in rows if r.questions),
+        companies_using=sum(1 for r in rows if r.questions or r.cached),
         by_model=sorted(models.values(), key=lambda m: (-m.cost_usd, -m.questions)),
         rows=rows,
     )
@@ -251,6 +256,7 @@ async def organization_usage(
         month=label,
         totals=UsageTotals(
             questions=sum(d.questions for d in days),
+            cached=sum(d.cached for d in days),
             failed=sum(d.failed for d in days),
             input_tokens=sum(d.input_tokens for d in days),
             output_tokens=sum(d.output_tokens for d in days),

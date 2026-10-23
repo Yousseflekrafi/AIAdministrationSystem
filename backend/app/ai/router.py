@@ -29,6 +29,7 @@ from app.ai.intent import StructuredIntent
 from app.ai.models import AIInteraction
 from app.ai.provider import get_llm_provider
 from app.ai.safety import Flag, classify
+from app.ai.saved_answers import access_key, find_saved_answer, question_key
 from app.ai.service import (
     AIAnswer,
     AIInvalidOutputError,
@@ -67,6 +68,8 @@ class AskRequest(BaseModel):
     ]
     # Groups follow-up questions in the history; the server only honours the caller's own.
     conversation_id: uuid.UUID | None = None
+    # True: ask the model again even if a saved answer exists.
+    fresh: bool = False
 
 
 class HistoryItem(BaseModel):
@@ -77,6 +80,7 @@ class HistoryItem(BaseModel):
     result_kind: str
     result_summary: str | None
     intent: dict[str, Any] | None
+    from_cache: bool = False
 
 
 class AIStatus(BaseModel):
@@ -150,9 +154,6 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
         db: AsyncSession = Depends(get_db),
     ) -> AIAnswer:
         access = await authorize(ctx, Operation.GET, db, request, action="ai.ask")
-        organization = await db.get(Organization, ctx.organization_id)
-        if organization is not None:
-            await plans.enforce(db, organization, "ai_questions_per_month")
         settings = get_settings()
         await enforce_rate_limit(
             "ai", ctx.actor_key, settings.rate_limit_ai_per_minute, 60, fail_closed=True
@@ -206,64 +207,86 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 kind="care", interaction_id=interaction.id, conversation_id=conversation_id
             )
 
-        ai_model = await model_for_organization(db, ctx.organization_id)
-        if ai_model is None:
-            raise AIUnavailableError("No AI model is enabled. Ask the platform team.")
-        await check_budget(db, ctx.organization_id, hosted=ai_model.hosted)
         engine = await engine_for(ctx, db)
-        project = await db.get(Project, ctx.project_id)
-        context = build_context(
-            access, project.name if project else "", await field_examples(access, engine)
+        q_key, a_key = question_key(body.question), access_key(ctx)
+        # The same question on this table with the same access: reuse the saved answer
+        # (re-run on current data with this person's access) instead of paying the model.
+        saved = (
+            None if body.fresh or safety.flags else await find_saved_answer(db, ctx, q_key, a_key)
         )
-        try:
-            result = await interpret(provider_for(ai_model), context, body.question)
-        except (LLMError, AIInvalidOutputError) as exc:
-            reason = "model_unavailable" if isinstance(exc, LLMError) else "invalid_output"
-            cause = exc.cause if isinstance(exc, LLMError) else exc.problem
-            interaction = store_interaction(
-                db,
-                ctx,
-                question=body.question,
-                conversation_id=conversation_id,
-                result_kind="error",
-                status=AuditStatus.FAILURE,
-                flags=list(safety.flags),
-                summary=FAILURE_SUMMARIES.get(
-                    cause if reason == "model_unavailable" else reason,
-                    FAILURE_SUMMARIES["bad_response"],
-                ),
-            )
-            # Tokens spent on unusable answers still count towards the limits.
+        tokens_in = tokens_out = 0
+        if saved is not None:
+            source, intent = saved
+            latency_ms, model, from_cache = 0.0, source.model or "", True
             await record_usage(
                 db,
                 ctx.organization_id,
-                failed=True,
-                input_tokens=exc.input_tokens if isinstance(exc, AIInvalidOutputError) else 0,
-                output_tokens=exc.output_tokens if isinstance(exc, AIInvalidOutputError) else 0,
+                cached=True,
+                model=await model_for_organization(db, ctx.organization_id),
+            )
+        else:
+            from_cache = False
+            organization = await db.get(Organization, ctx.organization_id)
+            if organization is not None:
+                await plans.enforce(db, organization, "ai_questions_per_month")
+            ai_model = await model_for_organization(db, ctx.organization_id)
+            if ai_model is None:
+                raise AIUnavailableError("No AI model is enabled. Ask the platform team.")
+            await check_budget(db, ctx.organization_id, hosted=ai_model.hosted)
+            project = await db.get(Project, ctx.project_id)
+            context = build_context(
+                access, project.name if project else "", await field_examples(access, engine)
+            )
+            try:
+                result = await interpret(provider_for(ai_model), context, body.question)
+            except (LLMError, AIInvalidOutputError) as exc:
+                reason = "model_unavailable" if isinstance(exc, LLMError) else "invalid_output"
+                cause = exc.cause if isinstance(exc, LLMError) else exc.problem
+                interaction = store_interaction(
+                    db,
+                    ctx,
+                    question=body.question,
+                    conversation_id=conversation_id,
+                    result_kind="error",
+                    status=AuditStatus.FAILURE,
+                    flags=list(safety.flags),
+                    summary=FAILURE_SUMMARIES.get(
+                        cause if reason == "model_unavailable" else reason,
+                        FAILURE_SUMMARIES["bad_response"],
+                    ),
+                )
+                # Tokens spent on unusable answers still count towards the limits.
+                await record_usage(
+                    db,
+                    ctx.organization_id,
+                    failed=True,
+                    input_tokens=exc.input_tokens if isinstance(exc, AIInvalidOutputError) else 0,
+                    output_tokens=exc.output_tokens if isinstance(exc, AIInvalidOutputError) else 0,
+                    model=ai_model,
+                )
+                await record_audit_now(
+                    db,
+                    action="ai.ask",
+                    status=AuditStatus.FAILURE,
+                    details=_details(
+                        ctx, body.question, None, {"reason": reason, "cause": cause, "flags": flags}
+                    ),
+                    **audit,
+                )
+                await alert_critical(db, interaction)
+                if isinstance(exc, LLMError):
+                    raise AIUnavailableError(UNAVAILABLE_MESSAGES.get(exc.cause)) from exc
+                raise
+
+            intent, latency_ms, model = result.intent, result.latency_ms, result.model
+            await record_usage(
+                db,
+                ctx.organization_id,
+                input_tokens=result.input_tokens,
+                output_tokens=result.output_tokens,
                 model=ai_model,
             )
-            await record_audit_now(
-                db,
-                action="ai.ask",
-                status=AuditStatus.FAILURE,
-                details=_details(
-                    ctx, body.question, None, {"reason": reason, "cause": cause, "flags": flags}
-                ),
-                **audit,
-            )
-            await alert_critical(db, interaction)
-            if isinstance(exc, LLMError):
-                raise AIUnavailableError(UNAVAILABLE_MESSAGES.get(exc.cause)) from exc
-            raise
-
-        intent, latency_ms, model = result.intent, result.latency_ms, result.model
-        await record_usage(
-            db,
-            ctx.organization_id,
-            input_tokens=result.input_tokens,
-            output_tokens=result.output_tokens,
-            model=ai_model,
-        )
+            tokens_in, tokens_out = result.input_tokens, result.output_tokens
         status = AuditStatus.SUCCESS
         try:
             answer = await execute(intent, access, engine, model)
@@ -288,6 +311,11 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
             intent=intent.model_dump(mode="json"),
             model=model,
             latency_ms=latency_ms,
+            question_key=q_key,
+            access_key=a_key,
+            from_cache=from_cache,
+            input_tokens=tokens_in,
+            output_tokens=tokens_out,
         )
         record_audit(
             db,
@@ -301,6 +329,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                     "result": answer.kind,
                     "model": model,
                     "latency_ms": latency_ms,
+                    "from_cache": from_cache,
                     "flags": [f.value for f in dict.fromkeys(all_flags)],
                 },
             ),
@@ -309,7 +338,11 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
         await db.commit()
         await alert_critical(db, interaction)
         return answer.model_copy(
-            update={"interaction_id": interaction.id, "conversation_id": conversation_id}
+            update={
+                "interaction_id": interaction.id,
+                "conversation_id": conversation_id,
+                "from_cache": from_cache,
+            }
         )
 
     @router.get("/history", response_model=list[HistoryItem])
@@ -337,6 +370,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 result_kind=r.result_kind,
                 result_summary=r.result_summary,
                 intent=r.intent,
+                from_cache=r.from_cache,
             )
             for r in rows
         ]
