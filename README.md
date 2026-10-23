@@ -227,7 +227,8 @@ link appears in the user menu).
 ### Step 1: Get a super admin account
 - **Locally:** use `superadmin@aap.example.com`.
 - **In production:** the demo seed never runs. Create a normal account on the website,
-  then promote it once in the database:
+  then promote it once in the database (see
+  [`beforeDeploy.md`](beforeDeploy.md#step-7-create-the-first-super-admin)):
   ```sql
   UPDATE users SET platform_role = 'super_admin', email_verified_at = now()
   WHERE email = 'you@yourcompany.com';
@@ -332,9 +333,19 @@ npx playwright test
 
 ## 9. Deployment
 
-Deployment is set aside for now: the production files and guides (production compose
-file, Caddy, deploy/backup scripts, `DEPLOY.md`, `beforeDeploy.md`) are kept on the
-`claude/deployment-aside` branch, ready to bring back.
+Start with [`DEPLOY.md`](DEPLOY.md): the big picture of a production setup on one VPS
+(what runs where, why Docker, what Caddy is, the order of the steps, connecting your
+domain).
+
+```
+your-domain.ma ──HTTPS──▶ VPS: Caddy ──▶ frontend (nginx) ──/api──▶ backend ──▶ postgres + redis
+                                                                       └──▶ Groq / Anthropic API, Mailgun
+```
+
+Then [`beforeDeploy.md`](beforeDeploy.md) is a beginner-friendly, step-by-step guide with
+commands for **Railway**, a **VPS**, **AWS**, **Docker Swarm** and **Kubernetes**. It
+covers secrets, HTTPS, migrations, the first super admin, the AI API key, backups and
+updates.
 
 ---
 
@@ -351,3 +362,5 @@ file, Caddy, deploy/backup scripts, `DEPLOY.md`, `beforeDeploy.md`) are kept on 
 | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Development guide |
 | [`docs/FUTURE.md`](docs/FUTURE.md) | Limitations, production checklist, open decisions |
 | [`conclusion.md`](conclusion.md) | Summary of what was built and what comes next |
+| [`DEPLOY.md`](DEPLOY.md) | Deployment overview: architecture, Docker, Caddy, domain |
+| [`beforeDeploy.md`](beforeDeploy.md) | How to deploy, step by step |
