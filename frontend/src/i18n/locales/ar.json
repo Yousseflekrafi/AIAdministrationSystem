@@ -2032,16 +2032,20 @@
       "questions": "الأسئلة",
       "failed": "الفاشلة",
       "tokens": "الرموز",
-      "answered": "تمت الإجابة"
+      "answered": "تمت الإجابة",
+      "inputTokens": "رموز الإدخال",
+      "outputTokens": "رموز الإخراج",
+      "cost": "التكلفة التقديرية"
     },
     "aiEmpty": "لا توجد أسئلة للذكاء الاصطناعي هذا الشهر بعد.",
     "aiChart": "الأسئلة يوميًا",
     "changed": "تم تغيير الخطة",
-    "aiDay_one": "{{day}}: سؤال واحد ({{failed}} فشل)",
-    "aiDay_other": "{{day}}: {{count}} أسئلة ({{failed}} فشل)",
     "aiChartSummary": "{{count}} أسئلة خلال {{days}} أيام هذا الشهر",
     "aiToday": "أسئلة اليوم",
-    "aiTodayValue": "{{used}} من {{limit}} (يُعاد التعيين عند منتصف الليل UTC)"
+    "aiTodayValue": "{{used}} من {{limit}} (يُعاد التعيين عند منتصف الليل UTC)",
+    "aiChartHint": "مرّر فوق يوم لرؤية أرقامه؛ انقر للتفاصيل.",
+    "aiDayDescription": "أسئلة الذكاء الاصطناعي التي طرحها فريقك ولوحاتك المضمّنة في هذا اليوم (UTC).",
+    "aiDayEmpty": "لا توجد أسئلة في هذا اليوم."
   },
   "dataAlerts": {
     "button": "التنبيهات",

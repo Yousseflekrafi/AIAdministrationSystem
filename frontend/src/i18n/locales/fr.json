@@ -2032,16 +2032,20 @@
       "questions": "Questions",
       "failed": "Échecs",
       "tokens": "Jetons",
-      "answered": "Répondues"
+      "answered": "Répondues",
+      "inputTokens": "Jetons en entrée",
+      "outputTokens": "Jetons en sortie",
+      "cost": "Coût estimé"
     },
     "aiEmpty": "Aucune question à l’IA ce mois-ci.",
     "aiChart": "Questions par jour",
     "changed": "Offre modifiée",
-    "aiDay_one": "{{day}} : {{count}} question ({{failed}} en échec)",
-    "aiDay_other": "{{day}} : {{count}} questions ({{failed}} en échec)",
     "aiChartSummary": "{{count}} questions sur {{days}} jours ce mois-ci",
     "aiToday": "Questions aujourd'hui",
-    "aiTodayValue": "{{used}} sur {{limit}} (remise à zéro à minuit UTC)"
+    "aiTodayValue": "{{used}} sur {{limit}} (remise à zéro à minuit UTC)",
+    "aiChartHint": "Survolez un jour pour ses chiffres ; cliquez pour le détail.",
+    "aiDayDescription": "Questions posées à l'IA par votre équipe et vos panneaux intégrés ce jour-là (UTC).",
+    "aiDayEmpty": "Aucune question à l'IA ce jour-là."
   },
   "dataAlerts": {
     "button": "Alertes",
