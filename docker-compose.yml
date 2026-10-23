@@ -32,7 +32,7 @@ x-backend-environment: &backend-environment
   LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-30}
   LLM_PRICE_INPUT_PER_MTOK: ${LLM_PRICE_INPUT_PER_MTOK:-0}
   LLM_PRICE_OUTPUT_PER_MTOK: ${LLM_PRICE_OUTPUT_PER_MTOK:-0}
-  # AI spending guard (see DEPLOY.md, "Keeping the AI bill under control").
+  # AI spending guard (see docs/SECURITY.md, "AI spending guard").
   RATE_LIMIT_AI_PER_MINUTE: ${RATE_LIMIT_AI_PER_MINUTE:-20}
   RATE_LIMIT_AI_ORG_PER_MINUTE: ${RATE_LIMIT_AI_ORG_PER_MINUTE:-60}
   AI_ORG_QUESTIONS_PER_DAY: ${AI_ORG_QUESTIONS_PER_DAY:-500}

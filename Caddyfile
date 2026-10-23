@@ -1,8 +1,0 @@
-# Caddy: HTTPS in front of AAP. Gets and renews the Let's Encrypt certificate itself.
-# DOMAIN comes from .env.prod (e.g. "aap.example.com" or "example.ma, www.example.ma").
-{$DOMAIN} {
-	encode zstd gzip
-	reverse_proxy frontend:80
-	# HSTS: browsers only use HTTPS for this site from now on.
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-}
