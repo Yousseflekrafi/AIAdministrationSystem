@@ -27,7 +27,7 @@ class Calls(CountingProvider):
 @pytest.fixture
 def provider(monkeypatch: pytest.MonkeyPatch) -> Calls:
     p = Calls()
-    monkeypatch.setattr("app.ai.router.get_llm_provider", lambda: p)
+    monkeypatch.setattr("app.ai.router.provider_for", lambda _model: p)
     return p
 
 

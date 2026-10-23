@@ -120,7 +120,9 @@ async def _check_platform(db: AsyncSession, today: date) -> None:
             )
 
 
-async def check_budget(db: AsyncSession, organization_id: uuid.UUID) -> None:
+async def check_budget(
+    db: AsyncSession, organization_id: uuid.UUID, *, hosted: bool | None = None
+) -> None:
     """Raise ``AIBudgetError`` if this question would go past a cap."""
     settings = get_settings()
     today = utcnow().date()
@@ -136,5 +138,6 @@ async def check_budget(db: AsyncSession, organization_id: uuid.UUID) -> None:
             "Your company reached its AI usage for today. It resets at midnight UTC.",
             code="AI_DAILY_LIMIT_REACHED",
         )
-    if settings.ai_hosted:
+    # Platform caps protect the provider bill: local (Ollama) models don't add to it.
+    if settings.ai_hosted if hosted is None else hosted:
         await _check_platform(db, today)

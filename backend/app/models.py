@@ -1,5 +1,6 @@
 """Import every ORM model so SQLAlchemy metadata (and Alembic) sees all tables."""
 
+from app.ai.catalog_models import AIModel
 from app.ai.models import AIInteraction, AIUsageDaily
 from app.alerts.models import OrganizationAlert
 from app.approvals.models import ChangeRequest
@@ -21,6 +22,7 @@ from app.users.models import User
 
 __all__ = [
     "AIInteraction",
+    "AIModel",
     "AIUsageDaily",
     "AuditLog",
     "AuthSession",

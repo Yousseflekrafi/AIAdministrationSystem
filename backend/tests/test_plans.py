@@ -91,7 +91,7 @@ async def test_ai_questions_per_month(
         async def health(self) -> bool:
             return True
 
-    monkeypatch.setattr("app.ai.router.get_llm_provider", lambda: Provider())
+    monkeypatch.setattr("app.ai.router.provider_for", lambda _model: Provider())
     await set_plan(tenant.org_id, "starter")
     async with get_sessionmaker()() as db:
         db.add(AIUsageDaily(organization_id=tenant.org_id, day=utcnow().date(), questions=100))

@@ -33,6 +33,10 @@ class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     # Plan (starter / team / enterprise): limits enforced by app.plans.service.
     plan: Mapped[str] = mapped_column(String(20), default="starter", server_default="starter")
+    # The AI model this company chose from the catalog; None = the platform default.
+    ai_model_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai_models.id", ondelete="SET NULL")
+    )
     # Members must have two-factor authentication on to use this organization.
     require_two_factor: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 

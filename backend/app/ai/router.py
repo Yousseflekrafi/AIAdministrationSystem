@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import LLMError
 from app.ai.budget import check_budget
+from app.ai.catalog import default_model, model_for_organization, provider_for
 from app.ai.history import (
     alert_critical,
     purge_expired,
@@ -205,14 +206,17 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 kind="care", interaction_id=interaction.id, conversation_id=conversation_id
             )
 
-        await check_budget(db, ctx.organization_id)
+        ai_model = await model_for_organization(db, ctx.organization_id)
+        if ai_model is None:
+            raise AIUnavailableError("No AI model is enabled. Ask the platform team.")
+        await check_budget(db, ctx.organization_id, hosted=ai_model.hosted)
         engine = await engine_for(ctx, db)
         project = await db.get(Project, ctx.project_id)
         context = build_context(
             access, project.name if project else "", await field_examples(access, engine)
         )
         try:
-            result = await interpret(get_llm_provider(), context, body.question)
+            result = await interpret(provider_for(ai_model), context, body.question)
         except (LLMError, AIInvalidOutputError) as exc:
             reason = "model_unavailable" if isinstance(exc, LLMError) else "invalid_output"
             cause = exc.cause if isinstance(exc, LLMError) else exc.problem
@@ -236,6 +240,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 failed=True,
                 input_tokens=exc.input_tokens if isinstance(exc, AIInvalidOutputError) else 0,
                 output_tokens=exc.output_tokens if isinstance(exc, AIInvalidOutputError) else 0,
+                model=ai_model,
             )
             await record_audit_now(
                 db,
@@ -257,6 +262,7 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
             ctx.organization_id,
             input_tokens=result.input_tokens,
             output_tokens=result.output_tokens,
+            model=ai_model,
         )
         status = AuditStatus.SUCCESS
         try:
@@ -344,10 +350,14 @@ status_router = APIRouter(prefix="/ai", tags=["ai"])
 
 
 @status_router.get("/status", response_model=AIStatus)
-async def ai_status(_: CurrentUser = Depends(get_current_user)) -> AIStatus:
-    provider = get_llm_provider()
+async def ai_status(
+    _: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> AIStatus:
+    """The platform's default model (each company may have chosen another)."""
+    model = await default_model(db)
+    provider = provider_for(model) if model else get_llm_provider()
     return AIStatus(
         provider=provider.name,
-        model=get_settings().ai_model,
+        model=model.model if model else get_settings().ai_model,
         available=await provider.health(),
     )

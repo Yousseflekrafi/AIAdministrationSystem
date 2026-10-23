@@ -35,6 +35,7 @@ import {
   useResolveAlert,
 } from './api'
 import { AIModelCard } from './ai-model-card'
+import { CatalogCard } from '@/features/ai-models/catalog-card'
 import { type AlertDraft, MessageOwnerButton, RaiseAlertDialog } from './alert-dialog'
 import { ConnectionsDialog } from './connections-dialog'
 import { DayUsersDialog } from './day-users-dialog'
@@ -760,6 +761,7 @@ export function AdminSystemPage() {
       <ErrorMessage error={error} className="mb-4" />
       <div className="grid gap-6">
         <Services services={data?.services} />
+        <CatalogCard />
         <AIModelCard />
         <Card>
           <CardContent className="grid gap-x-8 gap-y-3 sm:grid-cols-2">

@@ -22,7 +22,7 @@ from tests.test_platform_admin import make_staff
 @pytest.fixture
 def llm(monkeypatch: pytest.MonkeyPatch) -> FakeProvider:
     provider = FakeProvider()
-    monkeypatch.setattr("app.ai.router.get_llm_provider", lambda: provider)
+    monkeypatch.setattr("app.ai.router.provider_for", lambda _model: provider)
     return provider
 
 

@@ -14,6 +14,7 @@ import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { type AIDay, AIUsageChart } from './ai-usage-chart'
+import { ModelPickerCard } from '@/features/ai-models/model-picker-card'
 
 interface OrgAIUsage {
   month: string
@@ -168,6 +169,7 @@ export function PlanPage() {
             </CardContent>
           </Card>
         )}
+        <ModelPickerCard canChoose={canSeeAI} />
       </div>
     </>
   )

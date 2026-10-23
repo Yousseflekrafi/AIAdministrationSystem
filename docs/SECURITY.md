@@ -234,6 +234,19 @@ role- and resource-capped access through the same records/AI code; audit as
   counted. Reports: `/admin/ai/usage` (+ `.csv`, staff with billing access) and
   `/organizations/{id}/ai-usage` (owners and admins).
 
+### AI model catalog
+- Platform staff offer models to companies (`ai_models`: provider, model id, price per
+  million input/output tokens, enabled, default); hosted models must have prices. On
+  first use the catalog is filled from the environment (the configured hosted model and
+  the Ollama model). API keys stay in the environment, one per provider
+  (`GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, falling back to `LLM_API_KEY`),
+  never in the database or the browser; companies never see provider model ids or keys.
+- Owners and admins choose their company's model (`organizations.ai_model_id`,
+  audited `organization.ai_model_change`); a disabled choice falls back to the default.
+  Usage cost is recorded at the chosen model's price; local Ollama models don't count
+  towards the platform's hosted-provider caps. Catalog changes are audited
+  (`platform.ai_model_add` / `_update`), tests use the fixed made-up question.
+
 ### AI spending guard
 - Checked before every model call (`app/ai/budget.py`): per-person and per-company
   rate limits (fail closed if Redis is down), per-company daily question and token

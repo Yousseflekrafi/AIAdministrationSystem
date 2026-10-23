@@ -144,7 +144,7 @@ async def test_my_ai_conversations_are_mine_only(
     client: httpx.AsyncClient, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     llm = FakeProvider()
-    monkeypatch.setattr("app.ai.router.get_llm_provider", lambda: llm)
+    monkeypatch.setattr("app.ai.router.provider_for", lambda _model: llm)
     llm.replies.append(query(limit=3))
     url = f"/api/v1/resources/{tenant.resources['users']}/ai/ask"
     first = await client.post(

@@ -40,7 +40,7 @@ class CountingProvider:
 @pytest.fixture
 def llm(monkeypatch: pytest.MonkeyPatch) -> CountingProvider:
     provider = CountingProvider()
-    monkeypatch.setattr("app.ai.router.get_llm_provider", lambda: provider)
+    monkeypatch.setattr("app.ai.router.provider_for", lambda _model: provider)
     return provider
 
 
@@ -64,6 +64,8 @@ async def test_usage_is_recorded_and_reported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings = get_settings()
+    # The catalog starts from these: the hosted model is the default, at this price.
+    monkeypatch.setattr(settings, "llm_provider", "groq")
     monkeypatch.setattr(settings, "llm_price_input_per_mtok", 0.5)
     monkeypatch.setattr(settings, "llm_price_output_per_mtok", 2.0)
     assert (await ask(client, tenant, "Show users")).status_code == 200

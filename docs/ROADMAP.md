@@ -168,6 +168,8 @@ The model only produces a `StructuredIntent`; it never writes SQL that is execut
   count crosses…"), saved views (personal or shared, pinned to the Overview) and
   scheduled email reports (daily, weekly or monthly; each recipient's file is read with
   their own access; every send audited).
+- ✅ AI model catalog: Groq, Anthropic and local Ollama models side by side, each with
+  its price; companies choose theirs on Plan & usage; staff manage it in System.
 - ✅ Approval workflow: tables can require an owner or admin to approve changes
   (Approvals page with before/after, approve, reject, withdraw).
 - ⬜ PDF export, general API keys, webhooks.

@@ -191,7 +191,13 @@ def _advice(
 async def test_model(current: Manager, db: AsyncSession = Depends(get_db)) -> ModelTest:
     """Ask the model a fixed question about a made-up table, exactly like Ask AI does."""
     await enforce_rate_limit("ai_model_test", str(current.user.id), 10, 3600, fail_closed=True)
-    provider = get_llm_provider()
+    return await run_model_test(db, current, get_llm_provider())
+
+
+async def run_model_test(
+    db: AsyncSession, current: CurrentUser, provider: Any, model_label: str | None = None
+) -> ModelTest:
+    """The fixed test question against ``provider``; audited, never customer data."""
     user = build_user_message(
         SAMPLE_CONTEXT.format(today=utcnow().date().isoformat()), SAMPLE_QUESTION
     )
@@ -219,7 +225,12 @@ async def test_model(current: Manager, db: AsyncSession = Depends(get_db)) -> Mo
         action="platform.ai_test",
         status=AuditStatus.SUCCESS if cause is None else AuditStatus.FAILURE,
         actor_user_id=current.user.id,
-        details={"cause": cause, "latency_ms": latency, "expected": expected},
+        details={
+            "cause": cause,
+            "latency_ms": latency,
+            "expected": expected,
+            "model": model_label,
+        },
     )
     await db.commit()
     return ModelTest(

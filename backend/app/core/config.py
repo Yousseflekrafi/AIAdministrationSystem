@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     # "openai" means any OpenAI-compatible API (OpenAI, Mistral, OpenRouter…) via LLM_BASE_URL.
     llm_provider: Literal["ollama", "groq", "openai", "anthropic"] = "ollama"
     llm_api_key: SecretStr | None = None
+    # One key per hosted provider, for the model catalog (Groq and Anthropic side by
+    # side). LLM_API_KEY is used for LLM_PROVIDER when its own key is empty.
+    groq_api_key: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
     # Empty = the provider's default (see ``ai_base_url`` / ``ai_model``).
     llm_base_url: str | None = None
     llm_model: str | None = None
@@ -164,6 +169,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    def api_key_for(self, provider: str) -> str | None:
+        own = getattr(self, f"{provider}_api_key", None)
+        key = own or (self.llm_api_key if provider == self.llm_provider else None)
+        return key.get_secret_value() if key else None
 
     @property
     def ai_hosted(self) -> bool:

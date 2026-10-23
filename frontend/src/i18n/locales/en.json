@@ -2174,5 +2174,33 @@
     "emptyPending": "Nothing is waiting for approval.",
     "emptyDecided": "No decided changes yet.",
     "submitted": "Sent for approval. An owner or admin will review it."
+  },
+  "aiModels": {
+    "title": "AI model",
+    "description": "Choose the model that answers your team's questions. Prices are per million tokens; one question uses about 1,500.",
+    "readOnly": "The model that answers your team's questions. Owners and admins can change it.",
+    "private": "Private",
+    "default": "Default",
+    "input": "Input $/1M tokens",
+    "output": "Output $/1M tokens",
+    "per1000": "Per 1,000 questions",
+    "free": "No per-question cost",
+    "priceHint": "Prices in USD per million tokens. The cost per 1,000 questions is an estimate (≈1,500 input and 150 output tokens per question).",
+    "useDefault": "Use the platform default",
+    "saved": "AI model saved",
+    "catalogTitle": "AI models offered to companies",
+    "catalogDescription": "Hosted models (Groq, Anthropic…) and local Ollama models, each with its price. Companies pick one; API keys stay in the server's environment.",
+    "add": "Add a model",
+    "added": "Model added",
+    "label": "Name shown to companies",
+    "provider": "Provider",
+    "modelId": "Provider's model id",
+    "disabled": "Disabled",
+    "noKey": "No API key for {{provider}}",
+    "test": "Test",
+    "testOk": "Answered correctly in {{ms}} ms",
+    "makeDefault": "Make default",
+    "disable": "Disable",
+    "enable": "Enable"
   }
 }

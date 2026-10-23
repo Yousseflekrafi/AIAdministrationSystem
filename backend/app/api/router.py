@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 
 from app.ai.admin_router import router as ai_review_router
+from app.ai.catalog_router import admin_router as ai_models_admin_router
+from app.ai.catalog_router import org_router as ai_models_org_router
 from app.ai.conversations_router import router as ai_conversations_router
 from app.ai.model_admin import router as ai_model_router
 from app.ai.router import router as ai_router
@@ -56,6 +58,8 @@ api_router.include_router(saved_views_router)
 api_router.include_router(saved_views_org_router)
 api_router.include_router(scheduled_reports_router)
 api_router.include_router(approvals_router)
+api_router.include_router(ai_models_org_router)
+api_router.include_router(ai_models_admin_router)
 api_router.include_router(ai_router)
 api_router.include_router(ai_status_router)
 api_router.include_router(ai_model_router)

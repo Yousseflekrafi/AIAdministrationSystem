@@ -2174,5 +2174,33 @@
     "emptyPending": "Rien n'attend d'approbation.",
     "emptyDecided": "Aucune modification traitée pour l'instant.",
     "submitted": "Envoyé pour approbation. Un propriétaire ou un administrateur va l'examiner."
+  },
+  "aiModels": {
+    "title": "Modèle d'IA",
+    "description": "Choisissez le modèle qui répond aux questions de votre équipe. Les prix sont par million de jetons ; une question en utilise environ 1 500.",
+    "readOnly": "Le modèle qui répond aux questions de votre équipe. Les propriétaires et administrateurs peuvent le changer.",
+    "private": "Privé",
+    "default": "Par défaut",
+    "input": "Entrée $/1M jetons",
+    "output": "Sortie $/1M jetons",
+    "per1000": "Pour 1 000 questions",
+    "free": "Aucun coût par question",
+    "priceHint": "Prix en USD par million de jetons. Le coût pour 1 000 questions est une estimation (≈1 500 jetons en entrée et 150 en sortie par question).",
+    "useDefault": "Utiliser le modèle par défaut de la plateforme",
+    "saved": "Modèle d'IA enregistré",
+    "catalogTitle": "Modèles d'IA proposés aux entreprises",
+    "catalogDescription": "Modèles hébergés (Groq, Anthropic…) et modèles locaux Ollama, chacun avec son prix. Les entreprises en choisissent un ; les clés API restent dans l'environnement du serveur.",
+    "add": "Ajouter un modèle",
+    "added": "Modèle ajouté",
+    "label": "Nom affiché aux entreprises",
+    "provider": "Fournisseur",
+    "modelId": "Identifiant du modèle chez le fournisseur",
+    "disabled": "Désactivé",
+    "noKey": "Pas de clé API pour {{provider}}",
+    "test": "Tester",
+    "testOk": "Réponse correcte en {{ms}} ms",
+    "makeDefault": "Définir par défaut",
+    "disable": "Désactiver",
+    "enable": "Activer"
   }
 }
