@@ -37,6 +37,14 @@ def _cause_for_status(status: int) -> str:
     return "bad_response"
 
 
+def _json_rejected(response: httpx.Response) -> bool:
+    try:
+        error = response.json().get("error") or {}
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(error, dict) and error.get("code") == "json_validate_failed"
+
+
 def _message_for(cause: str) -> str:
     return {
         "auth_failed": "The AI provider rejected the API key.",
@@ -103,6 +111,10 @@ class _HostedProvider:
                 response = await client.post(path, json=payload)
                 if response.status_code >= 400:
                     cause = _cause_for_status(response.status_code)
+                    if response.status_code == 400 and _json_rejected(response):
+                        # Groq checks JSON mode itself and answers 400 when the model's
+                        # output isn't valid JSON: an unusable answer, worth one retry.
+                        cause = "invalid_output"
                     raise LLMError(_message_for(cause), cause)
                 data = response.json()
         except httpx.TimeoutException as exc:

@@ -18,7 +18,14 @@ from app.database_connections.engines import dispose_all_customer_engines
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    get_logger("aap").info("startup", environment=settings.environment)
+    get_logger("aap").info(
+        "startup",
+        environment=settings.environment,
+        # Which AI is used, and whether a key is set (never the key itself).
+        ai_provider=settings.llm_provider,
+        ai_model=settings.ai_model,
+        ai_key_set=bool(settings.llm_api_key) if settings.ai_hosted else None,
+    )
     yield
     await dispose_all_customer_engines()
     await dispose_engine()

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.models import AIUsageDaily
 from app.auth.dependencies import CurrentUser
 from app.core.config import get_settings
-from app.core.database import get_db
+from app.core.database import get_db, utcnow
 from app.embed.admin_router import _month_bounds
 from app.organizations.dependencies import OrgContext, require_org_permission
 from app.organizations.models import Organization
@@ -62,6 +62,9 @@ class OrgUsageReport(BaseModel):
     month: str
     totals: UsageTotals
     days: list[DayUsage]
+    # Today's questions against the company's daily cap (AI_ORG_QUESTIONS_PER_DAY).
+    questions_today: int = 0
+    daily_question_limit: int = 0
 
 
 def _sums() -> list:  # type: ignore[type-arg]
@@ -196,4 +199,14 @@ async def organization_usage(
             cost_usd=round(sum(d.cost_usd for d in days), 4),
         ),
         days=days,
+        questions_today=int(
+            await db.scalar(
+                select(func.coalesce(func.sum(AIUsageDaily.questions), 0)).where(
+                    AIUsageDaily.organization_id == ctx.organization.id,
+                    AIUsageDaily.day == utcnow().date(),
+                )
+            )
+            or 0
+        ),
+        daily_question_limit=get_settings().ai_org_questions_per_day,
     )

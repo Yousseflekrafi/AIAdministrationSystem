@@ -81,6 +81,7 @@ async def test_usage_is_recorded_and_reported(
     assert own.status_code == 200, own.text
     totals = own.json()["totals"]
     assert totals["questions"] == 3 and totals["failed"] == 1
+    assert own.json()["questions_today"] == 3 and own.json()["daily_question_limit"] == 500
     assert totals["input_tokens"] == 3000 and totals["output_tokens"] == 150
     # 3000 * 0.5 / 1e6 + 150 * 2 / 1e6
     assert totals["cost_usd"] == pytest.approx(0.0018)

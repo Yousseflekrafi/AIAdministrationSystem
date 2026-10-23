@@ -108,6 +108,17 @@ UNAVAILABLE_MESSAGES = {
 }
 
 
+FAILURE_SUMMARIES = {
+    "auth_failed": "Failed: the AI provider rejected the API key",
+    "model_not_found": "Failed: the AI model was not found",
+    "rate_limited": "Failed: the AI provider's rate limit or quota was reached",
+    "unreachable": "Failed: the AI provider could not be reached",
+    "timeout": "Failed: the AI took too long to answer",
+    "bad_response": "Failed: the AI provider returned an error",
+    "invalid_output": "Failed: the AI's answer could not be understood",
+}
+
+
 def _details(
     ctx: DataContext, question: str, intent: StructuredIntent | None, extra: dict[str, Any]
 ) -> dict[str, Any]:
@@ -213,7 +224,10 @@ def build_ai_router(prefix: str, dependency: DataContextDependency) -> APIRouter
                 result_kind="error",
                 status=AuditStatus.FAILURE,
                 flags=list(safety.flags),
-                summary=reason,
+                summary=FAILURE_SUMMARIES.get(
+                    cause if reason == "model_unavailable" else reason,
+                    FAILURE_SUMMARIES["bad_response"],
+                ),
             )
             # Tokens spent on unusable answers still count towards the limits.
             await record_usage(

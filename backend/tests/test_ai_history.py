@@ -166,7 +166,9 @@ async def test_model_failures_are_kept_too(
     async with get_sessionmaker()() as db:
         row = await db.scalar(select(AIInteraction))
     assert (
-        row is not None and row.result_kind == "error" and row.result_summary == "model_unavailable"
+        row is not None
+        and row.result_kind == "error"
+        and (row.result_summary or "").startswith("Failed:")
     )
 
 

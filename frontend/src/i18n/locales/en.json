@@ -2029,11 +2029,17 @@
     "ai": {
       "questions": "Questions",
       "failed": "Failed",
-      "tokens": "Tokens"
+      "tokens": "Tokens",
+      "answered": "Answered"
     },
     "aiEmpty": "No AI questions yet this month.",
-    "aiChart": "AI questions per day this month",
-    "changed": "Plan changed"
+    "aiChart": "Questions per day",
+    "changed": "Plan changed",
+    "aiDay_one": "{{day}}: {{count}} question ({{failed}} failed)",
+    "aiDay_other": "{{day}}: {{count}} questions ({{failed}} failed)",
+    "aiChartSummary": "{{count}} questions over {{days}} days this month",
+    "aiToday": "Questions today",
+    "aiTodayValue": "{{used}} of {{limit}} (resets at midnight UTC)"
   },
   "dataAlerts": {
     "button": "Alerts",

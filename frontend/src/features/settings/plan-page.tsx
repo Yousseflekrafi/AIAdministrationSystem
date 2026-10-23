@@ -13,10 +13,14 @@ import { api } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+import { type AIDay, AIUsageChart } from './ai-usage-chart'
+
 interface OrgAIUsage {
   month: string
   totals: { questions: number; failed: number; input_tokens: number; output_tokens: number }
-  days: { day: string; questions: number }[]
+  days: AIDay[]
+  questions_today: number
+  daily_question_limit: number
 }
 
 function Meter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
@@ -61,7 +65,6 @@ export function PlanPage() {
       api<OrgAIUsage>(`/organizations/${organization?.id ?? ''}/ai-usage`, { signal }),
     enabled: Boolean(organization?.id) && canSeeAI,
   })
-  const max = Math.max(1, ...(ai.data?.days.map((d) => d.questions) ?? [1]))
 
   return (
     <>
@@ -131,23 +134,34 @@ export function PlanPage() {
                       </div>
                     ))}
                   </dl>
+                  <div className="grid gap-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span>{t('plan.aiToday')}</span>
+                      <span className="text-muted-foreground tabular-nums">
+                        {t('plan.aiTodayValue', {
+                          used: formatNumber(ai.data.questions_today),
+                          limit: formatNumber(ai.data.daily_question_limit),
+                        })}
+                      </span>
+                    </div>
+                    <div className="bg-muted h-1.5 overflow-hidden rounded-full">
+                      <div
+                        className={cn(
+                          'h-full rounded-full',
+                          ai.data.questions_today >= ai.data.daily_question_limit
+                            ? 'bg-destructive'
+                            : 'bg-primary',
+                        )}
+                        style={{
+                          width: `${Math.min(100, (ai.data.questions_today / Math.max(1, ai.data.daily_question_limit)) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
                   {ai.data.days.length === 0 ? (
                     <p className="text-muted-foreground text-sm">{t('plan.aiEmpty')}</p>
                   ) : (
-                    <div
-                      className="flex h-32 items-end gap-1"
-                      role="img"
-                      aria-label={t('plan.aiChart')}
-                    >
-                      {ai.data.days.map((d) => (
-                        <div
-                          key={d.day}
-                          className="bg-primary/80 hover:bg-primary min-w-1 flex-1 rounded-t"
-                          style={{ height: `${Math.max(4, (d.questions / max) * 100)}%` }}
-                          title={`${d.day}: ${d.questions}`}
-                        />
-                      ))}
-                    </div>
+                    <AIUsageChart month={ai.data.month} days={ai.data.days} />
                   )}
                 </>
               )}

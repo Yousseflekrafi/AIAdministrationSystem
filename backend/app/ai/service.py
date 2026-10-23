@@ -15,7 +15,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.ai.base import LLMProvider
+from app.ai.base import LLMError, LLMProvider
 from app.ai.context import AIContext, FieldContext, ResourceContext
 from app.ai.intent import IntentType, StructuredIntent, intent_json_schema
 from app.ai.parser import IntentParseError, parse_intent
@@ -153,32 +153,43 @@ def build_context(
 async def interpret(provider: LLMProvider, context: AIContext, question: str) -> Interpretation:
     """Ask the model; one retry with the validation problem if the output is unusable."""
     user = build_user_message(context.render(), question)
-    response = await provider.generate_json(
-        system=INTENT_SYSTEM_PROMPT, user=user, json_schema=intent_json_schema()
+    latency, tokens_in, tokens_out = 0.0, 0, 0
+    try:
+        response = await provider.generate_json(
+            system=INTENT_SYSTEM_PROMPT, user=user, json_schema=intent_json_schema()
+        )
+        latency = response.latency_ms
+        tokens_in, tokens_out = response.input_tokens, response.output_tokens
+        return Interpretation(
+            parse_intent(response.content), latency, response.model, tokens_in, tokens_out
+        )
+    except LLMError as exc:
+        if exc.cause != "invalid_output":
+            raise
+        first: Exception = IntentParseError("the answer was not valid JSON")
+    except IntentParseError as exc:
+        first = exc
+    retry = (
+        f"{user}\n\nYour previous answer was rejected ({first}). "
+        "Answer again with one JSON object that matches the schema."
     )
-    latency = response.latency_ms
-    tokens_in, tokens_out = response.input_tokens, response.output_tokens
+    try:
+        response = await provider.generate_json(
+            system=INTENT_SYSTEM_PROMPT, user=retry, json_schema=intent_json_schema()
+        )
+    except LLMError as exc:
+        if exc.cause != "invalid_output":
+            raise
+        raise AIInvalidOutputError(str(exc), tokens_in, tokens_out) from exc
+    latency += response.latency_ms
+    tokens_in += response.input_tokens
+    tokens_out += response.output_tokens
     try:
         return Interpretation(
             parse_intent(response.content), latency, response.model, tokens_in, tokens_out
         )
-    except IntentParseError as first:
-        retry = (
-            f"{user}\n\nYour previous answer was rejected ({first}). "
-            "Answer again with one JSON object that matches the schema."
-        )
-        response = await provider.generate_json(
-            system=INTENT_SYSTEM_PROMPT, user=retry, json_schema=intent_json_schema()
-        )
-        latency += response.latency_ms
-        tokens_in += response.input_tokens
-        tokens_out += response.output_tokens
-        try:
-            return Interpretation(
-                parse_intent(response.content), latency, response.model, tokens_in, tokens_out
-            )
-        except IntentParseError as exc:
-            raise AIInvalidOutputError(str(exc), tokens_in, tokens_out) from exc
+    except IntentParseError as exc:
+        raise AIInvalidOutputError(str(exc), tokens_in, tokens_out) from exc
 
 
 def _matches_resource(intent: StructuredIntent, access: ResourceAccess) -> bool:

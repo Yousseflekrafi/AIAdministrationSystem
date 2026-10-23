@@ -204,3 +204,30 @@ async def test_back_office_status_for_a_hosted_provider(
     assert result["cause"] == "auth_failed" and result["advice"] == ["check_api_key"]
     # Downloading is Ollama only.
     assert (await client.post("/api/v1/admin/ai/model/pull", headers=headers)).status_code == 409
+
+
+async def test_groq_json_validation_failure_is_retried() -> None:
+    """Groq answers 400 ``json_validate_failed`` when the model's JSON is invalid: retried."""
+    from app.ai.context import AIContext
+    from app.ai.service import interpret
+
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            error = {"code": "json_validate_failed", "message": "Failed to generate JSON"}
+            return httpx.Response(400, json={"error": error})
+        content = json.dumps(GOOD)
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    context = AIContext(project_name="Shop", resources=(), today="2026-10-23")
+    result = await interpret(groq(handler), context, "orders per status")
+    assert result.intent.group_by == "status" and len(calls) == 2
+
+    def other_400(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"code": "invalid_request"}})
+
+    with pytest.raises(LLMError) as caught:
+        await interpret(groq(other_400), context, "orders per status")
+    assert caught.value.cause == "bad_response"

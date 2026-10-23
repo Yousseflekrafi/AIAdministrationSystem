@@ -5,6 +5,7 @@ a production deployment with the insecure development defaults.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -24,8 +25,16 @@ HOSTED_AI_DEFAULTS: dict[str, tuple[str, str]] = {
 }
 
 
+REPO_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # The repository's .env (what .env.example describes) and, overriding it, a .env in
+    # the current directory: the backend reads the same file whether it is started from
+    # the repository root or from backend/. Real environment variables win over both.
+    model_config = SettingsConfigDict(
+        env_file=(REPO_ENV_FILE, ".env"), env_file_encoding="utf-8", extra="ignore"
+    )
 
     environment: Literal["development", "test", "production"] = "development"
     app_name: str = "AAP"

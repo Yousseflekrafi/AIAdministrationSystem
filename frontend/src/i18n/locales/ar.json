@@ -2029,11 +2029,17 @@
     "ai": {
       "questions": "الأسئلة",
       "failed": "الفاشلة",
-      "tokens": "الرموز"
+      "tokens": "الرموز",
+      "answered": "تمت الإجابة"
     },
     "aiEmpty": "لا توجد أسئلة للذكاء الاصطناعي هذا الشهر بعد.",
-    "aiChart": "أسئلة الذكاء الاصطناعي يوميًا هذا الشهر",
-    "changed": "تم تغيير الخطة"
+    "aiChart": "الأسئلة يوميًا",
+    "changed": "تم تغيير الخطة",
+    "aiDay_one": "{{day}}: سؤال واحد ({{failed}} فشل)",
+    "aiDay_other": "{{day}}: {{count}} أسئلة ({{failed}} فشل)",
+    "aiChartSummary": "{{count}} أسئلة خلال {{days}} أيام هذا الشهر",
+    "aiToday": "أسئلة اليوم",
+    "aiTodayValue": "{{used}} من {{limit}} (يُعاد التعيين عند منتصف الليل UTC)"
   },
   "dataAlerts": {
     "button": "التنبيهات",

@@ -2029,11 +2029,17 @@
     "ai": {
       "questions": "Questions",
       "failed": "Échecs",
-      "tokens": "Jetons"
+      "tokens": "Jetons",
+      "answered": "Répondues"
     },
     "aiEmpty": "Aucune question à l’IA ce mois-ci.",
-    "aiChart": "Questions à l’IA par jour ce mois-ci",
-    "changed": "Offre modifiée"
+    "aiChart": "Questions par jour",
+    "changed": "Offre modifiée",
+    "aiDay_one": "{{day}} : {{count}} question ({{failed}} en échec)",
+    "aiDay_other": "{{day}} : {{count}} questions ({{failed}} en échec)",
+    "aiChartSummary": "{{count}} questions sur {{days}} jours ce mois-ci",
+    "aiToday": "Questions aujourd'hui",
+    "aiTodayValue": "{{used}} sur {{limit}} (remise à zéro à minuit UTC)"
   },
   "dataAlerts": {
     "button": "Alertes",
