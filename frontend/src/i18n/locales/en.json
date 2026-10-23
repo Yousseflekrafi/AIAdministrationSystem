@@ -1713,7 +1713,9 @@
       "model": "Model {{model}} available",
       "noModel": "Model {{model}} not found",
       "noModelHint": "Check LLM_MODEL against the provider's list of models.",
-      "settings": "Timeout {{timeout}} s"
+      "settings": "Timeout {{timeout}} s",
+      "available": "Models your key can use:",
+      "availableHint": "Put one in .env as LLM_MODEL=<name>, then restart the backend."
     }
   },
   "drill": {

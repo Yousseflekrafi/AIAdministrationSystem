@@ -690,6 +690,7 @@ export interface AIModelStatus {
   version: string | null
   installed: { name: string; size: number | null }[]
   model_installed: boolean
+  available_models?: string[]
   model_loaded: boolean
   pull: AIModelPull
 }

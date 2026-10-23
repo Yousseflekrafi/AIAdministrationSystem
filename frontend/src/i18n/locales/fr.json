@@ -1713,7 +1713,9 @@
       "model": "Modèle {{model}} disponible",
       "noModel": "Modèle {{model}} introuvable",
       "noModelHint": "Vérifiez LLM_MODEL dans la liste des modèles du fournisseur.",
-      "settings": "Délai {{timeout}} s"
+      "settings": "Délai {{timeout}} s",
+      "available": "Modèles disponibles avec votre clé :",
+      "availableHint": "Indiquez-en un dans .env avec LLM_MODEL=<nom>, puis redémarrez le backend."
     }
   },
   "drill": {

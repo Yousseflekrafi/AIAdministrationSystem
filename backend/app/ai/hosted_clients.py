@@ -195,7 +195,7 @@ class OpenAICompatibleProvider(_HostedProvider):
     ) -> LLMResponse:
         # JSON mode is the widely supported subset; the prompt lists the keys and
         # ``parse_intent`` validates the result strictly.
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.model,
             "temperature": 0,
             "max_tokens": MAX_OUTPUT_TOKENS,
@@ -205,6 +205,11 @@ class OpenAICompatibleProvider(_HostedProvider):
                 {"role": "user", "content": user},
             ],
         }
+        if "gpt-oss" in self.model:
+            # Reasoning models think before answering and those tokens count towards
+            # max_tokens: keep the thinking short and leave room for the JSON.
+            payload["reasoning_effort"] = "low"
+            payload["max_tokens"] = MAX_OUTPUT_TOKENS * 2
         data, latency_ms = await self._post("/chat/completions", payload)
         try:
             content = data["choices"][0]["message"]["content"]

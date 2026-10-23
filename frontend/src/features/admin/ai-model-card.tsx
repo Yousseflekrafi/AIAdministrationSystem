@@ -97,6 +97,21 @@ export function AIModelCard() {
                   hint={s.model_installed ? undefined : t('aiModel.hosted.noModelHint')}
                 />
                 <Check ok label={t('aiModel.hosted.settings', { timeout: s.timeout_seconds })} />
+                {!s.model_installed && (s.available_models?.length ?? 0) > 0 && (
+                  <li className="text-sm sm:col-span-2">
+                    <p className="mb-1.5">{t('aiModel.hosted.available')}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {s.available_models?.map((m) => (
+                        <code key={m} className="bg-muted rounded px-1.5 py-0.5 text-xs">
+                          {m}
+                        </code>
+                      ))}
+                    </div>
+                    <p className="text-muted-foreground mt-1.5 text-xs">
+                      {t('aiModel.hosted.availableHint')}
+                    </p>
+                  </li>
+                )}
               </ul>
             ) : (
               <ul className="grid gap-2 sm:grid-cols-2">

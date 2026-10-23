@@ -19,7 +19,8 @@ INSECURE_DEV_ENCRYPTION_KEY = "ZGV2LWluc2VjdXJlLWVuY3J5cHRpb24ta2V5LTEyMzQ="
 # Hosted AI providers: (API base URL, default model). Override with LLM_BASE_URL / LLM_MODEL;
 # model names change over time, so check the provider's model list.
 HOSTED_AI_DEFAULTS: dict[str, tuple[str, str]] = {
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    # Groq retired llama-3.3-70b-versatile on 2026-08-16 (free and developer tiers).
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
     "anthropic": ("https://api.anthropic.com", "claude-haiku-5-5"),
 }

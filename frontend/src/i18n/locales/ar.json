@@ -1713,7 +1713,9 @@
       "model": "النموذج {{model}} متاح",
       "noModel": "النموذج {{model}} غير موجود",
       "noModelHint": "تحقق من LLM_MODEL في قائمة نماذج المزوّد.",
-      "settings": "المهلة {{timeout}} ث"
+      "settings": "المهلة {{timeout}} ث",
+      "available": "النماذج المتاحة لمفتاحك:",
+      "availableHint": "ضع أحدها في ‎.env كـ LLM_MODEL=<الاسم> ثم أعد تشغيل الخادم."
     }
   },
   "drill": {

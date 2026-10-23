@@ -80,6 +80,8 @@ class ModelStatus(BaseModel):
     installed: list[dict[str, Any]]
     model_installed: bool
     model_loaded: bool
+    # Hosted only: the chat models this key can use (to pick LLM_MODEL from).
+    available_models: list[str] = []
     pull: PullState
 
 
@@ -100,6 +102,14 @@ _pull_task: asyncio.Task[None] | None = None
 def _provider() -> OllamaProvider | None:
     provider = get_llm_provider()
     return provider if isinstance(provider, OllamaProvider) else None
+
+
+def _non_chat(model: str) -> bool:
+    """Speech, embedding, moderation and image models can't answer questions."""
+    lowered = model.lower()
+    return any(
+        k in lowered for k in ("whisper", "tts", "embed", "guard", "moderation", "dall-e", "image")
+    )
 
 
 def _same_model(installed: str, wanted: str) -> bool:
@@ -133,6 +143,7 @@ async def model_status(_: Reader) -> ModelStatus:
             installed=[],
             model_installed=available,
             model_loaded=available,
+            available_models=sorted(m for m in models if m and not _non_chat(m))[:60],
             pull=_pull,
         )
     provider = _provider()

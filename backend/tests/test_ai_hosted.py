@@ -162,7 +162,7 @@ def test_production_requires_the_api_key() -> None:
     with pytest.raises(ValueError, match="LLM_API_KEY is required"):
         Settings(**secure, llm_provider="groq")  # type: ignore[arg-type]
     ok = Settings(**secure, llm_provider="groq", llm_api_key=KEY)  # type: ignore[arg-type]
-    assert ok.ai_model == "llama-3.3-70b-versatile"
+    assert ok.ai_model == "openai/gpt-oss-120b"
     assert ok.ai_base_url == "https://api.groq.com/openai/v1"
     # The key never appears when settings are printed or logged.
     assert KEY not in repr(ok) and KEY not in str(ok.model_dump())
@@ -231,3 +231,43 @@ async def test_groq_json_validation_failure_is_retried() -> None:
     with pytest.raises(LLMError) as caught:
         await interpret(groq(other_400), context, "orders per status")
     assert caught.value.cause == "bad_response"
+
+
+async def test_retired_model_lists_the_models_the_key_can_use(
+    client: httpx.AsyncClient, outbox: list[SentEmail], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await register(client, "customer@shop.example.com")
+    headers = await make_staff(client, "superadmin@aap.example.com", PlatformRole.SUPER_ADMIN)
+    settings = get_settings()
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+    monkeypatch.setattr(settings, "llm_model", "llama-3.3-70b-versatile")
+    listed = ["openai/gpt-oss-120b", "whisper-large-v3", "qwen/qwen3.6-27b"]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"id": m} for m in listed]})
+
+    monkeypatch.setattr("app.ai.model_admin.get_llm_provider", lambda: groq(handler))
+    status = (await client.get("/api/v1/admin/ai/model", headers=headers)).json()
+    assert not status["model_installed"]
+    # Speech models can't answer questions: left out.
+    assert status["available_models"] == ["openai/gpt-oss-120b", "qwen/qwen3.6-27b"]
+
+
+async def test_reasoning_models_think_briefly() -> None:
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.content))
+        content = json.dumps(GOOD)
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    provider = OpenAICompatibleProvider(
+        name="groq",
+        base_url="https://api.groq.example/openai/v1",
+        api_key=KEY,
+        model="openai/gpt-oss-120b",
+        timeout_seconds=5,
+        transport=httpx.MockTransport(handler),
+    )
+    await provider.generate_json(system="rules", user="question")
+    assert seen["reasoning_effort"] == "low" and seen["max_tokens"] == 2048
