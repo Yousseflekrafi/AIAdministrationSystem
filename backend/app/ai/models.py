@@ -109,12 +109,14 @@ class AIUsageDaily(UUIDPrimaryKeyMixin, Base):
     """
 
     __tablename__ = "ai_usage_daily"
-    __table_args__ = (UniqueConstraint("organization_id", "day"),)
+    __table_args__ = (UniqueConstraint("organization_id", "day", "model"),)
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("organizations.id", ondelete="CASCADE"), index=True
     )
     day: Mapped[date] = mapped_column(Date, index=True)
+    # Which catalog model answered ("provider:model"); "" for usage before the catalog.
+    model: Mapped[str] = mapped_column(String(250), default="", server_default="")
     questions: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     failed: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     input_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")

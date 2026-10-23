@@ -2206,5 +2206,39 @@
     "makeDefault": "Définir par défaut",
     "disable": "Désactiver",
     "enable": "Activer"
+  },
+  "aiCosts": {
+    "nav": "Coûts IA",
+    "title": "Coûts IA",
+    "description": "Quelles entreprises utilisent l'IA, avec quel modèle, et ce que cela coûte ce mois-ci : le montant à prévoir sur les factures de vos fournisseurs d'IA.",
+    "kpi": {
+      "cost": "Coût estimé ce mois-ci",
+      "costHint": "Au prix de chaque modèle du catalogue",
+      "companies": "Entreprises utilisant l'IA",
+      "companiesHint": "Au moins une question ce mois-ci",
+      "questions": "Questions",
+      "failed_one": "{{count}} en échec",
+      "failed_other": "{{count}} en échec",
+      "tokens": "Jetons"
+    },
+    "noPrices": "Certains modèles hébergés n'ont pas encore de prix : leur coût s'affiche à 0 $. Renseignez les prix dans Système → Modèles d'IA proposés aux entreprises.",
+    "byModel": "Par modèle",
+    "byModelHint": "Ce que chaque modèle a coûté ce mois-ci et combien d'entreprises l'ont utilisé.",
+    "total": "Total",
+    "companies": "Entreprises",
+    "companiesHint": "Toutes les entreprises, leur modèle actuel, leur usage et leur coût ce mois-ci.",
+    "onlyUsing": "Seulement les entreprises qui utilisent l'IA",
+    "search": "Rechercher une entreprise",
+    "noMatch": "Aucune entreprise ne correspond.",
+    "col": {
+      "model": "Modèle",
+      "companies": "Entreprises",
+      "questions": "Questions",
+      "tokens": "Jetons",
+      "cost": "Coût",
+      "company": "Entreprise",
+      "currentModel": "Modèle actuel",
+      "modelsUsed": "Modèles utilisés ce mois-ci"
+    }
   }
 }

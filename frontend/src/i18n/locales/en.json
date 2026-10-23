@@ -2206,5 +2206,39 @@
     "makeDefault": "Make default",
     "disable": "Disable",
     "enable": "Enable"
+  },
+  "aiCosts": {
+    "nav": "AI costs",
+    "title": "AI costs",
+    "description": "Which companies use the AI, with which model, and what it costs this month: the amount to expect on your AI providers' bills.",
+    "kpi": {
+      "cost": "Estimated cost this month",
+      "costHint": "At each model's price in the catalog",
+      "companies": "Companies using AI",
+      "companiesHint": "Asked at least one question this month",
+      "questions": "Questions",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "tokens": "Tokens"
+    },
+    "noPrices": "Some hosted models have no price yet, so their cost shows as $0. Set prices in System → AI models offered to companies.",
+    "byModel": "By model",
+    "byModelHint": "What each model cost this month, and how many companies used it.",
+    "total": "Total",
+    "companies": "Companies",
+    "companiesHint": "Every company, its current model and this month's usage and cost.",
+    "onlyUsing": "Only companies using AI",
+    "search": "Search a company",
+    "noMatch": "No company matches.",
+    "col": {
+      "model": "Model",
+      "companies": "Companies",
+      "questions": "Questions",
+      "tokens": "Tokens",
+      "cost": "Cost",
+      "company": "Company",
+      "currentModel": "Current model",
+      "modelsUsed": "Models used this month"
+    }
   }
 }

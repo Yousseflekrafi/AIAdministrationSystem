@@ -172,6 +172,10 @@ export const routes: RouteObject[] = [
       { path: 'inbox', lazy: page(() => import('@/features/admin/inbox-page'), 'InboxPage') },
       { path: 'ai', lazy: page(() => import('@/features/admin/ai-review-page'), 'AIReviewPage') },
       {
+        path: 'ai-costs',
+        lazy: page(() => import('@/features/admin/ai-costs-page'), 'AICostsPage'),
+      },
+      {
         path: 'embeds',
         lazy: page(() => import('@/features/admin/embed-billing-page'), 'EmbedBillingPage'),
       },

@@ -13,6 +13,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.catalog import ensure_catalog
+from app.ai.catalog_models import AIModel
 from app.ai.models import AIUsageDaily
 from app.auth.dependencies import CurrentUser
 from app.core.config import get_settings
@@ -40,17 +42,33 @@ class UsageTotals(BaseModel):
     cost_usd: float = 0.0
 
 
+class ModelPart(UsageTotals):
+    model: str  # "provider:model" ("" = before the model catalog)
+    label: str
+
+
 class OrgUsageRow(UsageTotals):
     organization_id: uuid.UUID
     organization_name: str
+    # The model the company uses now (its choice, or the platform default).
+    current_model: str | None
+    follows_default: bool
+    models: list[ModelPart]
+
+
+class ModelUsageRow(ModelPart):
+    provider: str
+    companies: int
 
 
 class AdminUsageReport(BaseModel):
     month: str
-    provider: str
-    model: str
     priced: bool
     totals: UsageTotals
+    companies_total: int
+    companies_using: int
+    by_model: list[ModelUsageRow]
+    # Every company, the ones that used AI this month first.
     rows: list[OrgUsageRow]
 
 
@@ -87,35 +105,73 @@ def _totals(q: int, f: int, i: int, o: int, c: Decimal) -> dict[str, int | float
     }
 
 
+def _add(target: UsageTotals, part: UsageTotals) -> None:
+    target.questions += part.questions
+    target.failed += part.failed
+    target.input_tokens += part.input_tokens
+    target.output_tokens += part.output_tokens
+    target.cost_usd = round(target.cost_usd + part.cost_usd, 4)
+
+
 async def admin_report(db: AsyncSession, month: str | None) -> AdminUsageReport:
+    """Every company with its current model, and this month's usage and cost per model."""
     label, start, end = _month_bounds(month)
-    rows = (
+    await ensure_catalog(db)
+    catalog = (await db.scalars(select(AIModel))).all()
+    labels = {f"{m.provider}:{m.model}": m.label for m in catalog}
+    by_id = {m.id: m for m in catalog}
+    default = next((m for m in catalog if m.is_default and m.enabled), None)
+
+    def model_label(key: str) -> str:
+        return labels.get(key) or key or "Before the model catalog"
+
+    usage = (
         await db.execute(
-            select(Organization.id, Organization.name, *_sums())
-            .join(AIUsageDaily, AIUsageDaily.organization_id == Organization.id)
+            select(AIUsageDaily.organization_id, AIUsageDaily.model, *_sums())
             .where(AIUsageDaily.day >= start.date(), AIUsageDaily.day < end.date())
-            .group_by(Organization.id, Organization.name)
-            .order_by(func.sum(AIUsageDaily.questions).desc(), Organization.name)
+            .group_by(AIUsageDaily.organization_id, AIUsageDaily.model)
         )
     ).all()
-    out = [
-        OrgUsageRow(organization_id=r[0], organization_name=r[1], **_totals(*r[2:])) for r in rows
-    ]
-    totals = UsageTotals(
-        questions=sum(r.questions for r in out),
-        failed=sum(r.failed for r in out),
-        input_tokens=sum(r.input_tokens for r in out),
-        output_tokens=sum(r.output_tokens for r in out),
-        cost_usd=round(sum(r.cost_usd for r in out), 4),
-    )
-    settings = get_settings()
+    parts: dict[uuid.UUID, list[ModelPart]] = {}
+    models: dict[str, ModelUsageRow] = {}
+    for org_id, key, *sums in usage:
+        part = ModelPart(model=key, label=model_label(key), **_totals(*sums))
+        parts.setdefault(org_id, []).append(part)
+        summary = models.setdefault(
+            key,
+            ModelUsageRow(model=key, label=part.label, provider=key.split(":", 1)[0], companies=0),
+        )
+        summary.companies += 1
+        _add(summary, part)
+
+    rows: list[OrgUsageRow] = []
+    for org_id, name, chosen_id in (
+        await db.execute(select(Organization.id, Organization.name, Organization.ai_model_id))
+    ).all():
+        chosen = by_id.get(chosen_id) if chosen_id else None
+        current = chosen if chosen is not None and chosen.enabled else default
+        company = OrgUsageRow(
+            organization_id=org_id,
+            organization_name=name,
+            current_model=current.label if current else None,
+            follows_default=current is default,
+            models=sorted(parts.get(org_id, []), key=lambda p: -p.cost_usd),
+        )
+        for part in company.models:
+            _add(company, part)
+        rows.append(company)
+    rows.sort(key=lambda r: (-r.cost_usd, -r.questions, r.organization_name.lower()))
+    totals = UsageTotals()
+    for r in rows:
+        _add(totals, r)
     return AdminUsageReport(
         month=label,
-        provider=settings.llm_provider,
-        model=settings.ai_model,
-        priced=bool(settings.llm_price_input_per_mtok or settings.llm_price_output_per_mtok),
+        priced=any(m.price_input_per_mtok or m.price_output_per_mtok for m in catalog),
         totals=totals,
-        rows=out,
+        companies_total=len(rows),
+        companies_using=sum(1 for r in rows if r.questions),
+        by_model=sorted(models.values(), key=lambda m: (-m.cost_usd, -m.questions)),
+        rows=rows,
     )
 
 
@@ -137,6 +193,8 @@ async def admin_usage_csv(
         [
             "month",
             "organization",
+            "current_model",
+            "model_used",
             "questions",
             "failed",
             "input_tokens",
@@ -145,17 +203,22 @@ async def admin_usage_csv(
         ]
     )
     for r in report.rows:
-        writer.writerow(
-            [
-                report.month,
-                safe_cell(r.organization_name),
-                r.questions,
-                r.failed,
-                r.input_tokens,
-                r.output_tokens,
-                f"{r.cost_usd:.4f}",
-            ]
-        )
+        lines: list[ModelPart | None] = list(r.models) or [None]
+        for part in lines:
+            line = part or UsageTotals()
+            writer.writerow(
+                [
+                    report.month,
+                    safe_cell(r.organization_name),
+                    safe_cell(r.current_model or ""),
+                    safe_cell(part.label if part else ""),
+                    line.questions,
+                    line.failed,
+                    line.input_tokens,
+                    line.output_tokens,
+                    f"{line.cost_usd:.4f}",
+                ]
+            )
     return Response(
         content=("﻿" + buffer.getvalue()).encode("utf-8"),
         media_type="text/csv; charset=utf-8",
@@ -172,23 +235,18 @@ async def organization_usage(
     """This company's AI usage by day (owners and admins)."""
     label, start, end = _month_bounds(month)
     rows = (
-        await db.scalars(
-            select(AIUsageDaily)
+        await db.execute(
+            select(AIUsageDaily.day, *_sums())
             .where(
                 AIUsageDaily.organization_id == ctx.organization.id,
                 AIUsageDaily.day >= start.date(),
                 AIUsageDaily.day < end.date(),
             )
+            .group_by(AIUsageDaily.day)
             .order_by(AIUsageDaily.day)
         )
     ).all()
-    days = [
-        DayUsage(
-            day=r.day,
-            **_totals(r.questions, r.failed, r.input_tokens, r.output_tokens, r.cost_usd),
-        )
-        for r in rows
-    ]
+    days = [DayUsage(day=r[0], **_totals(*r[1:])) for r in rows]
     return OrgUsageReport(
         month=label,
         totals=UsageTotals(

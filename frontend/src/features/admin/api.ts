@@ -513,13 +513,27 @@ export interface AIUsageTotals {
   cost_usd: number
 }
 
+export interface AIModelPart extends AIUsageTotals {
+  model: string
+  label: string
+}
+
+export interface AIUsageCompany extends AIUsageTotals {
+  organization_id: string
+  organization_name: string
+  current_model: string | null
+  follows_default: boolean
+  models: AIModelPart[]
+}
+
 export interface AIUsageReport {
   month: string
-  provider: string
-  model: string
   priced: boolean
   totals: AIUsageTotals
-  rows: (AIUsageTotals & { organization_id: string; organization_name: string })[]
+  companies_total: number
+  companies_using: number
+  by_model: (AIModelPart & { provider: string; companies: number })[]
+  rows: AIUsageCompany[]
 }
 
 export function useAIUsage(month: string) {

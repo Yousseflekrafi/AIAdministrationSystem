@@ -194,3 +194,47 @@ async def test_local_models_skip_the_platform_dollar_cap(
     )
     assert (await ask(client, tenant)).status_code == 200
     assert (await ask(client, tenant)).status_code == 200  # over the hosted cap: still fine
+
+
+async def test_staff_see_every_company_with_its_model_and_cost(
+    client: httpx.AsyncClient, tenant: Tenant, recorder: Recorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+    monkeypatch.setattr(settings, "llm_price_input_per_mtok", 1.0)
+    monkeypatch.setattr(settings, "llm_price_output_per_mtok", 2.0)
+    other = await build_tenant(client, "globex")
+    staff = await make_staff(client, "superadmin@aap.example.com", PlatformRole.SUPER_ADMIN)
+    # Acme asks once with the default (Groq), then switches to Ollama and asks again.
+    assert (await ask(client, tenant)).status_code == 200
+    listed = (await client.get(choice_url(tenant), headers=tenant.headers["owner"])).json()
+    ollama = next(m for m in listed["models"] if m["provider"] == "ollama")
+    await client.put(
+        choice_url(tenant), headers=tenant.headers["owner"], json={"model_id": ollama["id"]}
+    )
+    assert (await ask(client, tenant)).status_code == 200
+
+    report = (await client.get("/api/v1/admin/ai/usage", headers=staff)).json()
+    assert report["companies_total"] == 2 and report["companies_using"] == 1
+    acme, globex = report["rows"]
+    assert acme["organization_id"] == tenant.org_id
+    assert acme["current_model"].startswith("Ollama") and not acme["follows_default"]
+    # 1M input at $1 + 100k output at $2 = $1.20 on Groq; Ollama is free.
+    assert acme["cost_usd"] == pytest.approx(1.2) and acme["questions"] == 2
+    assert {p["label"].split(" ")[0]: p["cost_usd"] for p in acme["models"]} == {
+        "Groq": pytest.approx(1.2),
+        "Ollama": 0,
+    }
+    # A company that never asked is listed too, with the default model.
+    assert globex["organization_id"] == other.org_id and globex["questions"] == 0
+    assert globex["current_model"].startswith("Groq") and globex["follows_default"]
+    by_model = {m["provider"]: m for m in report["by_model"]}
+    assert by_model["groq"]["companies"] == 1 and by_model["groq"]["cost_usd"] == pytest.approx(1.2)
+    assert report["totals"]["cost_usd"] == pytest.approx(1.2)
+    # The CSV has one line per company and model.
+    lines = (
+        (await client.get("/api/v1/admin/ai/usage.csv", headers=staff))
+        .content.decode("utf-8-sig")
+        .splitlines()
+    )
+    assert len(lines) == 1 + 2 + 1  # header, Acme x 2 models, Globex

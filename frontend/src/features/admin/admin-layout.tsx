@@ -1,4 +1,5 @@
 import {
+  Coins,
   Archive,
   ArrowLeft,
   Bot,
@@ -46,6 +47,12 @@ const NAV: {
   { to: '/admin/messages', key: 'nav.messages', icon: MessagesSquare },
   { to: '/admin/inbox', key: 'inbox.nav', icon: Inbox, permission: 'platform.contact.manage' },
   { to: '/admin/ai', key: 'aiReview.nav', icon: Bot, permission: 'platform.ai.review' },
+  {
+    to: '/admin/ai-costs',
+    key: 'aiCosts.nav',
+    icon: Coins,
+    permission: 'platform.billing.read',
+  },
   {
     to: '/admin/embeds',
     key: 'billing.nav',

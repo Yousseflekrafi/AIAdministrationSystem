@@ -38,6 +38,7 @@ async def record_usage(
         "id": uuid.uuid4(),
         "organization_id": organization_id,
         "day": utcnow().date(),
+        "model": f"{model.provider}:{model.model}" if model else "",
         "questions": 1,
         "failed": int(failed),
         "input_tokens": input_tokens,
@@ -46,7 +47,7 @@ async def record_usage(
     }
     stmt = insert(AIUsageDaily).values(**values)
     stmt = stmt.on_conflict_do_update(
-        index_elements=[AIUsageDaily.organization_id, AIUsageDaily.day],
+        index_elements=[AIUsageDaily.organization_id, AIUsageDaily.day, AIUsageDaily.model],
         set_={
             "questions": AIUsageDaily.questions + 1,
             "failed": AIUsageDaily.failed + int(failed),

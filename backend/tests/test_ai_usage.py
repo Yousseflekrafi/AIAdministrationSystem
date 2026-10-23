@@ -102,7 +102,7 @@ async def test_usage_is_recorded_and_reported(
     csv = await client.get("/api/v1/admin/ai/usage.csv", headers=staff)
     assert csv.status_code == 200 and "text/csv" in csv.headers["content-type"]
     lines = csv.content.decode("utf-8-sig").splitlines()
-    assert lines[0].startswith("month,organization,questions")
+    assert lines[0].startswith("month,organization,current_model,model_used,questions")
     assert ",3,1,3000,150,0.0018" in lines[1]
     # Customers can't read the platform report.
     assert (

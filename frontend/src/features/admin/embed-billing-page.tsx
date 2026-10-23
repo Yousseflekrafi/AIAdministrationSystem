@@ -1,13 +1,4 @@
-import {
-  Activity,
-  Archive,
-  Bot,
-  Building2,
-  Code2,
-  Download,
-  KeyRound,
-  MonitorPlay,
-} from 'lucide-react'
+import { Activity, Archive, Building2, Code2, Download, KeyRound, MonitorPlay } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -22,13 +13,7 @@ import { StatTile } from '@/components/ui/stat-tile'
 import { apiGetFile, saveBlob } from '@/lib/api'
 import { formatDate, formatNumber, formatRelative } from '@/lib/format'
 
-import {
-  type EmbedKeyBillingRow,
-  useAIUsage,
-  useArchiveUsage,
-  useEmbedKeysBilling,
-  useEmbedUsage,
-} from './api'
+import { type EmbedKeyBillingRow, useArchiveUsage, useEmbedKeysBilling, useEmbedUsage } from './api'
 
 const currentMonth = () => new Date().toISOString().slice(0, 7)
 
@@ -112,97 +97,6 @@ export function EmbedKeysTable({
         </tbody>
       </table>
     </div>
-  )
-}
-
-/** AI questions per company for the chosen month: tokens, failures, estimated cost. */
-function AIUsageCard({ month }: { month: string }) {
-  const { t } = useTranslation()
-  const { data, isLoading, error } = useAIUsage(month)
-  const [downloading, setDownloading] = useState(false)
-  const download = async () => {
-    setDownloading(true)
-    try {
-      const { blob, filename } = await apiGetFile(`/admin/ai/usage.csv?month=${month}`)
-      saveBlob(blob, filename)
-    } catch {
-      toast.error(t('billing.downloadFailed'))
-    } finally {
-      setDownloading(false)
-    }
-  }
-  const cols = ['organization', 'questions', 'failed', 'inputTokens', 'outputTokens']
-  return (
-    <Card className="mb-6">
-      <CardHeader className="flex flex-row flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <CardTitle className="flex items-center gap-2">
-            <Bot className="size-4" aria-hidden /> {t('aiUsage.title')}
-          </CardTitle>
-          <CardDescription>
-            {t('aiUsage.hint', { provider: data?.provider ?? '…', model: data?.model ?? '…' })}
-          </CardDescription>
-        </div>
-        <Button variant="outline" loading={downloading} onClick={() => void download()}>
-          {!downloading && <Download />} {t('billing.downloadCsv')}
-        </Button>
-      </CardHeader>
-      <CardContent className="p-0">
-        <ErrorMessage error={error} className="mx-5 mb-3" />
-        {data && (
-          <p className="text-muted-foreground px-5 pb-3 text-sm">
-            {t('aiUsage.totals', {
-              questions: formatNumber(data.totals.questions),
-              tokens: formatNumber(data.totals.input_tokens + data.totals.output_tokens),
-            })}
-            {data.priced
-              ? ` · ${t('aiUsage.cost', { cost: data.totals.cost_usd.toFixed(2) })}`
-              : ` · ${t('aiUsage.noPrice')}`}
-          </p>
-        )}
-        {isLoading ? (
-          <Skeleton className="m-5 h-24" />
-        ) : !data?.rows.length ? (
-          <p className="text-muted-foreground px-5 pb-5 text-sm">{t('aiUsage.empty')}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-muted-foreground border-y text-xs">
-                <tr>
-                  {[...cols, ...(data.priced ? ['cost'] : [])].map((h) => (
-                    <th key={h} className="px-4 py-2.5 text-start font-medium whitespace-nowrap">
-                      {t(`aiUsage.col.${h}`)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {data.rows.map((r) => (
-                  <tr key={r.organization_id} className="hover:bg-accent/30">
-                    <td className="px-4 py-2.5">
-                      <Link
-                        to={`/admin/organizations/${r.organization_id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {r.organization_name}
-                      </Link>
-                    </td>
-                    {[r.questions, r.failed, r.input_tokens, r.output_tokens].map((v, i) => (
-                      <td key={i} className="px-4 py-2.5 tabular-nums">
-                        {formatNumber(v)}
-                      </td>
-                    ))}
-                    {data.priced && (
-                      <td className="px-4 py-2.5 tabular-nums">${r.cost_usd.toFixed(4)}</td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
   )
 }
 
@@ -345,8 +239,6 @@ export function EmbedBillingPage() {
           )}
         </CardContent>
       </Card>
-
-      <AIUsageCard month={month} />
 
       <Card>
         <CardHeader>
